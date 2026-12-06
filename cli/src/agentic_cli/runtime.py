@@ -19,7 +19,18 @@ CONTEXT: dict[str, Any] = {
     "actor": os.environ.get("AGENTIC_ACTOR", "human"),
 }
 
-TaskStatus = Literal["open", "in_progress", "in_review", "blocked", "done", "archived"]
+TaskStatus = Literal[
+    "open",
+    "in_progress",
+    "in_review",
+    "rework",
+    "blocked_on_human",
+    "blocked_on_dependencies",
+    "merging",
+    "done",
+    "cancelled",
+    "archived",
+]
 
 Source = Literal["slack", "github", "gdrive", "url", "note", "commit", "file"]
 

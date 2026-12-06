@@ -56,6 +56,7 @@ def create_db_and_tables() -> None:
     settings.worktree_root.mkdir(parents=True, exist_ok=True)
     _migrate_problem_to_task()
     SQLModel.metadata.create_all(engine)
+    _migrate_blocked_status()
     _migrate_task_repositories()
     _migrate_person_aliases()
     _migrate_person_notes()
@@ -134,6 +135,20 @@ def _migrate_next_steps_to_checklist() -> None:
                 existing.add(key)
                 position += 1
             connection.execute(text("UPDATE task SET next_steps = '[]' WHERE id = :task_id"), {"task_id": task_id})
+
+
+def _migrate_blocked_status() -> None:
+    """Split the old single blocked status into the human-waiting variant.
+
+    A task blocked before the reason existed most often waited on a person (the
+    waiting-on feature set it), so it becomes ``blocked_on_human``; the reason
+    can then be corrected on the task without changing its stage.
+    """
+    tables = set(inspect(engine).get_table_names())
+    if "task" not in tables:
+        return
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE task SET status = 'blocked_on_human' WHERE status = 'blocked'"))
 
 
 def _migrate_task_repositories() -> None:

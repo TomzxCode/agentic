@@ -7,8 +7,10 @@ from agentic.main import app
 from agentic.process_flow import (
     BACKLOG,
     BLOCKED,
+    BLOCKED_ON_HUMAN,
     DONE,
     IN_PROGRESS,
+    MERGING,
     TaskRecord,
     TouchRecord,
     Transition,
@@ -65,6 +67,24 @@ def scenario_transitions():
     ]
 
 
+def test_every_task_status_maps_onto_a_station():
+    cases = {
+        "open": BACKLOG,
+        "in_progress": IN_PROGRESS,
+        "in_review": IN_PROGRESS,
+        "rework": IN_PROGRESS,
+        "blocked": BLOCKED,
+        "blocked_on_human": BLOCKED_ON_HUMAN,
+        "blocked_on_dependencies": BLOCKED,
+        "merging": MERGING,
+        "done": DONE,
+        "cancelled": "archived",
+        "archived": "archived",
+    }
+    for status, stage in cases.items():
+        assert stage_of(task("x", NOW, status)) == stage
+
+
 def test_quantile_interpolates_between_order_statistics():
     values = [10.0, 20.0, 30.0, 40.0]
     assert quantile(values, 0.0) == 10.0
@@ -100,6 +120,8 @@ def test_stage_inventory_counts_and_ages():
         BACKLOG: 1,
         IN_PROGRESS: 1,
         BLOCKED: 1,
+        BLOCKED_ON_HUMAN: 0,
+        MERGING: 0,
         DONE: 1,
         "archived": 0,
     }
@@ -110,6 +132,45 @@ def test_stage_inventory_counts_and_ages():
     assert stats[BLOCKED].oldest_hours == 17 * 24.0
     # Empty stations carry no ages.
     assert stats["archived"].median_age_hours is None
+
+
+def test_human_waits_are_measured_as_their_own_stations():
+    # A task blocked on a person and one waiting to merge sit in their own
+    # stations, not in the general blocked queue or in progress.
+    inventory = {
+        stat.stage: stat
+        for stat in stage_inventory(
+            [
+                task("h", datetime(2026, 10, 1, 12, tzinfo=UTC), BLOCKED_ON_HUMAN),
+                task("m", datetime(2026, 10, 1, 12, tzinfo=UTC), MERGING),
+            ],
+            [],
+            NOW,
+        )
+    }
+    assert inventory[BLOCKED_ON_HUMAN].count == 1
+    assert inventory[MERGING].count == 1
+    assert inventory[BLOCKED].count == 0
+
+    # Completed trips report the two waits separately in dwell and in the
+    # bottleneck shares.
+    completed = task("c", datetime(2026, 10, 1, 12, tzinfo=UTC), DONE)
+    transitions = [
+        transition("c", datetime(2026, 10, 2, 12, tzinfo=UTC), BACKLOG, IN_PROGRESS),
+        transition("c", datetime(2026, 10, 3, 12, tzinfo=UTC), IN_PROGRESS, BLOCKED_ON_HUMAN),
+        transition("c", datetime(2026, 10, 5, 12, tzinfo=UTC), BLOCKED_ON_HUMAN, IN_PROGRESS),
+        transition("c", datetime(2026, 10, 6, 12, tzinfo=UTC), IN_PROGRESS, MERGING),
+        transition("c", datetime(2026, 10, 8, 12, tzinfo=UTC), MERGING, DONE),
+    ]
+    completions = [(completed, datetime(2026, 10, 8, 12, tzinfo=UTC))]
+    dwell = {row.stage: row for row in stage_dwell([completed], transitions, completions)}
+    assert dwell[BLOCKED_ON_HUMAN].count == 1
+    assert dwell[BLOCKED_ON_HUMAN].median_hours == 48.0
+    assert dwell[MERGING].count == 1
+    assert dwell[MERGING].median_hours == 48.0
+    shares = {row.stage: row for row in stage_wait_shares([completed], transitions, completions)}
+    assert shares[BLOCKED_ON_HUMAN].share == pytest.approx(48.0 / 168.0)
+    assert shares[MERGING].share == pytest.approx(48.0 / 168.0)
 
 
 def test_stage_flows_count_only_moves_inside_the_window():
@@ -238,9 +299,11 @@ def test_flow_samples_snapshot_every_day():
     assert completed == sorted(completed)
     assert completed[0] == 0
     assert completed[-1] == 1
-    # The final sample matches the current inventory: b, d on the line.
+    # The final sample matches the current inventory: b, d on the line. The
+    # human-gated stations stay empty in this scenario.
     last = samples[-1]
     assert (last.backlog, last.in_progress, last.blocked) == (1, 1, 1)
+    assert (last.blocked_on_human, last.merging) == (0, 0)
 
 
 def test_wip_items_sort_longest_wait_first():
@@ -338,7 +401,13 @@ def test_build_report_end_to_end():
     assert any(week.created == 0 and week.completed == 1 for week in report.weekly)
     # The bottleneck sections: shares sum to one, pressure covers the active stations.
     assert sum(share.share for share in report.wait_shares) == pytest.approx(1.0)
-    assert {pressure.stage for pressure in report.queue_pressure} == {BACKLOG, IN_PROGRESS, BLOCKED}
+    assert {pressure.stage for pressure in report.queue_pressure} == {
+        BACKLOG,
+        IN_PROGRESS,
+        BLOCKED,
+        BLOCKED_ON_HUMAN,
+        MERGING,
+    }
     # The new sections: daily samples, the aging list, touch, forecast, outcomes.
     assert len(report.flow_samples) == 91
     assert [item.id for item in report.wip_items] == ["c", "d", "b"]

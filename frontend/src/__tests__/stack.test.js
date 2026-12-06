@@ -201,11 +201,11 @@ describe('StackView', () => {
 
     await wrapper.findAll('.task-status-select .ss-trigger')[0].trigger('click')
     await flushPromises()
-    const blocked = wrapper.findAll('.ss-option').find((option) => option.text().includes('Blocked'))
+    const blocked = wrapper.findAll('.ss-option').find((option) => option.text().includes('Blocked on human'))
     await blocked.trigger('click')
     await flushPromises()
 
-    expect(mocks.updateTask).toHaveBeenCalledWith('t1', { status: 'blocked' })
+    expect(mocks.updateTask).toHaveBeenCalledWith('t1', { status: 'blocked_on_human' })
   })
 
   it('adds to the top on Enter and after the current on Shift+Enter', async () => {

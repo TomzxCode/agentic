@@ -175,9 +175,9 @@ describe('TaskCard', () => {
     await wrapper.get('.ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((option) => option.text().includes('Blocked'))
+      .find((option) => option.text().includes('Blocked on human'))
       .trigger('click')
-    expect(wrapper.emitted('change-status')[0]).toEqual([expect.objectContaining({ id: 't1' }), 'blocked'])
+    expect(wrapper.emitted('change-status')[0]).toEqual([expect.objectContaining({ id: 't1' }), 'blocked_on_human'])
   })
 
   it('emits the chosen priority from the priority icon', async () => {
@@ -228,11 +228,11 @@ describe('TaskCard', () => {
 describe('TaskLink', () => {
   it('renders a task as a status icon and title linking to the task', () => {
     const wrapper = mount(TaskLink, {
-      props: { task: { id: 't1', title: 'Task One', status: 'blocked' } },
+      props: { task: { id: 't1', title: 'Task One', status: 'blocked_on_human' } },
       ...stub
     })
     expect(wrapper.get('a').attributes('href')).toBe('/task/t1')
-    expect(wrapper.get('.task-status.st-blocked').exists()).toBe(true)
+    expect(wrapper.get('.task-status.st-blocked_on_human').exists()).toBe(true)
     expect(wrapper.text()).toContain('Task One')
   })
 })

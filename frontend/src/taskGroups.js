@@ -2,7 +2,7 @@
 // filtered, plus the people and repositories loaded in the store, so no request
 // is involved.
 
-import { priorityLabel, statusLabel } from './store'
+import { priorityLabel, statusLabel, TASK_STATUS_VALUES } from './store'
 
 // The orders the tasks list can be grouped by, as a display choice. "None" is
 // the flat list; every other value splits it into one section per group.
@@ -17,7 +17,6 @@ export const TASK_GROUPINGS = [
 
 // Most urgent first, so the work that matters leads.
 const PRIORITY_ORDER = [3, 2, 1, 0]
-const STATUS_ORDER = ['open', 'in_progress', 'in_review', 'blocked', 'done', 'archived']
 
 function addTask(buckets, key, label, task) {
   const bucket = buckets.get(key)
@@ -48,7 +47,7 @@ export function groupTasks(tasks, groupBy, { people = [], repositories = [] } = 
   if (!groupBy) return [{ key: '', label: null, tasks: list }]
 
   if (groupBy === 'status') {
-    return STATUS_ORDER.map((status) => ({ status, tasks: list.filter((task) => task.status === status) }))
+    return TASK_STATUS_VALUES.map((status) => ({ status, tasks: list.filter((task) => task.status === status) }))
       .filter((group) => group.tasks.length)
       .map((group) => ({ key: group.status, label: statusLabel(group.status), tasks: group.tasks }))
   }

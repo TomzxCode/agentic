@@ -298,16 +298,16 @@ describe('App', () => {
 
     await wrapper
       .findAll('.ss-opt')
-      .find((o) => o.text() === 'Blocked')
+      .find((o) => o.text() === 'Blocked on human')
       .trigger('click')
     await flushPromises()
-    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { status: 'blocked' })
+    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { status: 'blocked_on_human' })
 
     mocks.tasksUpdate.mockRejectedValueOnce(new Error('nope'))
     store.tasks[0].status = 'open'
     await wrapper
       .findAll('.ss-opt')
-      .find((o) => o.text() === 'Blocked')
+      .find((o) => o.text() === 'Blocked on human')
       .trigger('click')
     await flushPromises()
     expect(store.tasks[0].status).toBe('open')

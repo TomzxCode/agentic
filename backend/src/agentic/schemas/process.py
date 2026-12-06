@@ -78,6 +78,8 @@ class FlowSample(BaseModel):
     backlog: int = 0
     in_progress: int = 0
     blocked: int = 0
+    blocked_on_human: int = 0
+    merging: int = 0
     completed: int = 0
 
 

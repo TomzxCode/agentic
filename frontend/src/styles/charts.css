@@ -142,18 +142,23 @@
 .gantt-bar.st-open {
   background: var(--muted);
 }
-.gantt-bar.st-in_progress {
+.gantt-bar.st-in_progress,
+.gantt-bar.st-merging {
   background: var(--accent-2);
 }
 .gantt-bar.st-in_review {
   background: #b794f6;
 }
-.gantt-bar.st-blocked {
+.gantt-bar.st-blocked,
+.gantt-bar.st-rework,
+.gantt-bar.st-blocked_on_human,
+.gantt-bar.st-blocked_on_dependencies {
   background: var(--warn);
 }
 .gantt-bar.st-done {
   background: var(--ok);
 }
+.gantt-bar.st-cancelled,
 .gantt-bar.st-archived {
   background: var(--faint);
 }
@@ -293,18 +298,23 @@ button.gantt-marker::after {
 .dep-node.st-open {
   border-color: var(--muted);
 }
-.dep-node.st-in_progress {
+.dep-node.st-in_progress,
+.dep-node.st-merging {
   border-color: var(--accent-2);
 }
 .dep-node.st-in_review {
   border-color: #b794f6;
 }
-.dep-node.st-blocked {
+.dep-node.st-blocked,
+.dep-node.st-rework,
+.dep-node.st-blocked_on_human,
+.dep-node.st-blocked_on_dependencies {
   border-color: var(--warn);
 }
 .dep-node.st-done {
   border-color: var(--ok);
 }
+.dep-node.st-cancelled,
 .dep-node.st-archived {
   border-color: var(--faint);
   opacity: 0.7;
@@ -344,18 +354,23 @@ button.gantt-marker::after {
 .dep-dot.st-open {
   background: var(--muted);
 }
-.dep-dot.st-in_progress {
+.dep-dot.st-in_progress,
+.dep-dot.st-merging {
   background: var(--accent-2);
 }
 .dep-dot.st-in_review {
   background: #b794f6;
 }
-.dep-dot.st-blocked {
+.dep-dot.st-blocked,
+.dep-dot.st-rework,
+.dep-dot.st-blocked_on_human,
+.dep-dot.st-blocked_on_dependencies {
   background: var(--warn);
 }
 .dep-dot.st-done {
   background: var(--ok);
 }
+.dep-dot.st-cancelled,
 .dep-dot.st-archived {
   background: var(--faint);
 }

@@ -165,8 +165,12 @@ const linkedCount = computed(() => graph.value.edges.length)
       <span class="legend-item"><span class="dep-dot st-open"></span>open</span>
       <span class="legend-item"><span class="dep-dot st-in_progress"></span>in progress</span>
       <span class="legend-item"><span class="dep-dot st-in_review"></span>in review</span>
-      <span class="legend-item"><span class="dep-dot st-blocked"></span>blocked</span>
+      <span class="legend-item"><span class="dep-dot st-rework"></span>rework</span>
+      <span class="legend-item"><span class="dep-dot st-blocked_on_human"></span>blocked on human</span>
+      <span class="legend-item"><span class="dep-dot st-blocked_on_dependencies"></span>blocked on dependencies</span>
+      <span class="legend-item"><span class="dep-dot st-merging"></span>merging</span>
       <span class="legend-item"><span class="dep-dot st-done"></span>done</span>
+      <span class="legend-item"><span class="dep-dot st-cancelled"></span>cancelled</span>
       <span class="legend-item"><span class="dep-dot st-archived"></span>archived</span>
       <span class="legend-item">arrows point from a task to the ones that follow it</span>
       <span class="legend-item"

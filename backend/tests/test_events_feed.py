@@ -33,7 +33,7 @@ def test_events_filter_by_task_type_actor_and_client():
         task_id = client.post("/api/tasks", json={"title": "Events filters"}).json()["id"]
         client.patch(
             f"/api/tasks/{task_id}",
-            json={"status": "blocked"},
+            json={"status": "blocked_on_human"},
             headers={"X-Agentic-Client": "cli", "X-Agentic-Actor": "agent"},
         )
 

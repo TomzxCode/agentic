@@ -23,9 +23,13 @@ describe('StatusIcon', () => {
   it('renders the status class and an accessible label', () => {
     const cases = [
       ['done', 'st-done'],
-      ['blocked', 'st-blocked'],
+      ['rework', 'st-rework'],
+      ['blocked_on_human', 'st-blocked_on_human'],
+      ['blocked_on_dependencies', 'st-blocked_on_dependencies'],
       ['in_progress', 'st-in_progress'],
       ['in_review', 'st-in_review'],
+      ['merging', 'st-merging'],
+      ['cancelled', 'st-cancelled'],
       ['archived', 'st-archived'],
       ['open', 'st-open']
     ]
@@ -51,9 +55,9 @@ describe('StatusSelect', () => {
     await wrapper.get('.ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((option) => option.text().includes('Blocked'))
+      .find((option) => option.text().includes('Blocked on human'))
       .trigger('click')
-    expect(wrapper.emitted('update:modelValue')[0]).toEqual(['blocked'])
+    expect(wrapper.emitted('update:modelValue')[0]).toEqual(['blocked_on_human'])
   })
 })
 

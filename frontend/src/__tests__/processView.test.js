@@ -25,11 +25,16 @@ const report = {
     { stage: 'backlog', label: 'Backlog', count: 3, oldest_hours: 240, median_age_hours: 120, newest_hours: 24 },
     { stage: 'in_progress', label: 'In progress', count: 1, oldest_hours: 48, median_age_hours: 48, newest_hours: 48 },
     { stage: 'blocked', label: 'Blocked', count: 0 },
+    { stage: 'blocked_on_human', label: 'Blocked on human', count: 0 },
+    { stage: 'merging', label: 'Merging', count: 0 },
     { stage: 'done', label: 'Done', count: 2 },
     { stage: 'archived', label: 'Archived', count: 0 }
   ],
   flows: [
     { from_stage: 'backlog', to_stage: 'in_progress', count: 4 },
+    { from_stage: 'in_progress', to_stage: 'blocked_on_human', count: 1 },
+    { from_stage: 'blocked_on_human', to_stage: 'merging', count: 1 },
+    { from_stage: 'merging', to_stage: 'done', count: 1 },
     { from_stage: 'in_progress', to_stage: 'done', count: 2 },
     { from_stage: 'done', to_stage: 'backlog', count: 1 }
   ],
@@ -57,7 +62,9 @@ const report = {
   dwell: [
     { stage: 'backlog', label: 'Backlog', count: 2, mean_hours: 100, median_hours: 96 },
     { stage: 'in_progress', label: 'In progress', count: 2, mean_hours: 20, median_hours: 24 },
-    { stage: 'blocked', label: 'Blocked', count: 0, mean_hours: null, median_hours: null }
+    { stage: 'blocked', label: 'Blocked', count: 0, mean_hours: null, median_hours: null },
+    { stage: 'blocked_on_human', label: 'Blocked on human', count: 0, mean_hours: null, median_hours: null },
+    { stage: 'merging', label: 'Merging', count: 0, mean_hours: null, median_hours: null }
   ],
   weekly: [{ start: '2026-10-19T12:00:00Z', end: '2026-10-26T12:00:00Z', created: 2, completed: 1 }],
   littles: { avg_wip: 1.5, throughput_per_day: 0.02, projected_cycle_hours: 72 },
@@ -65,6 +72,8 @@ const report = {
     { stage: 'backlog', label: 'Backlog', count: 2, mean_hours: 96, total_hours: 192, share: 0.4 },
     { stage: 'in_progress', label: 'In progress', count: 2, mean_hours: 144, total_hours: 288, share: 0.6 },
     { stage: 'blocked', label: 'Blocked', count: 0, mean_hours: null, total_hours: 0, share: 0 },
+    { stage: 'blocked_on_human', label: 'Blocked on human', count: 0, mean_hours: null, total_hours: 0, share: 0 },
+    { stage: 'merging', label: 'Merging', count: 0, mean_hours: null, total_hours: 0, share: 0 },
     { stage: 'done', label: 'Done', count: 0, mean_hours: null, total_hours: 0, share: 0 },
     { stage: 'archived', label: 'Archived', count: 0, mean_hours: null, total_hours: 0, share: 0 }
   ],
@@ -98,12 +107,56 @@ const report = {
       net: 0,
       trend: 'steady',
       weekly_wip: [0, 0, 0, 0]
+    },
+    {
+      stage: 'blocked_on_human',
+      label: 'Blocked on human',
+      count: 0,
+      arrived: 1,
+      departed: 1,
+      net: 0,
+      trend: 'steady',
+      weekly_wip: [0, 0, 1, 0]
+    },
+    {
+      stage: 'merging',
+      label: 'Merging',
+      count: 0,
+      arrived: 1,
+      departed: 1,
+      net: 0,
+      trend: 'steady',
+      weekly_wip: [0, 0, 0, 1]
     }
   ],
   flow_samples: [
-    { at: '2026-10-01T12:00:00Z', backlog: 1, in_progress: 0, blocked: 0, completed: 0 },
-    { at: '2026-10-02T12:00:00Z', backlog: 2, in_progress: 1, blocked: 0, completed: 0 },
-    { at: '2026-10-03T12:00:00Z', backlog: 2, in_progress: 1, blocked: 1, completed: 1 }
+    {
+      at: '2026-10-01T12:00:00Z',
+      backlog: 1,
+      in_progress: 0,
+      blocked: 0,
+      blocked_on_human: 0,
+      merging: 0,
+      completed: 0
+    },
+    {
+      at: '2026-10-02T12:00:00Z',
+      backlog: 2,
+      in_progress: 1,
+      blocked: 0,
+      blocked_on_human: 0,
+      merging: 0,
+      completed: 0
+    },
+    {
+      at: '2026-10-03T12:00:00Z',
+      backlog: 2,
+      in_progress: 1,
+      blocked: 1,
+      blocked_on_human: 1,
+      merging: 0,
+      completed: 1
+    }
   ],
   wip_items: [
     { id: 't9', title: 'Blocked thing', stage: 'blocked', entered_at: '2026-10-08T12:00:00Z', age_hours: 408 },
@@ -133,13 +186,13 @@ describe('ProcessView', () => {
     mocks.processGet.mockResolvedValue(report)
   })
 
-  it('draws the five stations with their queue counts and waits', async () => {
+  it('draws the stations with their queue counts and waits', async () => {
     const wrapper = await mountView()
     const counts = wrapper.findAll('.station-count').map((node) => node.text())
-    expect(counts).toEqual(['3', '1', '2', '0', '0'])
+    expect(counts).toEqual(['3', '1', '0', '0', '2', '0', '0'])
     const subs = wrapper.findAll('.station-sub').map((node) => node.text())
     expect(subs[0]).toContain('median wait 5.0d')
-    expect(subs[2]).toContain('n/a')
+    expect(subs[4]).toContain('n/a')
     expect(subs[3]).toBe('empty')
     expect(mocks.processGet).toHaveBeenCalledWith({ days: 90 })
   })
@@ -147,8 +200,9 @@ describe('ProcessView', () => {
   it('labels the drawn edges with move counts and lists the other moves', async () => {
     const wrapper = await mountView()
     const edgeLabels = wrapper.findAll('.flow-count').map((node) => node.text())
-    expect(edgeLabels).toEqual(['4', '2'])
+    expect(edgeLabels).toEqual(['4', '1', '1', '1'])
     const others = wrapper.find('.other-flows').text()
+    expect(others).toContain('In progress → Done ×2')
     expect(others).toContain('Done → Backlog ×1')
   })
 
@@ -197,7 +251,7 @@ describe('ProcessView', () => {
     expect(legend).toContain('Backlog 40%')
     expect(legend).toContain('In progress 60%')
     const rows = wrapper.findAll('.pressure-row')
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(5)
     expect(rows[0].text()).toContain('3 in station · 5 in · 4 out')
     expect(rows[0].get('.badge').text()).toBe('Filling')
     expect(rows[1].get('.badge').text()).toBe('Steady')
@@ -207,11 +261,51 @@ describe('ProcessView', () => {
   it('draws the cumulative flow diagram', async () => {
     const wrapper = await mountView()
     const bands = wrapper.findAll('.cfd-band')
-    expect(bands).toHaveLength(4)
+    expect(bands).toHaveLength(6)
     const legend = wrapper.get('.cfd-legend').text()
     expect(legend).toContain('Backlog')
+    expect(legend).toContain('Blocked on human')
+    expect(legend).toContain('Merging')
     expect(legend).toContain('Completed')
     expect(wrapper.findAll('.cfd-column')).toHaveLength(3)
+  })
+
+  it('reports how much of a trip waited on a human', async () => {
+    mocks.processGet.mockResolvedValue({
+      ...report,
+      stages: report.stages.map((entry) =>
+        entry.stage === 'blocked_on_human'
+          ? { ...entry, count: 2 }
+          : entry.stage === 'merging'
+            ? { ...entry, count: 1 }
+            : entry
+      ),
+      dwell: [
+        ...report.dwell.filter((entry) => !['blocked_on_human', 'merging'].includes(entry.stage)),
+        { stage: 'blocked_on_human', label: 'Blocked on human', count: 2, mean_hours: 24, median_hours: 24 },
+        { stage: 'merging', label: 'Merging', count: 1, mean_hours: 12, median_hours: 12 }
+      ],
+      wait_shares: [
+        { stage: 'backlog', label: 'Backlog', count: 2, mean_hours: 72, total_hours: 144, share: 0.3 },
+        { stage: 'in_progress', label: 'In progress', count: 2, mean_hours: 120, total_hours: 240, share: 0.5 },
+        { stage: 'blocked_on_human', label: 'Blocked on human', count: 2, mean_hours: 24, total_hours: 48, share: 0.1 },
+        { stage: 'merging', label: 'Merging', count: 1, mean_hours: 12, total_hours: 12, share: 0.1 }
+      ]
+    })
+    const wrapper = await mountView()
+    const takeaway = wrapper.get('.human-takeaway').text()
+    expect(takeaway).toContain('20%')
+    expect(takeaway).toContain('10% blocked on human')
+    expect(takeaway).toContain('10% merging')
+    const rows = wrapper.findAll('.human-wait-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('Blocked on human')
+    expect(rows[0].text()).toContain('10% of a trip')
+    expect(rows[0].text()).toContain('median wait 24.0h')
+    expect(rows[0].text()).toContain('2 now')
+    expect(rows[1].text()).toContain('Merging')
+    expect(rows[1].text()).toContain('median wait 12.0h')
+    expect(rows[1].text()).toContain('1 now')
   })
 
   it('lists the items on the line, longest wait first', async () => {

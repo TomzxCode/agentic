@@ -175,6 +175,8 @@ def get_process(
                 backlog=sample.backlog,
                 in_progress=sample.in_progress,
                 blocked=sample.blocked,
+                blocked_on_human=sample.blocked_on_human,
+                merging=sample.merging,
                 completed=sample.completed,
             )
             for sample in report.flow_samples

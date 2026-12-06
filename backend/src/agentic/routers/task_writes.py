@@ -60,10 +60,17 @@ from .task_service import (
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 
-# Setting a waiting-on person marks an open task blocked, so "blocked" carries
-# who it waits on; clearing the person reopens it. An explicit status in the same
-# update wins, and a status the user chose deliberately is left alone.
-_WAITING_SOURCE_STATUSES = (TaskStatus.open, TaskStatus.in_progress, TaskStatus.in_review)
+# Setting a waiting-on person marks an active task blocked on that human, so
+# the status carries who it waits on; clearing the person reopens it. An explicit
+# status in the same update wins, and a status the user chose deliberately is
+# left alone.
+_WAITING_SOURCE_STATUSES = (
+    TaskStatus.open,
+    TaskStatus.in_progress,
+    TaskStatus.in_review,
+    TaskStatus.rework,
+    TaskStatus.merging,
+)
 
 
 def _waiting_person_id(value: str | None) -> str | None:
@@ -83,9 +90,9 @@ def _prepare_waiting(data: dict[str, Any], task: Task | None = None, explicit_st
     """Validate a waiting-on edit and keep the status and follow-up coherent.
 
     ``task`` is the row before the edit (None on create). Adding a person to an
-    open, in-progress, or in-review task marks it blocked; removing the person clears the
-    follow-up date and reopens a blocked task. A status the request names
-    explicitly wins over both rules.
+    active task marks it blocked on that human; removing the person clears the
+    follow-up date and reopens a task blocked on a human. A status the request
+    names explicitly wins over both rules.
     """
     if "waiting_on_person_id" not in data:
         return
@@ -95,11 +102,11 @@ def _prepare_waiting(data: dict[str, Any], task: Task | None = None, explicit_st
 
     if person_id is not None and person_id != was_waiting:
         if not explicit_status and (task is None or task.status in _WAITING_SOURCE_STATUSES):
-            data["status"] = TaskStatus.blocked
+            data["status"] = TaskStatus.blocked_on_human
     elif person_id is None and was_waiting is not None:
         if "follow_up_at" not in data:
             data["follow_up_at"] = None
-        if not explicit_status and task is not None and task.status == TaskStatus.blocked:
+        if not explicit_status and task is not None and task.status == TaskStatus.blocked_on_human:
             data["status"] = TaskStatus.open
 
 

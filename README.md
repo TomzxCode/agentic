@@ -50,7 +50,7 @@ one virtualenv.
 | **Webhook endpoint** | A named inbound URL (generic JSON or signed GitHub) whose subscriptions match stored events to execution graphs and keep a delivery record. |
 | **Change** | A unit of factory output recorded against a task: a class, a lifecycle, a start/end time, and a human-intervened flag. Autonomy rate and yield are computed from changes. |
 | **Stack entry** | A task's place on the focus stack: its position (0 is current), whether it is current, a soft-delete timestamp, and why it was deleted (popped, removed, or parked). |
-| **Waiting on** | The person a task waits on, plus an optional check-back date. The task is blocked and off the stack until the date passes or the person is cleared. |
+| **Waiting on** | The person a task waits on, plus an optional check-back date. The task is blocked on that human and off the stack until the date passes or the person is cleared. |
 | **Snooze** | A date a task is parked until, without changing its status; it returns to the stack when the date passes. |
 | **Task session** | A stretch of time a stack entry spent as the current task; execution count and duration are derived from these. |
 | **Operation** | An audit record of a mutating request: its method, path, and status, plus which client sent it (web UI, CLI, or raw API) and whether a human or a coding agent was behind it. |
@@ -178,8 +178,8 @@ only expose this on a trusted network.
    To defer a task, set **Waiting on** to a person (with an optional **check
    back** date) or pick a **Snooze** date on its page: the task stays on the
    Tasks page but leaves the focus stack until the date passes, then rejoins it.
-   Waiting marks an unfinished task blocked and names the person on its row; a snooze
-   leaves the status alone.
+   Waiting marks an active task blocked on that human and names the person on
+   its row; a snooze leaves the status alone.
    A task page also shows a **Checklist** panel. Checklists are defined in
    **Settings → Checklists**: each template has rules over the task's properties
    (status, priority, waiting on, tags, people, requesters, repositories, and
@@ -229,10 +229,11 @@ reachable from the command palette even when its icon is hidden.
 
 The **Tasks in flight** page also lists the people linked to the current
 in-flight work, so you can narrow the list (and its status counts and upcoming
-deadlines) to a single person's tasks. The status badges at the top (Open,
-In progress, In review, Blocked, Done) are filters: click one to show only the tasks in
-that status, including Done, which the in-flight list otherwise hides; click it
-again to go back. The **Group by** control splits the list into sections by
+deadlines) to a single person's tasks. The status badges at the top (one per
+status, from Open through Archived) are filters: click one to show only the
+tasks in that status, including Done, Cancelled, and Archived, which the
+in-flight list otherwise hides; click it again to go back. The **Group by**
+control splits the list into sections by
 status, priority, person, tag, or repository; repository groups by the first
 repository linked to a task (its main repository), and a task with none falls
 into a "No repository" group. The choice is remembered per device.
@@ -450,9 +451,10 @@ and their buttons.
 ## The stack
 
 The **Stack** page (`/stack`) is a focus queue: the task at the top is current
-and the rest are queued. Every task that is open, in progress, in review, or blocked is on
-the stack automatically (a task that leaves those statuses leaves the stack), so
-you never add work by hand. A task waiting on a person, or snoozed until a date,
+and the rest are queued. Every task in an in-flight status (open, in progress,
+in review, rework, blocked on a human or a dependency, or merging) is on the
+stack automatically (a task that leaves those statuses leaves the stack), so you
+never add work by hand. A task waiting on a person, or snoozed until a date,
 is **parked**: it is still in flight but stays off the stack until its date
 passes, then returns where it would join as a new task with its sessions and
 execution count intact. Pushing a parked task brings it back immediately and

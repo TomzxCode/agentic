@@ -18,7 +18,7 @@ from ..schemas.tasks import TimelineRead
 router = APIRouter(prefix="/api/gantt", tags=["gantt"])
 
 # Tasks whose work is still in flight are shown by default.
-CLOSED_STATUSES = (TaskStatus.done, TaskStatus.archived)
+CLOSED_STATUSES = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
 
 
 @router.get("", response_model=list[GanttTask])

@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from './api'
-import { store, timeAgo } from './store'
+import { CLOSED_STATUS_VALUES, store, statusLabel, TASK_STATUS_VALUES, timeAgo } from './store'
 import SearchSelect from './components/SearchSelect.vue'
 import RepositorySelect from './components/RepositorySelect.vue'
 import TagInput from './components/TagInput.vue'
@@ -108,24 +108,12 @@ const priorityOptions = [
   { value: 2, label: 'High', icon: PriorityIcon, iconProps: { priority: 2, label: 'High' } },
   { value: 3, label: 'Urgent', icon: PriorityIcon, iconProps: { priority: 3, label: 'Urgent' } }
 ]
-const statusOptions = [
-  { value: 'open', label: 'Open', icon: StatusIcon, iconProps: { status: 'open', label: 'Open' } },
-  {
-    value: 'in_progress',
-    label: 'In progress',
-    icon: StatusIcon,
-    iconProps: { status: 'in_progress', label: 'In progress' }
-  },
-  {
-    value: 'in_review',
-    label: 'In review',
-    icon: StatusIcon,
-    iconProps: { status: 'in_review', label: 'In review' }
-  },
-  { value: 'blocked', label: 'Blocked', icon: StatusIcon, iconProps: { status: 'blocked', label: 'Blocked' } },
-  { value: 'done', label: 'Done', icon: StatusIcon, iconProps: { status: 'done', label: 'Done' } },
-  { value: 'archived', label: 'Archived', icon: StatusIcon, iconProps: { status: 'archived', label: 'Archived' } }
-]
+const statusOptions = TASK_STATUS_VALUES.map((value) => ({
+  value,
+  label: statusLabel(value),
+  icon: StatusIcon,
+  iconProps: { status: value, label: statusLabel(value) }
+}))
 // Repositories of the most recently created task, offered as quick picks.
 const lastUsedRepositories = computed(() => {
   const last = [...store.tasks].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]
@@ -150,8 +138,8 @@ watch(
 )
 const importRepoOptions = computed(() => githubRepos.value.map((r) => ({ value: r.id, label: r.name })))
 
-// The sidebar is for work in flight: hide done and archived tasks.
-const sidebarTasks = computed(() => store.tasks.filter((p) => p.status !== 'done' && p.status !== 'archived'))
+// The sidebar is for work in flight: hide finished and abandoned tasks.
+const sidebarTasks = computed(() => store.tasks.filter((p) => !CLOSED_STATUS_VALUES.includes(p.status)))
 
 function runPaletteItem(item) {
   item.run?.()

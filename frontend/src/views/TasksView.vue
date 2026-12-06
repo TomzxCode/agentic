@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { store, statusLabel, taskHasPerson, taskHasTag } from '../store'
+import { CLOSED_STATUS_VALUES, store, statusLabel, TASK_STATUS_VALUES, taskHasPerson, taskHasTag } from '../store'
 import { TASK_GROUPINGS, groupTasks } from '../taskGroups'
 import { api } from '../api'
 import StatusIcon from '../components/StatusIcon.vue'
@@ -15,17 +15,17 @@ const matchesFilter = (p) =>
   (!store.tagFilter || taskHasTag(p, store.tagFilter)) && (!store.personFilter || taskHasPerson(p, store.personFilter))
 
 const counts = computed(() => {
-  const c = { open: 0, in_progress: 0, in_review: 0, blocked: 0, done: 0, archived: 0 }
+  const c = Object.fromEntries(TASK_STATUS_VALUES.map((status) => [status, 0]))
   for (const p of store.tasks.filter(matchesFilter)) c[p.status] = (c[p.status] || 0) + 1
   return c
 })
 
 // The tasks shown in the selectable list. The default view is the work still
-// in flight (not done or archived); a status badge at the top narrows it to a
-// single status instead. Tag and person filters apply on top of either.
+// in flight (not finished or abandoned); a status badge at the top narrows it
+// to a single status instead. Tag and person filters apply on top of either.
 const visible = computed(() => {
   const byStatus = (p) =>
-    store.statusFilter ? p.status === store.statusFilter : p.status !== 'done' && p.status !== 'archived'
+    store.statusFilter ? p.status === store.statusFilter : !CLOSED_STATUS_VALUES.includes(p.status)
   return store.tasks.filter(byStatus).filter(matchesFilter)
 })
 
@@ -43,7 +43,7 @@ const sections = computed(() =>
 const peopleFilters = computed(() => {
   const byPerson = {}
   for (const p of store.tasks) {
-    if (p.status === 'done' || p.status === 'archived') continue
+    if (CLOSED_STATUS_VALUES.includes(p.status)) continue
     for (const id of p.person_ids || []) byPerson[id] = (byPerson[id] || 0) + 1
   }
   return store.people
@@ -60,7 +60,7 @@ const deadlineWindow = ref(7)
 const upcomingDeadlines = computed(() => {
   const cutoff = Date.now() + deadlineWindow.value * 86400000
   return store.tasks
-    .filter((p) => p.deadline && p.status !== 'done' && p.status !== 'archived')
+    .filter((p) => p.deadline && !CLOSED_STATUS_VALUES.includes(p.status))
     .filter((p) => new Date(p.deadline).getTime() <= cutoff)
     .filter(matchesFilter)
     .sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
@@ -68,14 +68,19 @@ const upcomingDeadlines = computed(() => {
 
 // The status badges at the top double as filters: click one to show only the
 // tasks in that status, click it again to return to the in-flight list.
-const STATUS_BADGES = [
-  { value: 'open', tone: '' },
-  { value: 'in_progress', tone: 'run' },
-  { value: 'in_review', tone: 'review' },
-  { value: 'blocked', tone: 'warn' },
-  { value: 'done', tone: 'ok' },
-  { value: 'archived', tone: '' }
-]
+const STATUS_TONES = {
+  open: '',
+  in_progress: 'run',
+  in_review: 'review',
+  rework: 'warn',
+  blocked_on_human: 'warn',
+  blocked_on_dependencies: 'warn',
+  merging: 'run',
+  done: 'ok',
+  cancelled: '',
+  archived: ''
+}
+const STATUS_BADGES = TASK_STATUS_VALUES.map((value) => ({ value, tone: STATUS_TONES[value] }))
 
 // Change a task's status straight from its row.
 async function changeStatus(task, status) {

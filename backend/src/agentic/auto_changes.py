@@ -61,9 +61,10 @@ def record_merged_pr_changes(
 
     ``item_ids`` narrows the pass to specific items; without it every stored
     GitHub item is considered. A change is created only for a pull request
-    GitHub reports as merged, the viewer authored, and a non-archived task
-    links. An item a change on that task already references is left alone, so
-    the pass is idempotent. Returns the changes created.
+    GitHub reports as merged, the viewer authored, and a task that is neither
+    cancelled nor archived links. An item a change on that task already
+    references is left alone, so the pass is idempotent. Returns the changes
+    created.
     """
     now = now or utcnow()
     login = (viewer_login if viewer_login is not None else resolve_github_login(session)).strip()
@@ -94,7 +95,7 @@ def record_merged_pr_changes(
     for item in candidates:
         for task_id in task_ids_by_item.get(item.id, []):
             task = tasks.get(task_id)
-            if task is None or task.status == TaskStatus.archived:
+            if task is None or task.status in (TaskStatus.cancelled, TaskStatus.archived):
                 continue
             recorded = changes_by_task.setdefault(task_id, [])
             if change_references(recorded, item):

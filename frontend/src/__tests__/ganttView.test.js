@@ -80,19 +80,19 @@ describe('GanttView', () => {
   it('changes a task status from its gantt row', async () => {
     const data = rows.map((r) => ({ ...r }))
     mocks.ganttGet.mockResolvedValue(data)
-    mocks.tasksUpdate.mockResolvedValue({ id: 't1', status: 'blocked' })
+    mocks.tasksUpdate.mockResolvedValue({ id: 't1', status: 'blocked_on_human' })
     const wrapper = mount(GanttView, stub)
     await flushPromises()
 
     await wrapper.get('.gantt-label .task-status-select .ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((option) => option.text().includes('Blocked'))
+      .find((option) => option.text().includes('Blocked on human'))
       .trigger('click')
     await flushPromises()
 
-    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { status: 'blocked' })
-    expect(data[0].status).toBe('blocked')
+    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { status: 'blocked_on_human' })
+    expect(data[0].status).toBe('blocked_on_human')
   })
 
   it('reverts a row status when the update fails', async () => {
@@ -105,7 +105,7 @@ describe('GanttView', () => {
     await wrapper.get('.gantt-label .task-status-select .ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((option) => option.text().includes('Blocked'))
+      .find((option) => option.text().includes('Blocked on human'))
       .trigger('click')
     await flushPromises()
 

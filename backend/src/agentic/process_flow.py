@@ -32,34 +32,48 @@ from statistics import fmean, median
 BACKLOG = "backlog"
 IN_PROGRESS = "in_progress"
 BLOCKED = "blocked"
+BLOCKED_ON_HUMAN = "blocked_on_human"
+MERGING = "merging"
 DONE = "done"
 ARCHIVED = "archived"
 
-#: The stations of the line, in flow order.
-STAGES: tuple[str, ...] = (BACKLOG, IN_PROGRESS, BLOCKED, DONE, ARCHIVED)
+#: The stations of the line, in flow order. The human-gated statuses are their
+#: own stations, so the time a task spends waiting on a person or a merge is
+#: measured directly instead of disappearing into the general blocked queue.
+STAGES: tuple[str, ...] = (BACKLOG, IN_PROGRESS, BLOCKED, BLOCKED_ON_HUMAN, MERGING, DONE, ARCHIVED)
 
 STAGE_LABELS: dict[str, str] = {
     BACKLOG: "Backlog",
     IN_PROGRESS: "In progress",
     BLOCKED: "Blocked",
+    BLOCKED_ON_HUMAN: "Blocked on human",
+    MERGING: "Merging",
     DONE: "Done",
     ARCHIVED: "Archived",
 }
 
 #: Task statuses mapped onto stations. Unknown statuses fall back to the backlog.
+#: ``blocked`` stays for transitions recorded before the status was split into
+#: its human and dependency variants. Rework is work in progress; cancelled work
+#: leaves the line like archived work.
 STATUS_TO_STAGE: dict[str, str] = {
     "open": BACKLOG,
     "in_progress": IN_PROGRESS,
     # Review is still work in process: it shares the work station, so the line
     # keeps one place where unfinished, unblocked work sits.
     "in_review": IN_PROGRESS,
+    "rework": IN_PROGRESS,
     "blocked": BLOCKED,
+    "blocked_on_human": BLOCKED_ON_HUMAN,
+    "blocked_on_dependencies": BLOCKED,
+    "merging": MERGING,
     "done": DONE,
+    "cancelled": ARCHIVED,
     "archived": ARCHIVED,
 }
 
 #: The stations that hold unfinished work, the queues Little's law is about.
-ACTIVE_STAGES: tuple[str, ...] = (BACKLOG, IN_PROGRESS, BLOCKED)
+ACTIVE_STAGES: tuple[str, ...] = (BACKLOG, IN_PROGRESS, BLOCKED, BLOCKED_ON_HUMAN, MERGING)
 
 #: Queue-trend verdicts for a station's net flow.
 FILLING = "filling"
@@ -206,7 +220,7 @@ class FlowSample:
     """One instant's snapshot of the line, for the cumulative flow diagram.
 
     ``completed`` counts every task that had reached done by ``at`` (including
-    archived ones), so it only ever grows; the three station counts are the
+    archived ones), so it only ever grows; the active station counts are the
     inventory at that instant. Sampled once a day.
     """
 
@@ -214,6 +228,8 @@ class FlowSample:
     backlog: int = 0
     in_progress: int = 0
     blocked: int = 0
+    blocked_on_human: int = 0
+    merging: int = 0
     completed: int = 0
 
 
@@ -612,7 +628,7 @@ def flow_samples(
     samples: list[FlowSample] = []
     day = start
     while day <= end:
-        counts = dict.fromkeys((BACKLOG, IN_PROGRESS, BLOCKED), 0)
+        counts = dict.fromkeys(ACTIVE_STAGES, 0)
         completed = 0
         for task in tasks:
             stage = _stage_at(timelines[task.id], day)
@@ -627,6 +643,8 @@ def flow_samples(
                 backlog=counts[BACKLOG],
                 in_progress=counts[IN_PROGRESS],
                 blocked=counts[BLOCKED],
+                blocked_on_human=counts[BLOCKED_ON_HUMAN],
+                merging=counts[MERGING],
                 completed=completed,
             )
         )
@@ -856,12 +874,14 @@ __all__ = [
     "ARCHIVED",
     "BACKLOG",
     "BLOCKED",
+    "BLOCKED_ON_HUMAN",
     "DEFAULT_WINDOW_DAYS",
     "DONE",
     "DRAINING",
     "FILLING",
     "HISTOGRAM_BUCKETS",
     "IN_PROGRESS",
+    "MERGING",
     "STAGES",
     "STAGE_LABELS",
     "STATUS_TO_STAGE",

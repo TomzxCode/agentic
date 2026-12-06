@@ -19,8 +19,12 @@ class TaskStatus(StrEnum):
     open = "open"
     in_progress = "in_progress"
     in_review = "in_review"
-    blocked = "blocked"
+    rework = "rework"
+    blocked_on_human = "blocked_on_human"
+    blocked_on_dependencies = "blocked_on_dependencies"
+    merging = "merging"
     done = "done"
+    cancelled = "cancelled"
     archived = "archived"
 
 

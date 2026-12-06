@@ -93,7 +93,7 @@ describe('TasksView', () => {
   it('filters the list by status from the badges at the top', async () => {
     store.tasks = [
       { id: 't1', status: 'open', priority: 2, title: 'One', next_steps: [], updated_at: null },
-      { id: 't2', status: 'blocked', priority: 1, title: 'Two', next_steps: [], updated_at: null },
+      { id: 't2', status: 'blocked_on_human', priority: 1, title: 'Two', next_steps: [], updated_at: null },
       { id: 't3', status: 'done', priority: 3, title: 'Three', next_steps: [], updated_at: null }
     ]
     const wrapper = mount(TasksView, stub)
@@ -104,18 +104,22 @@ describe('TasksView', () => {
       'Open 1',
       'In progress 0',
       'In review 0',
-      'Blocked 1',
+      'Rework 0',
+      'Blocked on human 1',
+      'Blocked on dependencies 0',
+      'Merging 0',
       'Done 1',
+      'Cancelled 0',
       'Archived 0'
     ])
 
-    // Clicking "Blocked" narrows the list to blocked tasks and reads as active.
-    await badges[3].trigger('click')
-    expect(store.statusFilter).toBe('blocked')
+    // Clicking "Blocked on human" narrows the list to those tasks and reads as active.
+    await badges[4].trigger('click')
+    expect(store.statusFilter).toBe('blocked_on_human')
     let rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows.some((text) => text.includes('Two'))).toBe(true)
     expect(rows.some((text) => text.includes('One'))).toBe(false)
-    expect(wrapper.get('.status-badge.active').text()).toContain('Blocked')
+    expect(wrapper.get('.status-badge.active').text()).toContain('Blocked on human')
 
     // Clicking the active badge again returns to the in-flight list.
     await wrapper.get('.status-badge.active').trigger('click')
@@ -125,7 +129,7 @@ describe('TasksView', () => {
     expect(rows.some((text) => text.includes('Three'))).toBe(false)
 
     // "Done" is normally hidden, so its badge is the only way to see those tasks.
-    await wrapper.findAll('.status-badge')[4].trigger('click')
+    await wrapper.findAll('.status-badge')[7].trigger('click')
     expect(store.statusFilter).toBe('done')
     rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows).toHaveLength(1)
@@ -133,12 +137,12 @@ describe('TasksView', () => {
   })
 
   it('shows a status-specific empty state and clears it', async () => {
-    store.statusFilter = 'blocked'
+    store.statusFilter = 'blocked_on_human'
     store.tasks = [{ id: 't1', status: 'open', title: 'One', next_steps: [], updated_at: null }]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('No blocked tasks')
+    expect(wrapper.text()).toContain('No blocked on human tasks')
     await wrapper.get('.panel .btn.ghost').trigger('click')
     expect(store.statusFilter).toBe('')
   })
@@ -291,7 +295,7 @@ describe('TasksView', () => {
     store.tags = [{ name: 'bug', count: 1 }]
     store.tasks = [
       { id: 't1', status: 'open', priority: 2, title: 'One', next_steps: [], updated_at: null, tags: [] },
-      { id: 't2', status: 'blocked', priority: 1, title: 'Two', next_steps: [], updated_at: null, tags: [] },
+      { id: 't2', status: 'blocked_on_human', priority: 1, title: 'Two', next_steps: [], updated_at: null, tags: [] },
       { id: 't3', status: 'done', priority: 3, title: 'Three', next_steps: [], updated_at: null, tags: [] }
     ]
     mocks.tasksBulkUpdate.mockResolvedValue({ updated: [{ id: 't1' }, { id: 't2' }], missing: [] })
@@ -331,7 +335,7 @@ describe('TasksView', () => {
   it('bulk edits the priority of selected in-flight tasks', async () => {
     store.tasks = [
       { id: 't1', status: 'open', priority: 2, title: 'One', next_steps: [], updated_at: null },
-      { id: 't2', status: 'blocked', priority: 1, title: 'Two', next_steps: [], updated_at: null }
+      { id: 't2', status: 'blocked_on_human', priority: 1, title: 'Two', next_steps: [], updated_at: null }
     ]
     mocks.tasksBulkUpdate.mockResolvedValue({ updated: [{ id: 't1' }, { id: 't2' }], missing: [] })
 
@@ -386,7 +390,7 @@ describe('TasksView', () => {
     )
     store.tasks = [
       { id: 't1', status: 'open', priority: 2, title: 'One', next_steps: [], updated_at: null },
-      { id: 't2', status: 'blocked', priority: 1, title: 'Two', next_steps: [], updated_at: null }
+      { id: 't2', status: 'blocked_on_human', priority: 1, title: 'Two', next_steps: [], updated_at: null }
     ]
     mocks.tasksBulkRemove.mockResolvedValue({ deleted: ['t1', 't2'], missing: [] })
 
@@ -431,7 +435,7 @@ describe('TasksView', () => {
 
   it('changes a task status inline from its row, like the sidebar', async () => {
     store.tasks = [{ id: 't1', status: 'open', priority: 2, title: 'One', next_steps: [], updated_at: null }]
-    mocks.tasksUpdate.mockResolvedValue({ id: 't1', status: 'blocked' })
+    mocks.tasksUpdate.mockResolvedValue({ id: 't1', status: 'blocked_on_human' })
 
     const wrapper = mount(TasksView, stub)
     await flushPromises()
@@ -441,12 +445,12 @@ describe('TasksView', () => {
     await select.get('.ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((o) => o.text().includes('Blocked'))
+      .find((o) => o.text().includes('Blocked on human'))
       .trigger('click')
     await flushPromises()
 
-    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { status: 'blocked' })
-    expect(store.tasks[0].status).toBe('blocked')
+    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { status: 'blocked_on_human' })
+    expect(store.tasks[0].status).toBe('blocked_on_human')
   })
 
   it('reverts a row status when the update fails', async () => {
@@ -460,7 +464,7 @@ describe('TasksView', () => {
     await select.get('.ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((o) => o.text().includes('Blocked'))
+      .find((o) => o.text().includes('Blocked on human'))
       .trigger('click')
     await flushPromises()
 
@@ -590,12 +594,12 @@ describe('TasksView', () => {
     store.groupBy = 'status'
     store.tasks = [
       { id: 't1', status: 'open', title: 'One', next_steps: [], updated_at: null },
-      { id: 't2', status: 'blocked', title: 'Two', next_steps: [], updated_at: null }
+      { id: 't2', status: 'blocked_on_human', title: 'Two', next_steps: [], updated_at: null }
     ]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
-    expect(wrapper.findAll('section.panel h2').map((h) => h.text())).toEqual(['Open', 'Blocked'])
+    expect(wrapper.findAll('section.panel h2').map((h) => h.text())).toEqual(['Open', 'Blocked on human'])
 
     await wrapper.findAll('.select-item .row-check')[0].setValue(true)
     await wrapper.find('input[aria-label="Select every shown task"]').setValue(true)

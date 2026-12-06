@@ -7,9 +7,10 @@ from which ``execution_count`` and ``duration`` are derived. Popping or removing
 an entry soft-deletes it, so the stack keeps a history.
 
 The stack is materialized from the in-flight tasks: every task that is open, in
-progress, in review, or blocked and has never been on the stack joins it at the
-bottom, so you never have to add work by hand. A task you popped or removed keeps its
-soft-deleted entry and is not re-added until you push it again.
+progress, in review, in rework, blocked on a human or a dependency, or merging
+and has never been on the stack joins it at the bottom, so you never have to add
+work by hand. A task you popped or removed keeps its soft-deleted entry and is
+not re-added until you push it again.
 """
 
 from __future__ import annotations
@@ -25,9 +26,17 @@ from .crud import add_timeline
 from .models.base import TaskStatus, utcnow
 from .models.tasks import StackEntry, Task, TaskSession
 
-# The statuses that belong on the stack. A task in any other status (done or
-# archived) is not in flight and does not belong on it.
-IN_FLIGHT_STATUSES = (TaskStatus.open, TaskStatus.in_progress, TaskStatus.in_review, TaskStatus.blocked)
+# The statuses that belong on the stack. A task in any other status (done,
+# cancelled, or archived) is not in flight and does not belong on it.
+IN_FLIGHT_STATUSES = (
+    TaskStatus.open,
+    TaskStatus.in_progress,
+    TaskStatus.in_review,
+    TaskStatus.rework,
+    TaskStatus.blocked_on_human,
+    TaskStatus.blocked_on_dependencies,
+    TaskStatus.merging,
+)
 
 
 class EntryStats(TypedDict):
@@ -189,12 +198,13 @@ def _soft_delete(session: Session, entry: StackEntry, now: datetime, reason: str
 def sync_stack(session: Session, now: datetime | None = None) -> list[StackEntry]:
     """Materialize the stack from the in-flight tasks.
 
-    Every task that is open, in progress, in review, or blocked, is not parked, and has
-    never had a stack entry joins at the bottom. An entry leaves when its task
-    is no longer in flight or becomes parked (waiting or snoozed). A task that
-    was popped or removed keeps its (soft-deleted) entry and is not re-added;
-    a task whose last entry was deleted because it parked rejoins automatically
-    once its snooze or follow-up date passes.
+    Every task that is open, in progress, in review, in rework, blocked on a
+    human or a dependency, or merging, is not parked, and has never had a stack
+    entry joins at the bottom. An entry leaves when its task is no longer in
+    flight or becomes parked (waiting or snoozed). A task that was popped or
+    removed keeps its (soft-deleted) entry and is not re-added; a task whose last
+    entry was deleted because it parked rejoins automatically once its snooze or
+    follow-up date passes.
     """
     now = now or utcnow()
     tasks = session.exec(select(Task).order_by(col(Task.created_at).desc())).all()
@@ -276,7 +286,7 @@ def push(
         task.snoozed_until = None
         task.waiting_on_person_id = None
         task.follow_up_at = None
-        if was_waiting and task.status == TaskStatus.blocked:
+        if was_waiting and task.status == TaskStatus.blocked_on_human:
             task.status = TaskStatus.open
         task.updated_at = now
         session.add(task)

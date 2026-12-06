@@ -48,7 +48,7 @@ KIND_RANK = {
 }
 
 # A task is closed when its status leaves it out of the in-flight set.
-CLOSED_STATUSES = (TaskStatus.done, TaskStatus.archived)
+CLOSED_STATUSES = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
 
 _NUMBER_RE = re.compile(r"#(\d+)$")
 _ITEM_REF_RE = re.compile(r"^(?P<owner>[^/\s]+)/(?P<repo>[^#\s]+)#\d+$")
@@ -423,11 +423,11 @@ def build_suggestions(
       of them is wrapped up (closed, or merged for a pull request), is offered
       for closing. A task with no linked GitHub issue or PR is left alone.
     - A merged PR with no change recorded against it is offered for recording,
-      unless the task is archived. Only PRs authored by ``viewer_login`` are
-      offered (a PR someone else wrote is not the viewer's change to record);
-      with no login known, the author is not filtered.
-    - A closed task (done or archived) with an active worktree is offered for
-      pruning.
+      unless the task is cancelled or archived. Only PRs authored by
+      ``viewer_login`` are offered (a PR someone else wrote is not the viewer's
+      change to record); with no login known, the author is not filtered.
+    - A closed task (done, cancelled, or archived) with an active worktree is
+      offered for pruning.
     """
     suggestions: list[dict[str, Any]] = []
     for task in tasks:
@@ -441,7 +441,7 @@ def build_suggestions(
         if not closed and links and all(is_finished_item(item) for item in links):
             suggestions.append(_close_suggestion(task, links))
 
-        if task.status != TaskStatus.archived:
+        if task.status not in (TaskStatus.cancelled, TaskStatus.archived):
             for item in merged:
                 if viewer_login and not is_authored_by(item, viewer_login):
                     continue

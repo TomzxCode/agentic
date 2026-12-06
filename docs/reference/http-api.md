@@ -26,7 +26,7 @@ There is no authentication, so expose it only on a trusted network.
 | `GET` / `POST` | `/api/tasks/{id}/dependencies` | List and add task links. `POST` takes `related_id` and a `relation` of `before`, `after`, `related`, `parent`, or `child`; a `related` link is symmetric and unconstrained by the dependency cycle check, and `parent`/`child` links form a separate acyclic hierarchy. The read returns `before`, `after`, `related`, `parents`, and `children`. |
 | `DELETE` | `/api/tasks/{id}/dependencies/{related_id}` | Remove a link. Pass `?relation=before\|after\|related\|parent\|child` to remove one kind when the pair carries several; without it the first link found is removed. |
 
-`POST` and `PATCH` accept `waiting_on_person_id`, `follow_up_at`, and `snoozed_until`; a waiting task is marked blocked, and a task with an active snooze or wait is parked off the stack until the date passes.
+`POST` and `PATCH` accept `waiting_on_person_id`, `follow_up_at`, and `snoozed_until`; a waiting task is marked `blocked_on_human`, and a task with an active snooze or wait is parked off the stack until the date passes.
 The task representation returns those fields plus `waiting_on_name`.
 
 The task detail (`GET /api/tasks/{id}`) also returns `checklist`, a list of the task's checklist items.

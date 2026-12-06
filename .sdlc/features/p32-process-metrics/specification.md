@@ -55,11 +55,17 @@ No new tables. The feature reads existing rows and reduces them to frozen datacl
 |---|---|---|
 | open | backlog | Backlog |
 | in_progress | in_progress | In progress |
+| in_review | in_progress | In progress |
+| rework | in_progress | In progress |
 | blocked | blocked | Blocked |
+| blocked_on_dependencies | blocked | Blocked |
+| blocked_on_human | blocked_on_human | Blocked on human |
+| merging | merging | Merging |
 | done | done | Done |
+| cancelled | archived | Archived |
 | archived | archived | Archived |
 
-Unknown statuses fall back to the backlog. The active stations (the queues Little's law is about) are backlog, in_progress, and blocked.
+Unknown statuses fall back to the backlog. The two human-gated statuses (`blocked_on_human` and `merging`) are their own stations, so their dwell, wait share, queue pressure, and cumulative-flow inventory are measured directly from the recorded status changes. The active stations (the queues Little's law is about) are backlog, in_progress, blocked, blocked_on_human, and merging. The `blocked` key stays in the map for transitions recorded before the status was split into its human and dependency variants.
 
 ### Key computed shapes
 
@@ -68,7 +74,7 @@ Unknown statuses fall back to the backlog. The active stations (the queues Littl
 - `Distribution`: count, mean, median, p10, p90, fastest, slowest, all hours.
 - `HistogramBucket`: the fixed buckets `<1d`, `1-2d`, `2-4d`, `4-7d`, `1-2w`, `2-4w`, `1-2mo`, `>2mo`, half-open except the last.
 - `QueuePressure`: stage, count, arrived, departed, net, trend (`filling`/`draining`/`steady`), weekly WIP samples.
-- `FlowSample`: one day's backlog, in_progress, blocked inventory plus monotonically growing completions.
+- `FlowSample`: one day's backlog, in_progress, blocked, blocked_on_human, and merging inventory plus monotonically growing completions.
 - `WipItem`: id, title, stage, entered_at, age_hours.
 - `TouchStats`: completions, covered, touch_hours, cycle_hours, efficiency, mean_touch_hours.
 - `Forecast`: items, sims, weeks_observed, p50/p85 weeks and dates.

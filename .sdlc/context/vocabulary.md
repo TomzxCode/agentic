@@ -62,20 +62,20 @@
 | Session link | A way to reopen an agent session: an OpenChamber URL, a terminal URL, or a copyable resume command. |
 | Snooze | A date and time a task is parked until, without changing its status or marking it done. |
 | Source | The origin kind of an item: `slack`, `github`, `gdrive`, `url`, `note`, `commit`, or `file` (a local file or directory path). |
-| Stack | The focus stack: an ordered list of tasks where the top task is current and the rest are queued. It is materialized from the in-flight tasks, so an open, in-progress, or blocked task joins automatically unless it is parked. |
+| Stack | The focus stack: an ordered list of tasks where the top task is current and the rest are queued. It is materialized from the in-flight tasks, so a task in an in-flight status (open, in progress, in review, rework, blocked on a human or a dependency, or merging) joins automatically unless it is parked. |
 | Stack entry | A task's presence on the stack, carrying its position, whether it is current, a soft-delete timestamp, and why it was deleted (popped, removed, or parked). A parked entry is restored when its deferral ends. |
-| Station | A stage of the production-line view of the SDLC process: backlog is raw material, in progress is the work station, blocked is the rework and waiting area, done is finished goods, and archived goods have shipped. |
+| Station | A stage of the production-line view of the SDLC process: backlog is raw material, in progress is the work station (in review and rework included), blocked is where a dependency is waited on, blocked on human and merging are their own stations, done is finished goods, and archived holds shipped and cancelled work. |
 | Summary | The agent-maintained short current-state paragraph for a task. |
 | Tag | A short label a task carries; stored as a list on the task, normalized on write, and usable to filter the task list. |
 | Task | The unit of work everything hangs off. |
 | Task dependency edge | A before/after edge between two tasks; the dependency graph must stay acyclic. |
 | Task relation | A symmetric link between two tasks that says they are related, with no ordering and no place in the dependency graph. |
 | Task session | A stretch of time a stack entry spent as the current task, with a start and an end; execution count and duration are derived from these. |
-| Task status | The lifecycle state of a task: open, in progress, in review, blocked, done, or archived. In review is unfinished work under review; it stays in flight (on the stack) and counts as in progress in the process view. |
+| Task status | The lifecycle state of a task: open, in progress, in review, rework, blocked on human, blocked on dependencies, merging, done, cancelled, or archived. The first seven are in flight (on the stack) and count as in progress or as their own station in the process view; done, cancelled, and archived are closed. |
 | Timeline event | A persisted record of a meaningful change to a task, shown as a chronological timeline. |
 | Tool transport | How the app reaches ghx or slackx: `cli` (shell out per call), `rpc` (the URL and token of an already-running serve mode), or `managed` (the server starts and stops the serve-mode process). |
 | Touchless | A change with no recorded human intervention; the numerator of the autonomy rate. |
-| Waiting on | The person a task waits on. Setting one marks an unfinished task blocked, and parks the task until its follow-up date (or until the person is cleared when there is no follow-up date). |
+| Waiting on | The person a task waits on. Setting one marks an active task `blocked_on_human`, and parks the task until its follow-up date (or until the person is cleared when there is no follow-up date). |
 | Warm session pool | The one warm ACP session of the default harness the API holds open from startup, so the model picker answers in a single request; it is best effort, and runs still spawn their own session. |
 | Worktree | An isolated `git worktree` created for a task from a registered repository. |
 | Yield | The share of accepted changes that survived the observation window without being reverted. One of the two primary factory metrics. |

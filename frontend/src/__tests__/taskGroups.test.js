@@ -20,13 +20,21 @@ describe('groupTasks', () => {
   it('groups by status in status order, keeping only the groups in use', () => {
     const tasks = [
       task({ id: 't1', status: 'done' }),
-      task({ id: 't2', status: 'blocked' }),
+      task({ id: 't2', status: 'blocked_on_dependencies' }),
       task({ id: 't3', status: 'open' }),
-      task({ id: 't4', status: 'blocked' })
+      task({ id: 't4', status: 'blocked_on_human' }),
+      task({ id: 't5', status: 'rework' })
     ]
     const groups = groupTasks(tasks, 'status')
-    expect(groups.map((g) => g.label)).toEqual(['Open', 'Blocked', 'Done'])
-    expect(groups[1].tasks.map((t) => t.id)).toEqual(['t2', 't4'])
+    expect(groups.map((g) => g.label)).toEqual([
+      'Open',
+      'Rework',
+      'Blocked on human',
+      'Blocked on dependencies',
+      'Done'
+    ])
+    expect(groups[2].tasks.map((t) => t.id)).toEqual(['t4'])
+    expect(groups[3].tasks.map((t) => t.id)).toEqual(['t2'])
   })
 
   it('groups by priority most urgent first, defaulting a missing priority to high', () => {

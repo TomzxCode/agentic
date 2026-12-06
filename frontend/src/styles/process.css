@@ -1,6 +1,12 @@
 /* The Process page: a production-line drawing plus the distribution charts
-   under it. The station colors reuse the status colors the Gantt bars and the
-   dependency-graph nodes already use. */
+   under it. The base stations reuse the status colors the Gantt bars and the
+   dependency-graph nodes use; the two human-gated stations take their own hues
+   so they read apart from in progress and the general blocked queue. */
+
+.process-page {
+  --human-wait: #22d3ee;
+  --merge-wait: #b794f6;
+}
 
 .process-scroll {
   overflow-x: auto;
@@ -8,8 +14,8 @@
 .process-svg {
   display: block;
   width: 100%;
-  max-width: 760px;
-  min-width: 680px;
+  max-width: 1110px;
+  min-width: 960px;
   height: auto;
   margin: 0 auto;
 }
@@ -25,6 +31,12 @@
 }
 .process-svg .station-rect.st-blocked {
   stroke: var(--warn);
+}
+.process-svg .station-rect.st-blocked_on_human {
+  stroke: var(--human-wait);
+}
+.process-svg .station-rect.st-merging {
+  stroke: var(--merge-wait);
 }
 .process-svg .station-rect.st-done {
   stroke: var(--ok);
@@ -91,6 +103,12 @@
 .share-segment.st-blocked {
   background: var(--warn);
 }
+.share-segment.st-blocked_on_human {
+  background: var(--human-wait);
+}
+.share-segment.st-merging {
+  background: var(--merge-wait);
+}
 .share-segment.st-done {
   background: var(--ok);
 }
@@ -123,6 +141,12 @@
 }
 .share-dot.st-blocked {
   background: var(--warn);
+}
+.share-dot.st-blocked_on_human {
+  background: var(--human-wait);
+}
+.share-dot.st-merging {
+  background: var(--merge-wait);
 }
 .share-dot.st-done {
   background: var(--ok);
@@ -186,6 +210,14 @@
 }
 .cfd-band.band-blocked {
   fill: var(--warn);
+  opacity: 0.8;
+}
+.cfd-band.band-blocked_on_human {
+  fill: var(--human-wait);
+  opacity: 0.8;
+}
+.cfd-band.band-merging {
+  fill: var(--merge-wait);
   opacity: 0.8;
 }
 .cfd-band.band-completed {
@@ -269,6 +301,12 @@
 }
 .wip-bar.st-blocked {
   background: var(--warn);
+}
+.wip-bar.st-blocked_on_human {
+  background: var(--human-wait);
+}
+.wip-bar.st-merging {
+  background: var(--merge-wait);
 }
 .wip-age {
   flex: 0 0 auto;
@@ -377,19 +415,25 @@
   background: var(--accent-2);
 }
 
-/* Station-wait rows: label, bar, then the numbers. */
-.dwell-row {
+/* Station-wait rows: label, bar, then the numbers. The human-wait rows use the
+   same layout and the two human-gated colors. */
+.dwell-row,
+.human-wait-row {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
-.dwell-row:last-child {
+.dwell-row:last-child,
+.human-wait-row:last-child {
   border-bottom: none;
 }
+.human-takeaway {
+  margin-bottom: 10px;
+}
 .dwell-label {
-  flex: 0 0 90px;
+  flex: 0 0 110px;
   font-size: 12px;
   color: var(--muted);
 }
@@ -406,6 +450,15 @@
   height: 100%;
   background: var(--accent-2);
   border-radius: 5px;
+}
+.dwell-bar.st-blocked {
+  background: var(--warn);
+}
+.dwell-bar.st-blocked_on_human {
+  background: var(--human-wait);
+}
+.dwell-bar.st-merging {
+  background: var(--merge-wait);
 }
 .dwell-num {
   flex: 0 0 auto;

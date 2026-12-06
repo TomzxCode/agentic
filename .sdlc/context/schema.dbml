@@ -7,7 +7,7 @@ Table task {
   id varchar [pk]
   title varchar [not null]
   description text [not null, default: '']
-  status varchar [not null, default: 'open'] // open | in_progress | blocked | done | archived
+  status varchar [not null, default: 'open'] // open | in_progress | in_review | rework | blocked_on_human | blocked_on_dependencies | merging | done | cancelled | archived
   priority integer [not null, default: 2] // 0 low, 1 medium, 2 high, 3 urgent
   tags json [not null]
   group_id varchar [ref: > repositorygroup.id]

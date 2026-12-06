@@ -18,7 +18,7 @@ from ..schemas.tasks import DependencyGraph, GraphEdge, GraphNode
 router = APIRouter(prefix="/api/graph", tags=["graph"])
 
 # Tasks whose work is finished are hidden unless asked for, like the Gantt view.
-CLOSED_STATUSES = (TaskStatus.done, TaskStatus.archived)
+CLOSED_STATUSES = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
 
 
 @router.get("", response_model=DependencyGraph)

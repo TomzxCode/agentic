@@ -18,14 +18,14 @@ defineProps({
         stroke-linejoin="round"
       />
       <path
-        v-else-if="status === 'blocked'"
+        v-else-if="status === 'blocked' || status === 'blocked_on_human' || status === 'blocked_on_dependencies'"
         d="M4.5 4.5l7 7M11.5 4.5l-7 7"
         fill="none"
         stroke="currentColor"
         stroke-width="2"
         stroke-linecap="round"
       />
-      <path v-else-if="status === 'in_progress'" d="M5.5 4l6 4-6 4z" fill="currentColor" />
+      <path v-else-if="status === 'in_progress' || status === 'merging'" d="M5.5 4l6 4-6 4z" fill="currentColor" />
       <g v-else-if="status === 'in_review'">
         <path
           d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4S1.5 8 1.5 8z"
@@ -35,6 +35,21 @@ defineProps({
           stroke-linejoin="round"
         />
         <circle cx="8" cy="8" r="2" fill="currentColor" />
+      </g>
+      <g
+        v-else-if="status === 'rework'"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12.5 8A4.5 4.5 0 1 0 8 3.5" />
+        <path d="M6 1.5L8 3.5L6 5.5" />
+      </g>
+      <g v-else-if="status === 'cancelled'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="8" cy="8" r="5" />
+        <path d="M4.5 11.5l7-7" />
       </g>
       <path
         v-else-if="status === 'archived'"

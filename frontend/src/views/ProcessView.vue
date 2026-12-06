@@ -39,34 +39,41 @@ function flowCount(fromStage, toStage) {
   return flow ? flow.count : 0
 }
 
-// The five boxes of the line. Positions are SVG coordinates inside the
-// 760x275 viewBox; the diagram scrolls sideways on phones instead of scaling
-// its text below readability.
+// The boxes of the line. Positions are SVG coordinates inside the 1110x275
+// viewBox; the diagram scrolls sideways on phones instead of scaling its text
+// below readability. The human-gated statuses sit on the main line, and the
+// dependency blocker stays in the side slot it always had.
 const BOX_W = 155
 const stations = computed(() => [
   { ...stage('backlog'), label: 'Backlog', x: 15, y: 24, h: 92 },
-  { ...stage('in_progress'), label: 'In progress', x: 205, y: 24, h: 92 },
-  { ...stage('done'), label: 'Done', x: 395, y: 24, h: 92 },
-  { ...stage('archived'), label: 'Archived', x: 585, y: 24, h: 92 },
-  { ...stage('blocked'), label: 'Blocked', x: 205, y: 164, h: 92 }
+  { ...stage('in_progress'), label: 'In progress', x: 200, y: 24, h: 92 },
+  { ...stage('blocked_on_human'), label: 'Blocked on human', x: 385, y: 24, h: 92 },
+  { ...stage('merging'), label: 'Merging', x: 570, y: 24, h: 92 },
+  { ...stage('done'), label: 'Done', x: 755, y: 24, h: 92 },
+  { ...stage('archived'), label: 'Archived', x: 940, y: 24, h: 92 },
+  { ...stage('blocked'), label: 'Blocked', x: 200, y: 164, h: 92 }
 ])
 
 // The arrows of the line, with each end's move count for the window. An edge
 // with no moves keeps its line but hides its label, so the drawing stays quiet.
 const DRAWN_FLOWS = new Set([
   'backlog>in_progress',
-  'in_progress>done',
+  'in_progress>blocked_on_human',
+  'blocked_on_human>merging',
+  'merging>done',
   'done>archived',
   'in_progress>blocked',
   'blocked>in_progress'
 ])
 
 const edges = computed(() => [
-  { key: 'backlog>in_progress', x1: 170, y1: 70, x2: 205, y2: 70, lx: 187, ly: 58 },
-  { key: 'in_progress>done', x1: 360, y1: 70, x2: 395, y2: 70, lx: 377, ly: 58 },
-  { key: 'done>archived', x1: 550, y1: 70, x2: 585, y2: 70, lx: 567, ly: 58 },
+  { key: 'backlog>in_progress', x1: 170, y1: 70, x2: 200, y2: 70, lx: 185, ly: 58 },
+  { key: 'in_progress>blocked_on_human', x1: 355, y1: 70, x2: 385, y2: 70, lx: 370, ly: 58 },
+  { key: 'blocked_on_human>merging', x1: 540, y1: 70, x2: 570, y2: 70, lx: 555, ly: 58 },
+  { key: 'merging>done', x1: 725, y1: 70, x2: 755, y2: 70, lx: 740, ly: 58 },
+  { key: 'done>archived', x1: 910, y1: 70, x2: 940, y2: 70, lx: 925, ly: 58 },
   { key: 'in_progress>blocked', x1: 255, y1: 116, x2: 255, y2: 164, lx: 263, ly: 140, anchor: 'start' },
-  { key: 'blocked>in_progress', x1: 310, y1: 164, x2: 310, y2: 116, lx: 302, ly: 140, anchor: 'end' }
+  { key: 'blocked>in_progress', x1: 300, y1: 164, x2: 300, y2: 116, lx: 292, ly: 140, anchor: 'end' }
 ])
 
 function edgeCount(edge) {
@@ -154,13 +161,37 @@ function weekTitle(week) {
 const dwell = computed(() => (report.value?.dwell || []).filter((entry) => entry.count > 0))
 const dwellMax = computed(() => Math.max(1, ...dwell.value.map((entry) => entry.median_hours || 0)))
 
+// Human waits are read straight from the two human-gated statuses: their own
+// station dwell and share of a completed trip, plus how many sit there now.
+// Nothing is inferred from a person field or a pull request.
+const HUMAN_WAIT_STAGES = ['blocked_on_human', 'merging']
+function stageDwell(name) {
+  return (report.value?.dwell || []).find((entry) => entry.stage === name) || {}
+}
+function stageShare(name) {
+  return (report.value?.wait_shares || []).find((entry) => entry.stage === name) || { share: 0 }
+}
+const humanWaits = computed(() =>
+  HUMAN_WAIT_STAGES.map((name) => ({
+    stage: name,
+    label: stageLabel(name),
+    count: stage(name).count || 0,
+    median_hours: stageDwell(name).median_hours ?? null,
+    share: stageShare(name).share || 0,
+    waited: (stageDwell(name).count || 0) > 0
+  }))
+)
+const humanShare = computed(() => humanWaits.value.reduce((total, row) => total + row.share, 0))
+const feedbackShare = computed(() => humanWaits.value[0]?.share || 0)
+const mergeShare = computed(() => humanWaits.value[1]?.share || 0)
+
 function countLabel(n) {
   return n === 1 ? '1 item' : `${n} items`
 }
 </script>
 
 <template>
-  <div>
+  <div class="process-page">
     <div class="row page-head" style="margin-bottom: 16px">
       <h1 class="grow">Process</h1>
       <label class="metric-window">
@@ -187,11 +218,12 @@ function countLabel(n) {
           >
         </div>
         <p class="faint">
-          Items wait in the backlog, get worked in progress, park when blocked, and ship to done. The number on an arrow
-          is how many items took that move in the window; the number in a station is its current queue.
+          Items wait in the backlog, get worked in progress, park when blocked on a dependency or on a human, wait to
+          merge, and ship to done. The number on an arrow is how many items took that move in the window; the number in
+          a station is its current queue.
         </p>
         <div class="process-scroll">
-          <svg class="process-svg" viewBox="0 0 760 275" role="img" aria-label="SDLC process graph">
+          <svg class="process-svg" viewBox="0 0 1110 275" role="img" aria-label="SDLC process graph">
             <defs>
               <marker
                 id="process-arrow"
@@ -306,6 +338,30 @@ function countLabel(n) {
             >
             <span :class="trendMeta(row.trend).badge">{{ trendMeta(row.trend).label }}</span>
           </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-top: 16px">
+        <div class="panel-head">
+          <h2>Human waits</h2>
+          <span class="faint">time in the human-gated statuses</span>
+        </div>
+        <p v-if="humanShare > 0" class="bottleneck-takeaway human-takeaway">
+          An average completed trip spends <strong>{{ sharePercent({ share: humanShare }) }}</strong> waiting on a
+          human: <strong>{{ sharePercent({ share: feedbackShare }) }}</strong> blocked on human and
+          <strong>{{ sharePercent({ share: mergeShare }) }}</strong> merging.
+        </p>
+        <div v-else class="empty">
+          No completed item waited on a human in this window. Items sit here while blocked on a person or merging.
+        </div>
+        <div v-for="row in humanWaits" :key="row.stage" class="human-wait-row">
+          <span class="dwell-label">{{ row.label }}</span>
+          <span class="dwell-bar-track">
+            <span class="dwell-bar" :class="`st-${row.stage}`" :style="{ width: `${row.share * 100}%` }"></span>
+          </span>
+          <span class="dwell-num">{{ row.waited ? `${sharePercent(row)} of a trip` : 'no completed waits' }}</span>
+          <span class="dwell-num">median wait {{ formatCycleHours(row.median_hours) }}</span>
+          <span class="faint">{{ row.count }} now</span>
         </div>
       </section>
 

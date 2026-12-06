@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, openTaskStream } from '../api'
-import { store } from '../store'
+import { statusLabel, store, TASK_STATUS_VALUES } from '../store'
 import ContextPanel from '../components/ContextPanel.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import ChecklistPanel from '../components/ChecklistPanel.vue'
@@ -147,24 +147,12 @@ const latestLinks = computed(() => {
   return sources[0]?.links || []
 })
 
-const STATUS_OPTIONS = [
-  { value: 'open', label: 'open', icon: StatusIcon, iconProps: { status: 'open', label: 'open' } },
-  {
-    value: 'in_progress',
-    label: 'in progress',
-    icon: StatusIcon,
-    iconProps: { status: 'in_progress', label: 'in progress' }
-  },
-  {
-    value: 'in_review',
-    label: 'in review',
-    icon: StatusIcon,
-    iconProps: { status: 'in_review', label: 'in review' }
-  },
-  { value: 'blocked', label: 'blocked', icon: StatusIcon, iconProps: { status: 'blocked', label: 'blocked' } },
-  { value: 'done', label: 'done', icon: StatusIcon, iconProps: { status: 'done', label: 'done' } },
-  { value: 'archived', label: 'archived', icon: StatusIcon, iconProps: { status: 'archived', label: 'archived' } }
-]
+const STATUS_OPTIONS = TASK_STATUS_VALUES.map((value) => ({
+  value,
+  label: statusLabel(value).toLowerCase(),
+  icon: StatusIcon,
+  iconProps: { status: value, label: statusLabel(value).toLowerCase() }
+}))
 const PRIORITY_OPTIONS = [
   { value: 0, label: 'low', icon: PriorityIcon, iconProps: { priority: 0, label: 'low' } },
   { value: 1, label: 'medium', icon: PriorityIcon, iconProps: { priority: 1, label: 'medium' } },

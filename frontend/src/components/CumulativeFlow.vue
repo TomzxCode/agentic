@@ -5,7 +5,8 @@ import { computed } from 'vue'
 // time, with everything completed stacked on top. A widening band is a queue
 // forming at that station; the top edge is the line's total output to date.
 const props = defineProps({
-  // Daily flow samples: { at, backlog, in_progress, blocked, completed }.
+  // Daily flow samples: { at, backlog, in_progress, blocked, blocked_on_human,
+  // merging, completed }.
   samples: { type: Array, required: true }
 })
 
@@ -20,12 +21,25 @@ const BANDS = [
   { key: 'backlog', fill: 'band-backlog', label: 'Backlog' },
   { key: 'in_progress', fill: 'band-in_progress', label: 'In progress' },
   { key: 'blocked', fill: 'band-blocked', label: 'Blocked' },
+  { key: 'blocked_on_human', fill: 'band-blocked_on_human', label: 'Blocked on human' },
+  { key: 'merging', fill: 'band-merging', label: 'Merging' },
   { key: 'completed', fill: 'band-completed', label: 'Completed' }
 ]
 
 const count = computed(() => props.samples.length)
 const maxTotal = computed(() =>
-  Math.max(1, ...props.samples.map((sample) => sample.backlog + sample.in_progress + sample.blocked + sample.completed))
+  Math.max(
+    1,
+    ...props.samples.map(
+      (sample) =>
+        sample.backlog +
+        sample.in_progress +
+        sample.blocked +
+        sample.blocked_on_human +
+        sample.merging +
+        sample.completed
+    )
+  )
 )
 const scale = computed(() => (BASE - TOP) / maxTotal.value)
 
@@ -53,7 +67,7 @@ const columns = computed(() =>
     at: sample.at,
     x: x(index) - step.value / 2,
     label: sampleDate(sample.at),
-    title: `${sampleDate(sample.at)}: ${sample.backlog} backlog, ${sample.in_progress} in progress, ${sample.blocked} blocked, ${sample.completed} completed`
+    title: `${sampleDate(sample.at)}: ${sample.backlog} backlog, ${sample.in_progress} in progress, ${sample.blocked} blocked, ${sample.blocked_on_human} blocked on human, ${sample.merging} merging, ${sample.completed} completed`
   }))
 )
 

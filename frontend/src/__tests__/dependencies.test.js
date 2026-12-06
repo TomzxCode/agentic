@@ -84,7 +84,7 @@ describe('DependenciesSelect', () => {
   it('lists the before and after links with their current status', async () => {
     mocks.depsGet.mockResolvedValue({
       task_id: 't1',
-      before: [{ id: 'a', title: 'Prerequisite', status: 'blocked' }],
+      before: [{ id: 'a', title: 'Prerequisite', status: 'blocked_on_human' }],
       after: [{ id: 'b', title: 'Follow-up', status: 'done' }]
     })
     mocks.tasksList.mockResolvedValue([task])
@@ -100,8 +100,8 @@ describe('DependenciesSelect', () => {
       'parents',
       'children'
     ])
-    expect(wrapper.get('.chip .task-status').classes()).toContain('st-blocked')
-    expect(wrapper.get('.chip .task-status').attributes('aria-label')).toBe('Blocked')
+    expect(wrapper.get('.chip .task-status').classes()).toContain('st-blocked_on_human')
+    expect(wrapper.get('.chip .task-status').attributes('aria-label')).toBe('Blocked on human')
     expect(wrapper.findAll('.chip .task-status')[1].classes()).toContain('st-done')
   })
 

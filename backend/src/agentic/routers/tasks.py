@@ -63,7 +63,7 @@ def list_deadlines(within_days: int = 7, session: Session = Depends(get_session)
         .where(col(Task.deadline) <= cutoff)
         .order_by(col(Task.deadline))
     ).all()
-    closed = (TaskStatus.done, TaskStatus.archived)
+    closed = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
     filtered = [task for task in tasks if task.status not in closed]
     return _task_reads(session, filtered)
 

@@ -189,18 +189,23 @@
 .task-status.st-open {
   color: var(--muted);
 }
-.task-status.st-in_progress {
+.task-status.st-in_progress,
+.task-status.st-merging {
   color: var(--accent-2);
 }
 .task-status.st-in_review {
   color: #b794f6;
 }
-.task-status.st-blocked {
+.task-status.st-blocked,
+.task-status.st-rework,
+.task-status.st-blocked_on_human,
+.task-status.st-blocked_on_dependencies {
   color: var(--warn);
 }
 .task-status.st-done {
   color: var(--ok);
 }
+.task-status.st-cancelled,
 .task-status.st-archived {
   color: var(--faint);
 }

@@ -72,8 +72,8 @@ def test_waiting_parks_the_task_until_the_follow_up():
             f"/api/tasks/{task['id']}",
             json={"waiting_on_person_id": person["id"], "follow_up_at": _future(days=2)},
         ).json()
-        # Waiting marks the task blocked and names the person.
-        assert updated["status"] == "blocked"
+        # Waiting marks the task blocked on that human and names the person.
+        assert updated["status"] == "blocked_on_human"
         assert updated["waiting_on_person_id"] == person["id"]
         assert updated["waiting_on_name"] == "Ada"
         assert updated["follow_up_at"] is not None

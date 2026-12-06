@@ -161,14 +161,35 @@ export function sourceLabel(source) {
   return SOURCE_LABELS[source] || source
 }
 
+// Task statuses in workflow order, shared by the status pickers and filters.
+export const TASK_STATUS_VALUES = [
+  'open',
+  'in_progress',
+  'in_review',
+  'rework',
+  'blocked_on_human',
+  'blocked_on_dependencies',
+  'merging',
+  'done',
+  'cancelled',
+  'archived'
+]
+
+// Statuses whose work is finished or abandoned, so the in-flight views hide them.
+export const CLOSED_STATUS_VALUES = ['done', 'cancelled', 'archived']
+
 export function statusLabel(status) {
   return (
     {
       open: 'Open',
       in_progress: 'In progress',
       in_review: 'In review',
-      blocked: 'Blocked',
+      rework: 'Rework',
+      blocked_on_human: 'Blocked on human',
+      blocked_on_dependencies: 'Blocked on dependencies',
+      merging: 'Merging',
       done: 'Done',
+      cancelled: 'Cancelled',
       archived: 'Archived'
     }[status] || status
   )
@@ -180,8 +201,12 @@ export function statusClass(status) {
       open: 'badge',
       in_progress: 'badge run',
       in_review: 'badge review',
-      blocked: 'badge warn',
+      rework: 'badge warn',
+      blocked_on_human: 'badge warn',
+      blocked_on_dependencies: 'badge warn',
+      merging: 'badge run',
       done: 'badge ok',
+      cancelled: 'badge',
       archived: 'badge'
     }[status] || 'badge'
   )
