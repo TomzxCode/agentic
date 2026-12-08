@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.29.0",
-    "cyclopts>=5.7.2",
+    "cyclopts>=5.7.3",
     "rich>=13.0",
 ]
 
