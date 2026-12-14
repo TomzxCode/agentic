@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@xyflow/vue':
-        specifier: 2.0.3
-        version: 2.0.3(@vue/reactivity@3.5.47)(vue@3.5.47)
+        specifier: 2.1.0
+        version: 2.1.0(@vue/reactivity@3.5.47)(vue@3.5.47)
       ag-grid-community:
         specifier: ^36.3.0
         version: 36.3.0
@@ -1357,12 +1357,12 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
-  '@xyflow/system@1.0.1':
-    resolution: {integrity: sha512-0vMyv9EbnV9lNe15USaIbBxJVuLF2awbzZNT+foIOd59Mpc2rw04oaozoms1TaSetTa376aHl7mJ/YNKqIoqJA==}
+  '@xyflow/system@1.0.2':
+    resolution: {integrity: sha512-hy/Od6wdhHF7k5zQ1emTmgzTxZtT4ub1um2SXmOa1+I281l2Hgt1fcwYIR8H5+8/5bpep2FE1P39MWlEUg7XXA==}
     engines: {node: '>=20'}
 
-  '@xyflow/vue@2.0.3':
-    resolution: {integrity: sha512-kkIgLB+ihI2UTibtbPhhnjP1Bai6bcGk+a055cX9u+2wREnqnOrdx2pvLHXPojdC4p8QqL1R7gKmFJiI6QHy6g==}
+  '@xyflow/vue@2.1.0':
+    resolution: {integrity: sha512-vFYGxh0ZKJCgUAo4lN9/hwixtK+UXzTy9rGabYxogKwX6CxlE8EpAUffd1HccpkvqRILS6dLqdowDIHdqEEJsg==}
     peerDependencies:
       '@vue/reactivity': ^3.5.27
       vue: ^3.5.27
@@ -4266,7 +4266,7 @@ snapshots:
     dependencies:
       vue: 3.5.47
 
-  '@xyflow/system@1.0.1':
+  '@xyflow/system@1.0.2':
     dependencies:
       '@types/d3-drag': 3.0.7
       '@types/d3-interpolate': 3.0.4
@@ -4278,11 +4278,11 @@ snapshots:
       d3-selection: 3.0.0
       d3-zoom: 3.0.0
 
-  '@xyflow/vue@2.0.3(@vue/reactivity@3.5.47)(vue@3.5.47)':
+  '@xyflow/vue@2.1.0(@vue/reactivity@3.5.47)(vue@3.5.47)':
     dependencies:
       '@vue/reactivity': 3.5.47
       '@vueuse/core': 14.4.0(vue@3.5.47)
-      '@xyflow/system': 1.0.1
+      '@xyflow/system': 1.0.2
       vue: 3.5.47
 
   abbrev@5.0.0: {}
