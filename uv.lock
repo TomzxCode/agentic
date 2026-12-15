@@ -56,7 +56,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "saq", extras = ["sqlite"], git = "https://github.com/tomzxforks/saq?rev=dev" },
-    { name = "scalar-fastapi", specifier = ">=1.13.2" },
+    { name = "scalar-fastapi", specifier = ">=1.14.0" },
     { name = "sqlmodel", specifier = ">=0.0.50" },
     { name = "sse-starlette", specifier = ">=3.7.1" },
     { name = "structlog", specifier = ">=24.1" },
@@ -1344,16 +1344,16 @@ sqlite = [
 
 [[package]]
 name = "scalar-fastapi"
-version = "1.13.2"
+version = "1.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/00/2f/a91f9b35478b04e4ea93e094448d6eac541752a52d2a7074795175603f5e/scalar_fastapi-1.13.2.tar.gz", hash = "sha256:4d8c5d252496131f0d49924ec486b64367f03f2d00dc3e870d931a8f62955d8a", size = 12811, upload-time = "2026-12-04T13:06:37.254Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/26/d0/b978b85cdbea0b54a9f3de974aa448f8989239c652c41d99617125c9e058/scalar_fastapi-1.14.0.tar.gz", hash = "sha256:10b7fa3931f4f0a1127e30f59d0c0f916b73ede3e71d350f9aa27bd5c4c9f9b6", size = 12936, upload-time = "2026-12-10T12:50:16.241Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/bc/f636167253d3891614ff6d534b973db8b9da0a4f762db7ac360396a4de67/scalar_fastapi-1.13.2-py3-none-any.whl", hash = "sha256:ee0c918b729f4025235648a300385fa9034a61d495ccf2d17c5a2cd35f0f5500", size = 9256, upload-time = "2026-12-04T13:06:36.18Z" },
+    { url = "https://files.pythonhosted.org/packages/df/8b/8f590dd5e8634a419ef198d800b5be93aeaa417e460d3b3ba3303c499d72/scalar_fastapi-1.14.0-py3-none-any.whl", hash = "sha256:79ea382ce11a089cc338dfeb82ca55a24375ea823ae2a3b6f4e208029ab6865d", size = 9329, upload-time = "2026-12-10T12:50:15.023Z" },
 ]
 
 [[package]]
