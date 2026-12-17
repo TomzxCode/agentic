@@ -12,7 +12,7 @@ dependencies = [
     "httpx>=0.29.0",
     "structlog>=24.1",
     "pydantic-settings>=2.16.4",
-    "sse-starlette>=3.7.2",
+    "sse-starlette>=3.8.0",
     "python-multipart>=0.0.34",
     "cyclopts>=5.7.6",
     "saq[sqlite]",
