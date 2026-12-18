@@ -73,9 +73,10 @@ export default defineConfig({
   },
   server: {
     host: true, // bind 0.0.0.0 so the dev server is reachable remotely
-    // Allow the local hostname and the Shopify dev environment's
-    // `<project>.<owner>.dev.internal` (service and hydroxy proxy) hostnames.
-    allowedHosts: ['squirtle', '.dev.internal'],
+    // Allow the local hostname (short and tailnet FQDN), and the Shopify dev
+    // environment's `<project>.<owner>.dev.internal` (service and hydroxy
+    // proxy) hostnames.
+    allowedHosts: ['agentic.coreteks.org', 'squirtle', 'squirtle.tail8482ea.ts.net', '.dev.internal'],
     port: 5173,
     proxy: {
       '/api': {
