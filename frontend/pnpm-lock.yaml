@@ -170,8 +170,8 @@ importers:
         specifier: 2.1.0
         version: 2.1.0(@vue/reactivity@3.5.47)(vue@3.5.47)
       ag-grid-community:
-        specifier: ^36.3.0
-        version: 36.3.0
+        specifier: ^37.0.0
+        version: 37.0.0
       ag-grid-vue3:
         specifier: ^36.3.0
         version: 36.3.0(vue@3.5.47)
@@ -1363,8 +1363,14 @@ packages:
   ag-charts-types@14.3.0:
     resolution: {integrity: sha512-6VtzUYBKN5mFY24/Eye3RUn1AAq7s+/B4hEu83ZOK/Pjqx26tHq2MoxiXlBE8F7oQO0VpjV5rZZaw6wxSpMNJg==}
 
+  ag-charts-types@15.0.0:
+    resolution: {integrity: sha512-L4f3T+Lh4ae8fTMN6eHkwxd4UYb4M1STNSZuBXpbMBJc0qVLTx23nUlvjbJ7aoFtkLoHlV0WnEgizfLJP4m/PQ==}
+
   ag-grid-community@36.3.0:
     resolution: {integrity: sha512-0JRaIwE82TuOcx+upA3OnTyhDAIUDqrMxLoBib6yVON0SyfICdpOnwD4QdiT0A1lgrC8SkzLBFRst73bTREF6Q==}
+
+  ag-grid-community@37.0.0:
+    resolution: {integrity: sha512-SE0FIZf7ThOEpxWdPjvf4extYWeMpCL9h/4r+m8On83SAzAeOo6Qss3AUNAYwQ+d4H1bsC5RNEaGwlTsm00KHg==}
 
   ag-grid-vue3@36.3.0:
     resolution: {integrity: sha512-dTuGy9t2ff2gs4uuuA1qvsDoxqMN4moC9G/S2xdyhg4cJ8jH+sxbPwD6+YmvVEQeHrtcyO/3kK2KcXiZB1S9fg==}
@@ -1373,6 +1379,9 @@ packages:
 
   ag-stack@36.3.0:
     resolution: {integrity: sha512-KbX/b6cM0GIJ4cz6W3jk8YoDG/XpqOC4WurYl8CDuQtER2d4rihjPI4tOLN4LqS0yfVspZ31ED1273kfG+6m0w==}
+
+  ag-stack@37.0.0:
+    resolution: {integrity: sha512-/EI0CPsmFKY/9LbvHWR/jdqXeeXjht9aLQ6xTeI11JCp8l8JYu4eHSAT+fPo/DbT3+wiwN7hyjzgDUZemo7eqQ==}
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
@@ -4234,10 +4243,17 @@ snapshots:
 
   ag-charts-types@14.3.0: {}
 
+  ag-charts-types@15.0.0: {}
+
   ag-grid-community@36.3.0:
     dependencies:
       ag-charts-types: 14.3.0
       ag-stack: 36.3.0
+
+  ag-grid-community@37.0.0:
+    dependencies:
+      ag-charts-types: 15.0.0
+      ag-stack: 37.0.0
 
   ag-grid-vue3@36.3.0(vue@3.5.47):
     dependencies:
@@ -4245,6 +4261,8 @@ snapshots:
       vue: 3.5.47
 
   ag-stack@36.3.0: {}
+
+  ag-stack@37.0.0: {}
 
   ajv@6.15.0:
     dependencies:
