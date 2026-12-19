@@ -420,155 +420,155 @@ watch(
     />
 
     <template v-else>
-      <div v-if="showCreateIssue" class="row create-issue-pick">
-        <span class="faint">Create the issue in</span>
-        <SearchSelect
-          variant="inline"
-          :model-value="''"
-          :options="issueRepoOptions"
-          placeholder="+ choose a repository"
-          @update:model-value="createIssue"
-        />
-        <button class="btn sm ghost" @click="showCreateIssue = false">Cancel</button>
-      </div>
+      <div class="task-layout">
+        <aside class="task-sidebar">
+          <section class="panel properties" aria-label="Task properties">
+            <div class="prop">
+              <span class="prop-label">Status</span>
+              <SearchSelect
+                ref="statusRef"
+                variant="inline"
+                drawer
+                :model-value="task.status"
+                :options="STATUS_OPTIONS"
+                :sort="false"
+                title="Status"
+                @update:model-value="(value) => update('status', value)"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Priority</span>
+              <SearchSelect
+                ref="priorityRef"
+                variant="inline"
+                drawer
+                :model-value="task.priority"
+                :options="PRIORITY_OPTIONS"
+                :sort="false"
+                title="Priority"
+                @update:model-value="(value) => update('priority', Number(value))"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Deadline</span>
+              <DeadlinePicker
+                ref="deadlineRef"
+                :model-value="task.deadline"
+                @update:model-value="(value) => update('deadline', value)"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Waiting on</span>
+              <WaitingOnSelect
+                ref="waitingRef"
+                :model-value="task.waiting_on_person_id"
+                :name="task.waiting_on_name"
+                :follow-up-at="task.follow_up_at"
+                @person="(value) => update('waiting_on_person_id', value)"
+                @follow-up="(value) => update('follow_up_at', value)"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Snooze</span>
+              <DeadlinePicker
+                ref="snoozeRef"
+                :model-value="task.snoozed_until"
+                title="Snoozed until"
+                placeholder="Snooze until"
+                :show-state="false"
+                @update:model-value="(value) => update('snoozed_until', value)"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Tags</span>
+              <TagInput
+                ref="tagRef"
+                :model-value="task.tags || []"
+                :suggestions="store.tags"
+                placeholder="+ Add tag"
+                @update:model-value="(value) => update('tags', value)"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">People</span>
+              <PeopleSelect ref="peopleRef" :task="task" link-to-detail @changed="onChanged" />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Requested by</span>
+              <PeopleSelect ref="requesterRef" kind="requesters" :task="task" link-to-detail @changed="onChanged" />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Repositories</span>
+              <RepositorySelect
+                ref="repositoryRef"
+                :model-value="task.repository_ids"
+                :repositories="store.repositories"
+                link-to-detail
+                @update:model-value="setRepositories"
+              />
+            </div>
+            <DependenciesSelect ref="dependenciesRef" :task="task" link-to-detail @changed="onChanged" />
+          </section>
+        </aside>
 
-      <section class="panel properties" aria-label="Task properties">
-        <div class="prop">
-          <span class="prop-label">Status</span>
-          <SearchSelect
-            ref="statusRef"
-            variant="inline"
-            drawer
-            :model-value="task.status"
-            :options="STATUS_OPTIONS"
-            :sort="false"
-            title="Status"
-            @update:model-value="(value) => update('status', value)"
-          />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Priority</span>
-          <SearchSelect
-            ref="priorityRef"
-            variant="inline"
-            drawer
-            :model-value="task.priority"
-            :options="PRIORITY_OPTIONS"
-            :sort="false"
-            title="Priority"
-            @update:model-value="(value) => update('priority', Number(value))"
-          />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Deadline</span>
-          <DeadlinePicker
-            ref="deadlineRef"
-            :model-value="task.deadline"
-            @update:model-value="(value) => update('deadline', value)"
-          />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Waiting on</span>
-          <WaitingOnSelect
-            ref="waitingRef"
-            :model-value="task.waiting_on_person_id"
-            :name="task.waiting_on_name"
-            :follow-up-at="task.follow_up_at"
-            @person="(value) => update('waiting_on_person_id', value)"
-            @follow-up="(value) => update('follow_up_at', value)"
-          />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Snooze</span>
-          <DeadlinePicker
-            ref="snoozeRef"
-            :model-value="task.snoozed_until"
-            title="Snoozed until"
-            placeholder="Snooze until"
-            :show-state="false"
-            @update:model-value="(value) => update('snoozed_until', value)"
-          />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Tags</span>
-          <TagInput
-            ref="tagRef"
-            :model-value="task.tags || []"
-            :suggestions="store.tags"
-            placeholder="+ Add tag"
-            @update:model-value="(value) => update('tags', value)"
-          />
-        </div>
-        <div class="prop">
-          <span class="prop-label">People</span>
-          <PeopleSelect ref="peopleRef" :task="task" link-to-detail @changed="onChanged" />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Requested by</span>
-          <PeopleSelect ref="requesterRef" kind="requesters" :task="task" link-to-detail @changed="onChanged" />
-        </div>
-        <div class="prop">
-          <span class="prop-label">Repositories</span>
-          <RepositorySelect
-            ref="repositoryRef"
-            :model-value="task.repository_ids"
-            :repositories="store.repositories"
-            link-to-detail
-            @update:model-value="setRepositories"
-          />
-        </div>
-        <DependenciesSelect ref="dependenciesRef" :task="task" link-to-detail @changed="onChanged" />
-      </section>
+        <div class="task-main">
+          <div v-if="showCreateIssue" class="row create-issue-pick">
+            <span class="faint">Create the issue in</span>
+            <SearchSelect
+              variant="inline"
+              :model-value="''"
+              :options="issueRepoOptions"
+              placeholder="+ choose a repository"
+              @update:model-value="createIssue"
+            />
+            <button class="btn sm ghost" @click="showCreateIssue = false">Cancel</button>
+          </div>
 
-      <!-- The description and the context gathered for it sit side by side: the
-         two things to read first when opening a task. -->
-      <div class="grid-even">
-        <!-- The description is Markdown (a task imported from a GitHub issue keeps
+          <!-- The description and the context gathered for it sit side by side: the
+             two things to read first when opening a task. -->
+          <div class="grid-even">
+            <!-- The description is Markdown (a task imported from a GitHub issue keeps
            its body), rendered with the shared renderer like notes and checklist items.
            `as="div"`: the renderer emits block elements, which a <p> cannot hold.
            `edit-trigger="external"`: the body may carry its own controls (a
            collapsible <details> section), which a click on the field would
            otherwise steal; the panel head's button opens the editor instead. -->
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Description</h2>
-            <button
-              v-if="!editingDescription"
-              class="btn sm ghost"
-              aria-label="Edit the description"
-              @click="editDescription"
-            >
-              ✎ Edit
-            </button>
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Description</h2>
+                <button
+                  v-if="!editingDescription"
+                  class="btn sm ghost"
+                  aria-label="Edit the description"
+                  @click="editDescription"
+                >
+                  ✎ Edit
+                </button>
+              </div>
+              <EditableText
+                ref="descriptionRef"
+                class="muted task-description"
+                as="div"
+                multiline
+                markdown
+                edit-trigger="external"
+                :value="task.description"
+                placeholder="Add a description… Use @ to mention a person, an item, a task, or a date."
+                @editing="editingDescription = $event"
+                @save="(value) => update('description', value)"
+              />
+            </section>
+            <ContextPanel :task="task" @changed="onChanged" />
           </div>
-          <EditableText
-            ref="descriptionRef"
-            class="muted task-description"
-            as="div"
-            multiline
-            markdown
-            edit-trigger="external"
-            :value="task.description"
-            placeholder="Add a description… Use @ to mention a person, an item, a task, or a date."
-            @editing="editingDescription = $event"
-            @save="(value) => update('description', value)"
-          />
-        </section>
-        <ContextPanel :task="task" @changed="onChanged" />
-      </div>
 
-      <div class="grid-2">
-        <div>
           <ChecklistPanel :task="task" @changed="onChanged" />
           <NotesPanel :notes="notes" :add="addNote" :save="saveNote" :remove="removeNote" @changed="onChanged" />
           <AgentPanel :task="task" :harnesses="store.harnesses" @changed="onChanged" />
           <SessionsPanel :task="task" @changed="onChanged" />
-          <TimelinePanel :events="task.timeline" :task="task" />
-        </div>
-        <div>
           <WorktreesPanel :task="task" :repositories="store.repositories" @changed="onChanged" />
           <ItemsPanel :task="task" @changed="onChanged" />
           <ChangesPanel :task="task" @changed="onChanged" />
+          <TimelinePanel :events="task.timeline" :task="task" />
         </div>
       </div>
     </template>

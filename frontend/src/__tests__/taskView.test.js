@@ -132,10 +132,11 @@ describe('TaskView', () => {
     NotesPanel: passthrough,
     AgentPanel: passthrough,
     SessionsPanel: passthrough,
-    ItemsPanel: passthrough,
-    WorktreesPanel: passthrough,
+    ItemsPanel: { template: '<div class="items-panel" />' },
+    WorktreesPanel: { template: '<div class="worktrees-panel" />' },
+    ChangesPanel: { template: '<div class="changes-panel" />' },
     DependenciesSelect: passthrough,
-    TimelinePanel: passthrough,
+    TimelinePanel: { template: '<div class="timeline-panel" />' },
     SessionLinks: SessionLinksStub,
     TaskReviewPanel: { template: '<div class="task-review-stub" />' },
     TaskIssuePanel: { template: '<div class="task-issue-stub" />' }
@@ -242,7 +243,7 @@ describe('TaskView', () => {
     ])
   })
 
-  it('puts the description and its context side by side above the panels', async () => {
+  it('puts the description and its context side by side above the panels in the main column', async () => {
     const wrapper = mount(TaskView, {
       props: { id: 't1' },
       global: {
@@ -259,20 +260,34 @@ describe('TaskView', () => {
     expect(band.element.children).toHaveLength(2)
     expect(band.findAll('.et')).toHaveLength(1)
     expect(band.get('.context').exists()).toBe(true)
-    // Checklist opens the left column of the panels below the band, then notes.
-    const left = wrapper.get('.grid-2').element.children[0]
-    expect(left.firstElementChild.classList.contains('checklist')).toBe(true)
-    expect(left.children[1].classList.contains('notes')).toBe(true)
+    // Checklist opens the panels below the band in the main column, then notes.
+    const main = wrapper.get('.task-main').element
+    const checklist = wrapper.get('.checklist').element
+    const notes = wrapper.get('.notes').element
+    expect(main.firstElementChild).toBe(band.element)
+    expect(band.element.nextElementSibling).toBe(checklist)
+    expect(checklist.nextElementSibling).toBe(notes)
   })
 
-  it('puts the properties strip above the description and the description band above the panels', async () => {
+  it('puts the properties in a right sidebar beside the main content', async () => {
     const wrapper = mountView()
     await flushPromises()
     const properties = wrapper.get('.properties').element
-    const band = wrapper.get('.grid-even').element
-    const panels = wrapper.get('.grid-2').element
-    expect(properties.nextElementSibling).toBe(band)
-    expect(band.nextElementSibling).toBe(panels)
+    const sidebar = wrapper.get('.task-sidebar').element
+    const main = wrapper.get('.task-main').element
+    expect(sidebar.contains(properties)).toBe(true)
+    expect(main.contains(properties)).toBe(false)
+    expect(main.firstElementChild).toBe(wrapper.get('.grid-even').element)
+  })
+
+  it('orders worktrees, items, and changes before the timeline in the main column', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const main = [...wrapper.get('.task-main').element.children]
+    const indexOf = (selector) => main.indexOf(wrapper.get(selector).element)
+    expect(indexOf('.worktrees-panel')).toBeLessThan(indexOf('.items-panel'))
+    expect(indexOf('.items-panel')).toBeLessThan(indexOf('.changes-panel'))
+    expect(indexOf('.changes-panel')).toBeLessThan(indexOf('.timeline-panel'))
   })
 
   const prAssoc = {

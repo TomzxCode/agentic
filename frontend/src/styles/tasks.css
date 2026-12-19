@@ -685,8 +685,8 @@
   color: var(--faint);
   cursor: not-allowed;
 }
-/* Task header: title and actions, with the labelled properties strip and the
-   description/context pair below. */
+/* Task header: title and actions above the task body, with the properties
+   sidebar beside the description/context pair and the panels. */
 .task-head {
   align-items: flex-start;
 }
@@ -697,32 +697,68 @@
 .task-description {
   margin: 0;
 }
-/* Task properties: a wrapping strip of labelled fields, so every value says
-   what it is without a stacked label doubling the height of each field. */
+/* Task body: the main content column with the properties sidebar on the right. */
+.task-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas: 'main side';
+  gap: 16px;
+  align-items: start;
+}
+.task-main {
+  grid-area: main;
+  min-width: 0;
+}
+.task-sidebar {
+  grid-area: side;
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .task-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'side'
+      'main';
+  }
+}
+/* Task properties: a vertical labelled field list in the right sidebar, so
+   every value says what it is and the labels align down the column. */
 .properties {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 20px;
-  padding: 10px 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 16px;
 }
 .prop {
-  display: flex;
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  max-width: 100%;
 }
-/* Let chip groups shrink and wrap rather than overflow the strip. */
+/* Let chip groups shrink and wrap rather than overflow the column. */
 .prop > :not(.prop-label) {
   min-width: 0;
 }
 .prop-label {
-  flex: none;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--faint);
+}
+/* The linked-task groups stack vertically like the other property rows, with
+   their group labels in the same left column. */
+.properties .dep-select {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.properties .dep-group {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
 }
 /* The strip's controls are compact chips, so they use tighter corners than the
    pill-shaped chips elsewhere in the app. */
