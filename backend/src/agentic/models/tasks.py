@@ -11,7 +11,6 @@ from sqlmodel import Field, SQLModel
 from .base import (
     OperationActor,
     OperationClient,
-    TaskStatus,
     new_id,
     utcnow,
 )
@@ -21,7 +20,7 @@ class Task(SQLModel, table=True):
     id: str = Field(default_factory=new_id, primary_key=True)
     title: str
     description: str = ""
-    status: TaskStatus = TaskStatus.open
+    status: str = "open"
     priority: int = 2  # 0 = low, 1 = medium, 2 = high, 3 = urgent
     tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     group_id: str | None = Field(default=None, foreign_key="repositorygroup.id")

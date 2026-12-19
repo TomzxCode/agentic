@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defaultTaskStatuses } from '../statuses'
 import {
   deadlineInfo,
   formatDateTime,
@@ -9,6 +10,7 @@ import {
   snoozeInfo,
   statusClass,
   statusDurations,
+  statusEmoji,
   statusLabel,
   store,
   timeAgo,
@@ -31,6 +33,24 @@ describe('statusLabel', () => {
 
   it('falls through to the raw value for unknown statuses', () => {
     expect(statusLabel('weird')).toBe('weird')
+  })
+})
+
+describe('configured statuses', () => {
+  afterEach(() => {
+    store.statuses = defaultTaskStatuses()
+  })
+
+  it('reads labels, emoji, and the badge style from the configured list', () => {
+    store.statuses = [
+      { value: 'deployed', label: 'Deployed', emoji: '🚀', closed: false },
+      { value: 'done', label: 'Finished', emoji: '✅', closed: true },
+      { value: 'archived', label: 'Archived', emoji: '📦', closed: true }
+    ]
+    expect(statusLabel('deployed')).toBe('Deployed')
+    expect(statusEmoji('deployed')).toBe('🚀')
+    expect(statusClass('deployed')).toBe('badge run')
+    expect(statusClass('done')).toBe('badge ok')
   })
 })
 

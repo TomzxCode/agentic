@@ -1,4 +1,4 @@
-"""Gantt view: tasks in flight as rows, with one marker per timeline event.
+"""Gantt view: tasks as rows, with one marker per timeline event.
 
 The page that consumes this shows a bar per task (created to last update) with
 a marker at every timeline event, so progress and activity are visible together.
@@ -10,23 +10,20 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, col, select
 
 from ..db import get_session
-from ..models.base import TaskStatus
 from ..models.tasks import Task, TimelineEvent
 from ..schemas.gantt import GanttTask
 from ..schemas.tasks import TimelineRead
+from ..task_statuses import closed_status_values, get_task_statuses
 
 router = APIRouter(prefix="/api/gantt", tags=["gantt"])
-
-# Tasks whose work is still in flight are shown by default.
-CLOSED_STATUSES = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
-
 
 @router.get("", response_model=list[GanttTask])
 def get_gantt(include_done: bool = False, session: Session = Depends(get_session)) -> list[GanttTask]:
     """Return tasks (oldest first) with the timeline markers on each row."""
     tasks = list(session.exec(select(Task).order_by(col(Task.created_at))).all())
     if not include_done:
-        tasks = [task for task in tasks if task.status not in CLOSED_STATUSES]
+        closed = closed_status_values(get_task_statuses(session))
+        tasks = [task for task in tasks if task.status not in closed]
 
     rows: list[GanttTask] = []
     for task in tasks:

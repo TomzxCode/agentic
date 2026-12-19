@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { deadlineInfo, formatDeadline, snoozeInfo, store, timeAgo, waitingInfo } from '../store'
+import { DEFAULT_TASK_COLUMNS } from '../taskColumns'
 import EntityCard from './EntityCard.vue'
 import PrioritySelect from './PrioritySelect.vue'
 import StatusSelect from './StatusSelect.vue'
@@ -10,12 +11,19 @@ import StatusSelect from './StatusSelect.vue'
 // open checklist item, and its tags. The tasks page (and its deadlines section)
 // use it so a task row looks the same wherever it appears.
 //
+// The `columns` prop lists the fields to show and the order to show them in;
+// the tasks page feeds it the user's display options. The show* props still
+// configure the compact deadline-row preset.
+//
 // Person and tag chips act on the shared filters in the store, the same way the
-// tasks page's filter rows do.
+// tasks page's filter pop-up does.
 const props = defineProps({
   task: { type: Object, required: true },
   // The people directory, used to resolve the task's person ids to names.
   people: { type: Array, default: () => [] },
+  // The ordered field ids to render. Defaults to every field in its standard
+  // order.
+  columns: { type: Array, default: () => DEFAULT_TASK_COLUMNS },
   selectable: { type: Boolean, default: false },
   selected: { type: Boolean, default: false },
   showStatus: { type: Boolean, default: true },
@@ -40,6 +48,25 @@ const waiting = computed(() => waitingInfo(props.task))
 const waitingName = computed(() => waiting.value?.name || peopleById.value[waiting.value?.personId]?.name || 'someone')
 const nextItem = computed(() => props.task.next_checklist_item)
 
+// Which columns the caller allows. A column omitted from `columns` is hidden;
+// the show* flags are the older per-field switches for the deadline panel.
+const allowed = computed(() => ({
+  status: props.showStatus,
+  priority: props.showPriority,
+  title: true,
+  people: props.showPeople,
+  deadline: props.showDeadline,
+  state: true,
+  age: props.showAge,
+  next: props.showNextItem,
+  tags: props.showTags
+}))
+
+const visibleColumns = computed(() => {
+  const chosen = props.columns?.length ? props.columns : DEFAULT_TASK_COLUMNS
+  return chosen.filter((id) => allowed.value[id])
+})
+
 // How long the task has existed and since it last changed; the two collapse to
 // one when they describe the same moment.
 const age = computed(() => {
@@ -52,7 +79,7 @@ const age = computed(() => {
 </script>
 
 <template>
-  <EntityCard :selectable="selectable" :selected="selected">
+  <EntityCard :selectable="selectable" :selected="selected" :header="false">
     <template #select>
       <input
         type="checkbox"
@@ -63,84 +90,90 @@ const age = computed(() => {
       />
     </template>
 
-    <template #lead>
-      <StatusSelect
-        v-if="showStatus"
-        :model-value="task.status"
-        @update:model-value="(value) => $emit('change-status', task, value)"
-      />
-      <PrioritySelect
-        v-if="showPriority"
-        :model-value="task.priority"
-        title="Change priority"
-        @update:model-value="(value) => $emit('change-priority', task, Number(value))"
-      />
-    </template>
-
-    <template #title>
-      <router-link :to="`/task/${task.id}`" class="title">{{ task.title }}</router-link>
-    </template>
-
-    <template #title-extra>
-      <template v-if="showPeople">
-        <button
-          v-for="person in linkedPeople"
-          :key="person.id"
-          type="button"
-          class="person-chip"
-          :class="{ active: store.personFilter === person.id }"
-          :title="`Filter by ${person.name}`"
-          @click="store.togglePersonFilter(person.id)"
+    <div class="item-top task-fields">
+      <template v-for="column in visibleColumns" :key="column">
+        <span v-if="column === 'status'" class="task-field task-field-status">
+          <StatusSelect
+            :model-value="task.status"
+            @update:model-value="(value) => $emit('change-status', task, value)"
+          />
+        </span>
+        <span v-else-if="column === 'priority'" class="task-field task-field-priority">
+          <PrioritySelect
+            :model-value="task.priority"
+            title="Change priority"
+            @update:model-value="(value) => $emit('change-priority', task, Number(value))"
+          />
+        </span>
+        <span v-else-if="column === 'title'" class="task-field task-field-title">
+          <router-link :to="`/task/${task.id}`" class="title">{{ task.title }}</router-link>
+        </span>
+        <span v-else-if="column === 'people' && linkedPeople.length" class="task-field task-field-people">
+          <button
+            v-for="person in linkedPeople"
+            :key="person.id"
+            type="button"
+            class="person-chip"
+            :class="{ active: store.personFilter.includes(person.id) }"
+            :title="`Filter by ${person.name}`"
+            @click="store.togglePersonFilter(person.id)"
+          >
+            {{ person.name }}
+          </button>
+        </span>
+        <span
+          v-else-if="column === 'deadline' && (deadline || showDeadlineTime)"
+          class="task-field task-field-deadline"
         >
-          {{ person.name }}
-        </button>
+          <span
+            v-if="deadline"
+            class="badge"
+            :class="deadline.tone"
+            :title="`Deadline: ${formatDeadline(task.deadline)}`"
+          >
+            {{ deadline.label }}
+          </span>
+          <span v-if="showDeadlineTime" class="faint">{{ formatDeadline(task.deadline) }}</span>
+        </span>
+        <span v-else-if="column === 'state' && (snooze || waiting)" class="task-field task-field-state">
+          <span v-if="snooze" class="badge" :title="`Snoozed until ${formatDeadline(snooze.until)}`">
+            {{ snooze.label }}
+          </span>
+          <span
+            v-if="waiting"
+            class="badge"
+            :class="waiting.due ? 'danger' : 'warn'"
+            :title="
+              waiting.followUpAt
+                ? `Waiting on ${waitingName}, check back ${formatDeadline(waiting.followUpAt)}`
+                : `Waiting on ${waitingName}`
+            "
+          >
+            Waiting on {{ waitingName }}
+          </span>
+          <span v-if="waiting?.followUpAt" class="faint"> check back {{ formatDeadline(waiting.followUpAt) }} </span>
+        </span>
+        <span v-else-if="column === 'age' && age" class="task-field task-field-age faint">{{ age }}</span>
+        <span v-else-if="column === 'next' && nextItem" class="task-field task-field-next faint">
+          Next: {{ nextItem }}
+        </span>
+        <span v-else-if="column === 'tags' && task.tags?.length" class="task-field task-field-tags">
+          <span class="task-tags">
+            <button
+              v-for="tag in task.tags"
+              :key="tag"
+              type="button"
+              class="tag-chip"
+              :class="{ active: store.tagFilter.includes(tag) }"
+              :title="`Filter by ${tag}`"
+              @click="store.toggleTagFilter(tag)"
+            >
+              {{ tag }}
+            </button>
+          </span>
+        </span>
       </template>
-    </template>
-
-    <template #actions>
-      <span
-        v-if="showDeadline && deadline"
-        class="badge"
-        :class="deadline.tone"
-        :title="`Deadline: ${formatDeadline(task.deadline)}`"
-      >
-        {{ deadline.label }}
-      </span>
-      <span v-if="showDeadlineTime" class="faint">{{ formatDeadline(task.deadline) }}</span>
-      <span v-if="snooze" class="badge" :title="`Snoozed until ${formatDeadline(snooze.until)}`">
-        {{ snooze.label }}
-      </span>
-      <span
-        v-if="waiting"
-        class="badge"
-        :class="waiting.due ? 'danger' : 'warn'"
-        :title="
-          waiting.followUpAt
-            ? `Waiting on ${waitingName}, check back ${formatDeadline(waiting.followUpAt)}`
-            : `Waiting on ${waitingName}`
-        "
-      >
-        Waiting on {{ waitingName }}
-      </span>
-      <span v-if="waiting?.followUpAt" class="faint"> check back {{ formatDeadline(waiting.followUpAt) }} </span>
       <slot name="actions" />
-      <span v-if="showAge && age" class="faint">{{ age }}</span>
-    </template>
-
-    <div v-if="showNextItem && nextItem" class="faint" style="margin-top: 6px">Next: {{ nextItem }}</div>
-
-    <div v-if="showTags && task.tags?.length" class="task-tags" style="margin-top: 6px">
-      <button
-        v-for="tag in task.tags"
-        :key="tag"
-        type="button"
-        class="tag-chip"
-        :class="{ active: store.tagFilter === tag }"
-        :title="`Filter by ${tag}`"
-        @click="store.toggleTagFilter(tag)"
-      >
-        {{ tag }}
-      </button>
     </div>
   </EntityCard>
 </template>

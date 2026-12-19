@@ -91,7 +91,7 @@ function fitRange() {
         <div style="margin-top: 10px"><button class="btn sm ghost" @click="load">Retry</button></div>
       </div>
       <div v-else-if="loading && !rows.length" class="empty"><span class="spinner"></span></div>
-      <div v-else-if="!rows.length" class="empty">No tasks in flight. Create one to see it here.</div>
+      <div v-else-if="!rows.length" class="empty">No tasks. Create one to see it here.</div>
 
       <GanttChart v-else :rows="rows" :domain="domain" link-rows @change-status="changeStatus" />
     </section>

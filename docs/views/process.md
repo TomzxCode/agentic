@@ -80,6 +80,7 @@ Only stations something actually waited in are listed.
   The walk corrects its last station to the task's current status, so a task never appears in the wrong station at the end.
 - A task status the app does not know falls back to the backlog.
   In review and rework count as in progress, blocked on a dependency counts as blocked, blocked on a human and merging are their own stations, and cancelled counts as archived.
+  A custom status counts as in progress, or as archived when it is marked closed in [Settings](settings.md#task-statuses).
 - The window options are 30, 90, 180, and 365 days; the API accepts 1 to 730.
 - Nothing polls: the report loads on mount, when you change the window, and when you press `Refresh`.
 - The report is read-only; station moves happen on the task page.

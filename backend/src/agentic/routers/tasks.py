@@ -9,13 +9,14 @@ from sqlmodel import Session, col, select
 
 from ..crud import get_task_or_404, normalize_tags
 from ..db import get_session
-from ..models.base import TaskStatus, utcnow
+from ..models.base import utcnow
 from ..models.tasks import Task, TimelineEvent
 from ..schemas.tasks import (
     TaskDetail,
     TaskRead,
     TimelineRead,
 )
+from ..task_statuses import closed_status_values, get_task_statuses
 from .task_service import _detail, _task_reads
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -63,7 +64,7 @@ def list_deadlines(within_days: int = 7, session: Session = Depends(get_session)
         .where(col(Task.deadline) <= cutoff)
         .order_by(col(Task.deadline))
     ).all()
-    closed = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
+    closed = closed_status_values(get_task_statuses(session))
     filtered = [task for task in tasks if task.status not in closed]
     return _task_reads(session, filtered)
 

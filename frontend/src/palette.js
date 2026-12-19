@@ -101,10 +101,10 @@ export function buildPaletteItems({
       label: `Filter by tag: ${tag.name}`,
       group: 'Tags',
       icon: 'tag',
-      hint: store.tagFilter === tag.name ? 'active' : String(tag.count),
+      hint: store.tagFilter.includes(tag.name) ? 'active' : String(tag.count),
       keywords: tag.name,
       run: () => {
-        store.tagFilter = tag.name
+        store.tagFilter = [tag.name]
         router.push('/')
       }
     }))
@@ -207,14 +207,14 @@ export function buildPaletteItems({
       keywords: 'sidebar rail icons compact layout width',
       run: toggleSidebarLayout
     },
-    ...(store.tagFilter
+    ...(store.tagFilter.length
       ? [
           {
             id: 'clear-tag-filter',
-            label: `Clear tag filter: ${store.tagFilter}`,
+            label: `Clear tag filters: ${store.tagFilter.join(', ')}`,
             group: 'Actions',
             icon: 'close',
-            run: () => (store.tagFilter = '')
+            run: () => (store.tagFilter = [])
           }
         ]
       : []),

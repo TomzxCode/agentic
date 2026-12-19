@@ -15,6 +15,7 @@ from .models.system import Setting
 from .refresh import REFRESHABLE_SOURCES
 from .services.github import detect_github_login
 from .services.managed_tools import managed_tools
+from .task_statuses import DEFAULT_TASK_STATUSES
 
 log = structlog.get_logger(__name__)
 
@@ -49,6 +50,7 @@ OVERRIDABLE_KEYS = (
     "review_auto_poke_message",
     "review_poke_message",
     "agent_prompts",
+    "task_statuses",
     "on_call_channel",
     "on_call_config",
 )
@@ -115,6 +117,7 @@ def env_defaults() -> dict[str, str]:
         "review_auto_poke_message": settings.review_auto_poke_message,
         "review_poke_message": settings.review_poke_message,
         "agent_prompts": json.dumps(DEFAULT_AGENT_PROMPTS),
+        "task_statuses": json.dumps(DEFAULT_TASK_STATUSES),
     }
 
 

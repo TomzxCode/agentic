@@ -153,7 +153,7 @@ describe('ChecklistPanel', () => {
     await pickers[0].get('.ss-trigger').trigger('click')
     await wrapper
       .findAll('.ss-option')
-      .find((option) => option.text() === 'Done')
+      .find((option) => option.text().includes('Done'))
       .trigger('click')
     await flushPromises()
 

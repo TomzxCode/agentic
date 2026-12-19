@@ -31,11 +31,12 @@ from ..schemas.process import (
     TouchStats,
     WipItem,
 )
+from ..task_statuses import get_task_statuses
 
 router = APIRouter(prefix="/api/process", tags=["process"])
 
 
-def _transitions_from_timeline(session: Session) -> list[process_flow.Transition]:
+def _transitions_from_timeline(session: Session, statuses: list[dict[str, object]]) -> list[process_flow.Transition]:
     """Every recorded status change, mapped onto stations.
 
     An ``updated`` timeline event lists the field diffs it applied under
@@ -50,9 +51,9 @@ def _transitions_from_timeline(session: Session) -> list[process_flow.Transition
         status_change = changes.get("status") if isinstance(changes, dict) else None
         if not isinstance(status_change, dict):
             continue
-        from_stage = process_flow.STATUS_TO_STAGE.get(str(status_change.get("from")))
-        to_stage = process_flow.STATUS_TO_STAGE.get(str(status_change.get("to")))
-        if from_stage is None or to_stage is None or from_stage == to_stage:
+        from_stage = process_flow.stage_for_status(str(status_change.get("from")), statuses)
+        to_stage = process_flow.stage_for_status(str(status_change.get("to")), statuses)
+        if from_stage == to_stage:
             continue
         transitions.append(
             process_flow.Transition(
@@ -84,13 +85,20 @@ def get_process(
 ) -> ProcessReport:
     """The production-line report: station inventory, flows, and cycle times."""
     now = utcnow()
+    statuses = get_task_statuses(session)
     tasks = [
-        process_flow.TaskRecord(id=task.id, created_at=task.created_at, status=str(task.status), title=task.title)
+        process_flow.TaskRecord(
+            id=task.id,
+            created_at=task.created_at,
+            status=str(task.status),
+            title=task.title,
+            stage=process_flow.stage_for_status(str(task.status), statuses),
+        )
         for task in session.exec(select(Task)).all()
     ]
     sessions = _touch_records(session)
     report = process_flow.build_report(
-        tasks, _transitions_from_timeline(session), now, window_days=days, sessions=sessions
+        tasks, _transitions_from_timeline(session, statuses), now, window_days=days, sessions=sessions
     )
     return ProcessReport(
         generated_at=report.generated_at,

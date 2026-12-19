@@ -8,7 +8,7 @@ session_link: "http://localhost:10000/?session=ses_ed778bb8affeJQ6f9Tkxe4MjUl"
 
 ## Overview
 
-The Gantt view shows tasks in flight as rows on a shared time axis, each drawn as a bar from its creation to its last update, with one marker per timeline event.
+The Gantt view shows tasks as rows on a shared time axis, each drawn as a bar from its creation to its last update, with one marker per timeline event.
 It makes progress and activity visible together: a row's bar shows how long a task has been alive, and the markers show what happened along the way.
 The task detail page reuses the same chart for the single task, inside its Timeline section, fitted to the task's own span.
 

@@ -2,7 +2,8 @@
 // filtered, plus the people and repositories loaded in the store, so no request
 // is involved.
 
-import { priorityLabel, statusLabel, TASK_STATUS_VALUES } from './store'
+import { priorityLabel, statusLabel } from './store'
+import { defaultTaskStatuses } from './statuses'
 
 // The orders the tasks list can be grouped by, as a display choice. "None" is
 // the flat list; every other value splits it into one section per group.
@@ -42,12 +43,13 @@ function capitalize(value) {
 // The tasks grouped by one facet, each group preserving the input order. A task
 // with several values (people, tags) appears under each of them; with none it
 // falls into the facet's "No …" group. Only non-empty groups are returned.
-export function groupTasks(tasks, groupBy, { people = [], repositories = [] } = {}) {
+export function groupTasks(tasks, groupBy, { people = [], repositories = [], statuses = defaultTaskStatuses() } = {}) {
   const list = [...(tasks || [])]
   if (!groupBy) return [{ key: '', label: null, tasks: list }]
 
   if (groupBy === 'status') {
-    return TASK_STATUS_VALUES.map((status) => ({ status, tasks: list.filter((task) => task.status === status) }))
+    return statuses
+      .map((status) => ({ status: status.value, tasks: list.filter((task) => task.status === status.value) }))
       .filter((group) => group.tasks.length)
       .map((group) => ({ key: group.status, label: statusLabel(group.status), tasks: group.tasks }))
   }

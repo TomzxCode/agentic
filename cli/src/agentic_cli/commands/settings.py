@@ -59,6 +59,7 @@ def settings_set(
     slackx_backend: str | None = None,
     slackx_rpc_url: str | None = None,
     slackx_rpc_token: str | None = None,
+    task_statuses: str | None = None,
 ) -> str:
     """Override settings (empty disables a link or a source's refresh; policies look like 1d=1h,7d=6h,30d=1d,*=7d).
 
@@ -66,6 +67,8 @@ def settings_set(
     spawns the binary per call, "rpc" calls its JSON-RPC server instead (URL is
     the server's base; the endpoint is <url>/rpc), and "managed" starts the
     tool's serve process with the server and calls it, so no URL is needed.
+    task_statuses is the JSON status list (value, label, emoji, closed), in
+    display order.
     """
     values: dict[str, Any] = {
         "openchamber_url": openchamber_url,
@@ -79,6 +82,7 @@ def settings_set(
         "slackx_backend": slackx_backend,
         "slackx_rpc_url": slackx_rpc_url,
         "slackx_rpc_token": slackx_rpc_token,
+        "task_statuses": task_statuses,
     }
     with runtime._client() as client:
         settings = client.update_settings(**values)

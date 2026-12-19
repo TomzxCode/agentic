@@ -1,13 +1,19 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { statusEmoji } from '../store'
+
+const props = defineProps({
   status: { type: String, default: 'open' },
   label: { type: String, default: '' }
 })
+
+const emoji = computed(() => statusEmoji(props.status))
 </script>
 
 <template>
   <span class="task-status" :class="`st-${status}`" :title="label || status" :aria-label="label || status" role="img">
-    <svg viewBox="0 0 16 16" aria-hidden="true">
+    <span v-if="emoji" class="status-emoji" aria-hidden="true">{{ emoji }}</span>
+    <svg v-else viewBox="0 0 16 16" aria-hidden="true">
       <path
         v-if="status === 'done'"
         d="M3.5 8.5l3 3 6-7"

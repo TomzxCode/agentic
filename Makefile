@@ -25,6 +25,8 @@ help:
 	@echo "build               build the SPA into backend/static"
 	@echo "docs                build the documentation site into site/"
 	@echo "docs-serve          serve the documentation site with live reload"
+	@echo "docs-demo           seed the screenshots' demo database (scripts/docs_demo.py)"
+	@echo "docs-shots          capture the docs screenshots from the running demo server"
 	@echo "run                 serve API + worker + frontend dev server + tray (free ports from :8600 and :5173)"
 	@echo "run-dev             like run, with the API reloading on file changes (ARGS=\"...\" to pin ports)"
 
@@ -75,6 +77,12 @@ docs:
 
 docs-serve:
 	uv run zensical serve --dev-addr 0.0.0.0:8000
+
+docs-demo:
+	uv run --no-sync python scripts/docs_demo.py
+
+docs-shots:
+	node scripts/docs_screenshots.mjs
 
 run:
 	@uv run python scripts/dev.py $(ARGS)

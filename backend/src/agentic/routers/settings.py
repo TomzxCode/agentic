@@ -33,6 +33,7 @@ from ..settings_store import (
     parse_agent_prompts,
     update_settings,
 )
+from ..task_statuses import ensure_statuses_removable, parse_task_statuses
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -113,6 +114,13 @@ def patch_settings(payload: SettingsUpdate, session: Session = Depends(get_sessi
             parse_agent_prompts(prompts)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"agent_prompts: {exc}") from exc
+    statuses_raw = values.get("task_statuses")
+    if statuses_raw is not None:
+        try:
+            statuses = parse_task_statuses(statuses_raw)
+            ensure_statuses_removable(session, statuses)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=f"task_statuses: {exc}") from exc
     update_settings(session, values)
     if any(key in values for key in ("ghx_backend", "slackx_backend")):
         # A switch to or from managed starts or stops the tool's serve process,

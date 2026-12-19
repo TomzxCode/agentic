@@ -30,7 +30,7 @@ It solves the problem of scattered context: the threads, issues, and checkouts r
 - An optional native launcher (tray icon plus global hotkey) for the stack.
 - An upcoming-deadlines view on the tasks page, in-flight tasks soonest first with overdue tasks leading.
 - Waiting-on and snooze deferrals: link a task to a person with an optional check-back date, or snooze it until a date, and it leaves the focus stack and returns automatically when the date passes.
-- A Gantt timeline view of tasks in flight, one marker per timeline event.
+- A Gantt timeline view of tasks, one marker per timeline event.
 - Task dependencies: before/after links between tasks that form a DAG (the API refuses cycles), drawn on a Graph page.
 - Factory metrics: an instrumented change lifecycle with autonomy rate and yield read against stored baselines.
 - A process view of the pipeline: task statuses mapped to stations, with flow, queue pressure, and cycle times computed from timeline events.

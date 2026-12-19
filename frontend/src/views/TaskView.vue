@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, openTaskStream } from '../api'
-import { statusLabel, store, TASK_STATUS_VALUES } from '../store'
+import { store } from '../store'
 import ContextPanel from '../components/ContextPanel.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import ChecklistPanel from '../components/ChecklistPanel.vue'
@@ -147,12 +147,14 @@ const latestLinks = computed(() => {
   return sources[0]?.links || []
 })
 
-const STATUS_OPTIONS = TASK_STATUS_VALUES.map((value) => ({
-  value,
-  label: statusLabel(value).toLowerCase(),
-  icon: StatusIcon,
-  iconProps: { status: value, label: statusLabel(value).toLowerCase() }
-}))
+const STATUS_OPTIONS = computed(() =>
+  store.statuses.map((status) => ({
+    value: status.value,
+    label: status.label.toLowerCase(),
+    icon: StatusIcon,
+    iconProps: { status: status.value, label: status.label.toLowerCase() }
+  }))
+)
 const PRIORITY_OPTIONS = [
   { value: 0, label: 'low', icon: PriorityIcon, iconProps: { priority: 0, label: 'low' } },
   { value: 1, label: 'medium', icon: PriorityIcon, iconProps: { priority: 1, label: 'medium' } },

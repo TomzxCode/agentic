@@ -11,14 +11,11 @@ from sqlmodel import Session, col, select
 
 from ..db import get_session
 from ..dependencies import all_edges
-from ..models.base import TaskStatus
 from ..models.tasks import Task
 from ..schemas.tasks import DependencyGraph, GraphEdge, GraphNode
+from ..task_statuses import closed_status_values, get_task_statuses
 
 router = APIRouter(prefix="/api/graph", tags=["graph"])
-
-# Tasks whose work is finished are hidden unless asked for, like the Gantt view.
-CLOSED_STATUSES = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
 
 
 @router.get("", response_model=DependencyGraph)
@@ -26,7 +23,8 @@ def get_graph(include_done: bool = False, session: Session = Depends(get_session
     """Return the tasks as nodes (oldest first) and the edges between them."""
     tasks = list(session.exec(select(Task).order_by(col(Task.created_at))).all())
     if not include_done:
-        tasks = [task for task in tasks if task.status not in CLOSED_STATUSES]
+        closed = closed_status_values(get_task_statuses(session))
+        tasks = [task for task in tasks if task.status not in closed]
 
     ids = {task.id for task in tasks}
     # An edge to a task that is filtered out would dangle, so drop it too.

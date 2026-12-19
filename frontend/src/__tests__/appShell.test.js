@@ -70,7 +70,7 @@ beforeEach(() => {
   store.tags = []
   store.people = []
   store.items = []
-  store.tagFilter = ''
+  store.tagFilter = []
   store.repositories = []
   store.groups = []
   store.settings = {}
@@ -151,7 +151,7 @@ describe('App', () => {
       { id: 't1', title: 'Bug task', status: 'open', updated_at: null, next_steps: [], tags: ['bug'] },
       { id: 't2', title: 'UI task', status: 'open', updated_at: null, next_steps: [], tags: ['ui'] }
     ]
-    store.tagFilter = 'bug'
+    store.tagFilter = ['bug']
     const wrapper = mountApp()
     await flushPromises()
     expect(wrapper.find('.side-filters').exists()).toBe(false)
@@ -378,13 +378,13 @@ describe('App', () => {
     expect(tagItem).toBeTruthy()
     await tagItem.trigger('click')
     await flushPromises()
-    expect(store.tagFilter).toBe('bug')
+    expect(store.tagFilter).toEqual(['bug'])
     expect(mocks.push).toHaveBeenCalledWith('/')
   })
 
   it('offers a clear-tag-filter action when a filter is active', async () => {
     store.tags = [{ name: 'bug', count: 1 }]
-    store.tagFilter = 'bug'
+    store.tagFilter = ['bug']
     const wrapper = mountAppWithPalette()
     await flushPromises()
 
@@ -395,7 +395,7 @@ describe('App', () => {
     const clearItem = wrapper.findAll('.palette-item').find((i) => i.text().includes('Clear tag filter'))
     expect(clearItem).toBeTruthy()
     await clearItem.trigger('click')
-    expect(store.tagFilter).toBe('')
+    expect(store.tagFilter).toEqual([])
   })
 
   it('offers people in the command palette and opens the picked one', async () => {

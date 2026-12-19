@@ -1,17 +1,20 @@
 <script setup>
-import { statusLabel, TASK_STATUS_VALUES } from '../store'
+import { computed } from 'vue'
+import { store } from '../store'
 import SearchSelect from './SearchSelect.vue'
 import StatusIcon from './StatusIcon.vue'
 
 // The editable status picker: the SearchSelect preset with the task statuses,
 // so every place a task's status can be changed in place (task rows, the
 // sidebar, the stack table, the gantt, the bulk bar) looks and behaves the same.
-const statusOptions = TASK_STATUS_VALUES.map((value) => ({
-  value,
-  label: statusLabel(value),
-  icon: StatusIcon,
-  iconProps: { status: value, label: statusLabel(value) }
-}))
+const statusOptions = computed(() =>
+  store.statuses.map((status) => ({
+    value: status.value,
+    label: status.label,
+    icon: StatusIcon,
+    iconProps: { status: status.value, label: status.label }
+  }))
+)
 
 defineProps({
   modelValue: { type: String, default: 'open' },

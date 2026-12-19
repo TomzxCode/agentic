@@ -24,7 +24,7 @@ It is also the page that drives the agent, so the prompt, the worktree, and the 
 
 | Field | What you can do |
 | --- | --- |
-| Status, Priority | Pick a new value; it saves at once. |
+| Status, Priority | Pick a new value; it saves at once. The statuses are the configured list. |
 | Deadline | Pick a date and time. `Enter` confirms, `Esc` cancels, clicking away without a change cancels. |
 | Waiting on | Name the person you are waiting on and an optional check-back date. The task becomes `Blocked on human` and leaves the stack until the date passes or you clear the person. |
 | Snooze | Park the task until a date without changing its status. It returns to the stack when the date passes. |

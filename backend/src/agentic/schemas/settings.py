@@ -81,6 +81,8 @@ class SettingsUpdate(BaseModel):
     review_poke_message: str | None = None
     # A JSON list of user-defined agent prompts (kind, label, template).
     agent_prompts: str | None = None
+    # A JSON list of task statuses (value, label, emoji, closed), in display order.
+    task_statuses: str | None = None
     # The Slack channel the on-call view scans.
     on_call_channel: str | None = None
     # JSON blob of the on-call view's remaining configuration (frequency,

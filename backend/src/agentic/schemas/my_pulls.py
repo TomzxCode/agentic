@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from ..models.base import TaskStatus
 from .base import UtcDateTime
 
 
@@ -19,7 +18,7 @@ class MyPullTask(BaseModel):
 
     id: str
     title: str
-    status: TaskStatus = TaskStatus.open
+    status: str = "open"
 
 
 class MyPullRead(BaseModel):

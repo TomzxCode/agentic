@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from ..models.base import DependencyRelation, TaskStatus
+from ..models.base import DependencyRelation
 from .base import ORMModel, UtcDateTime
 from .changes import ChangeRead
 from .checklists import ChecklistItemRead
@@ -19,7 +19,7 @@ from .runs import RunRead, SessionRead
 class TaskCreate(BaseModel):
     title: str = ""
     description: str = ""
-    status: TaskStatus = TaskStatus.open
+    status: str | None = None
     priority: int = 2
     tags: list[str] = []
     deadline: UtcDateTime | None = None
@@ -40,7 +40,7 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
-    status: TaskStatus | None = None
+    status: str | None = None
     priority: int | None = None
     tags: list[str] | None = None
     deadline: UtcDateTime | None = None
@@ -57,7 +57,7 @@ class TaskBulkUpdate(BaseModel):
     """Apply one status, priority, and/or tag edit to many tasks at once."""
 
     ids: list[str]
-    status: TaskStatus | None = None
+    status: str | None = None
     priority: int | None = None
     add_tags: list[str] = []
     remove_tags: list[str] = []
@@ -80,7 +80,7 @@ class TaskRead(ORMModel):
     id: str
     title: str
     description: str
-    status: TaskStatus
+    status: str
     priority: int
     tags: list[str]
     deadline: datetime | None = None
@@ -190,7 +190,7 @@ class GraphNode(BaseModel):
 
     id: str
     title: str
-    status: TaskStatus
+    status: str
     priority: int
 
 

@@ -12,6 +12,7 @@ import SettingsSlack from '../components/SettingsSlack.vue'
 import SettingsGithub from '../components/SettingsGithub.vue'
 import SettingsHarnesses from '../components/SettingsHarnesses.vue'
 import SettingsPrompts from '../components/SettingsPrompts.vue'
+import SettingsStatuses from '../components/SettingsStatuses.vue'
 import SettingsChecklists from '../components/SettingsChecklists.vue'
 import SettingsReviewScan from '../components/SettingsReviewScan.vue'
 import SettingsSidebar from '../components/SettingsSidebar.vue'
@@ -104,6 +105,12 @@ onMounted(load)
         />
         <SettingsHarnesses v-show="active === 'harnesses'" />
         <SettingsPrompts v-show="active === 'prompts'" :overrides="settings.overrides" :defaults="settings.defaults" />
+        <SettingsStatuses
+          v-show="active === 'statuses'"
+          :overrides="settings.overrides"
+          :defaults="settings.defaults"
+          @changed="loadSettings"
+        />
         <SettingsChecklists v-show="active === 'checklists'" />
         <SettingsReviewScan
           v-show="active === 'review-scan'"

@@ -61,7 +61,7 @@ def task_create(
     title: str = "",
     description: str = "",
     priority: int = 2,
-    status: TaskStatus = "open",
+    status: TaskStatus | None = None,
     tags: list[str] | None = None,
     deadline: str | None = None,
     waiting_on: str | None = None,

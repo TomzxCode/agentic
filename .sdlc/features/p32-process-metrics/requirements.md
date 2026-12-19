@@ -24,7 +24,7 @@ This feature is bounded against p11-metrics, which covers the factory metrics au
 
 | ID | Priority | Requirement |
 |---|---|---|
-| FR-1 | Must | The system shall map every task status onto a station (open to backlog, in_progress, in_review, and rework to in progress, blocked and blocked_on_dependencies to blocked, blocked_on_human to blocked on human, merging to merging, done to done, archived and cancelled to archived), with unknown statuses falling back to the backlog |
+| FR-1 | Must | The system shall map every task status onto a station (open to backlog, in_progress, in_review, and rework to in progress, blocked and blocked_on_dependencies to blocked, blocked_on_human to blocked on human, merging to merging, done to done, archived and cancelled to archived, a custom in-flight status to in progress, and a custom closed status to archived), with unknown statuses falling back to the backlog |
 | FR-2 | Must | The system shall walk each task's station timeline from creation, applying a recorded transition only when the task is in the station it claims to leave, and correcting the last entry to the current station when history is missing |
 | FR-3 | Must | The system shall report per-station inventory: how many items sit there now and how long they have been waiting (oldest, median, and newest queue age) |
 | FR-4 | Must | The system shall report station flows: how many items moved between each pair of stations inside the window, plus arrivals into the backlog (creations) and completions out of it |

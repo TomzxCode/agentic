@@ -6,7 +6,7 @@ import '@xyflow/vue/dist/style.css'
 import '@xyflow/vue/dist/base.css'
 import { api } from '../api'
 import { layoutGraph, wrapTitle } from '../graph'
-import { store } from '../store'
+import { isClosedStatus, store } from '../store'
 
 // The Graph page draws the DAG the before/after links form: each task is a node,
 // placed in a column by how far it sits along its dependency chain, with an
@@ -149,7 +149,7 @@ const linkedCount = computed(() => graph.value.edges.length)
               <Handle type="target" :position="direction === 'LR' ? Position.Left : Position.Top" />
             </span>
             <a :href="`/task/${id}`" class="dep-node-link">
-              <div class="dep-node" :class="`st-${data.status}`">
+              <div class="dep-node" :class="[`st-${data.status}`, { 'st-closed': isClosedStatus(data.status) }]">
                 <span v-for="(line, index) in data.lines" :key="index" class="dep-node-text-line">{{ line }}</span>
               </div>
             </a>
@@ -162,16 +162,10 @@ const linkedCount = computed(() => graph.value.edges.length)
     </section>
 
     <div v-if="hasGraph" class="dep-legend" style="flex-shrink: 0">
-      <span class="legend-item"><span class="dep-dot st-open"></span>open</span>
-      <span class="legend-item"><span class="dep-dot st-in_progress"></span>in progress</span>
-      <span class="legend-item"><span class="dep-dot st-in_review"></span>in review</span>
-      <span class="legend-item"><span class="dep-dot st-rework"></span>rework</span>
-      <span class="legend-item"><span class="dep-dot st-blocked_on_human"></span>blocked on human</span>
-      <span class="legend-item"><span class="dep-dot st-blocked_on_dependencies"></span>blocked on dependencies</span>
-      <span class="legend-item"><span class="dep-dot st-merging"></span>merging</span>
-      <span class="legend-item"><span class="dep-dot st-done"></span>done</span>
-      <span class="legend-item"><span class="dep-dot st-cancelled"></span>cancelled</span>
-      <span class="legend-item"><span class="dep-dot st-archived"></span>archived</span>
+      <span v-for="status in store.statuses" :key="status.value" class="legend-item">
+        <span class="dep-dot" :class="[`st-${status.value}`, { 'st-closed': status.closed }]"></span
+        >{{ status.label.toLowerCase() }}
+      </span>
       <span class="legend-item">arrows point from a task to the ones that follow it</span>
       <span class="legend-item"
         >drag from a node's right handle to another's left to link; click a link to remove it</span

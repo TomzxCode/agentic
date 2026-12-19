@@ -41,6 +41,7 @@ from ..schemas.checklists import (
     ChecklistTemplateUpdate,
 )
 from ..schemas.tasks import TaskRead
+from ..task_statuses import default_status_value, get_task_statuses
 from .task_service import _task_read
 
 router = APIRouter(prefix="/api", tags=["checklists"])
@@ -231,7 +232,12 @@ async def convert_checklist_item(task_id: str, item_id: str, session: Session = 
     if item.converted_task_id and session.get(Task, item.converted_task_id) is not None:
         raise HTTPException(status_code=400, detail="That checklist item is already a task")
 
-    child = Task(title=item.text, group_id=task.group_id, harness_id=task.harness_id)
+    child = Task(
+        title=item.text,
+        status=default_status_value(get_task_statuses(session)),
+        group_id=task.group_id,
+        harness_id=task.harness_id,
+    )
     session.add(child)
     session.commit()
     session.refresh(child)

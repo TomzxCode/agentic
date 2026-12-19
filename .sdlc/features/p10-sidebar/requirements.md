@@ -9,7 +9,7 @@ session_link: "http://localhost:10000/?session=ses_ed267ac83ffevHmFcwZ0aUr1Hf"
 ## Overview
 
 The sidebar is the web app's persistent left column.
-It is the primary way to see and switch between the tasks in flight without leaving the current view.
+It is the primary way to see and switch between the tasks without leaving the current view.
 This feature specifies the sidebar's task entry list, and in particular that each entry is shown on a single line.
 A sidebar entry does not show tags; tag display belongs to the main tasks list, and the tag filter strip remains the way to filter from the sidebar.
 This supersedes FEAT-p9 FR-5 for the sidebar entry (see Conflicts).
@@ -25,13 +25,13 @@ The sidebar's brand, primary navigation, and mobile drawer behavior stay with th
 
 | Stakeholder | Interest |
 |---|---|
-| Sole user | Scan and switch between tasks in flight from any view, on a phone or on a desktop |
+| Sole user | Scan and switch between tasks from any view, on a phone or on a desktop |
 
 ## Functional Requirements
 
 | ID | Priority | Requirement |
 |---|---|---|
-| FR-1 | Must | The sidebar shall list the tasks in flight, and shall apply the active tag filter. |
+| FR-1 | Must | The sidebar shall list the tasks, and shall apply the active tag filter. |
 | FR-2 | Must | Each entry shall render on a single line, in the order status control, title, count of open checklist items, and relative age of the last update in the app's `timeAgo` format (for example "5m ago"), and shall not show the task's tags. |
 | FR-3 | Must | When the entry's content does not fit the entry width, the title shall truncate with an ellipsis, so the sidebar keeps its width and the status control, step count, and age stay visible. |
 | FR-4 | Must | Selecting an entry shall open that task, and the entry for the task whose detail view is open shall be marked active. |

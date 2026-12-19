@@ -1,17 +1,47 @@
 import { reactive } from 'vue'
 import { api } from './api'
 import { itemStatus } from './repositories/parse'
+import { defaultTaskStatuses, parseTaskStatuses, statusEntry } from './statuses'
+import { normalizeTaskColumns } from './taskColumns'
 
-// The grouping chosen on the tasks page is a per-device view preference, so it
-// is remembered in localStorage rather than on the server.
+// The grouping and sorting chosen on the tasks page are per-device view
+// preferences, so they are remembered in localStorage rather than on the server.
 const GROUP_BY_KEY = 'agentic.taskGroup'
+const SUB_GROUP_BY_KEY = 'agentic.taskSubGroup'
+const TASK_SORT_BY_KEY = 'agentic.taskSortBy'
+const TASK_SORT_DIR_KEY = 'agentic.taskSortDir'
+const TASK_COLUMNS_KEY = 'agentic.taskColumns'
 
-function readStoredGroupBy() {
+function readStored(key, fallback = '') {
   try {
-    return localStorage.getItem(GROUP_BY_KEY) || ''
+    return localStorage.getItem(key) || fallback
   } catch {
-    // Storage can be blocked (private mode); fall back to no grouping.
-    return ''
+    // Storage can be blocked (private mode); fall back to the default.
+    return fallback
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Not fatal: the choice still applies for this session.
+  }
+}
+
+// Add or remove a value from a multi-select filter list, returning a fresh
+// array so Vue sees the change.
+function toggleFilterValue(list, value) {
+  const current = Array.isArray(list) ? list : []
+  return current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value]
+}
+
+function readTaskColumns() {
+  try {
+    const raw = localStorage.getItem(TASK_COLUMNS_KEY)
+    return normalizeTaskColumns(raw ? JSON.parse(raw) : null)
+  } catch {
+    return normalizeTaskColumns(null)
   }
 }
 
@@ -24,18 +54,36 @@ export const store = reactive({
   items: [],
   groups: [],
   settings: {},
+  // The configured task statuses, in display order. The defaults keep the
+  // first render working before the settings load answers.
+  statuses: defaultTaskStatuses(),
   inbox: [],
   inboxCount: 0,
   loading: false,
   toast: null,
-  // Tag filter applied to task lists ("" means every tag).
-  tagFilter: '',
-  // Person filter applied to the tasks page ("" means every person).
-  personFilter: '',
-  // Status filter applied to the tasks page ("" means the in-flight default).
-  statusFilter: '',
-  // Grouping applied to the tasks page ("" means one flat list).
-  groupBy: readStoredGroupBy(),
+  // Search applied to the tasks page's title, description, and summary ("" means
+  // no search).
+  searchFilter: '',
+  // Multi-select filters applied to task lists; an empty list means every value.
+  tagFilter: [],
+  personFilter: [],
+  statusFilter: [],
+  priorityFilter: [],
+  repositoryFilter: [],
+  groupFilter: [],
+  harnessFilter: [],
+  requesterFilter: [],
+  deadlineFilter: [],
+  stateFilter: [],
+  // Grouping applied to the tasks page ("" means one flat list), plus an
+  // optional second grouping level inside each group.
+  groupBy: readStored(GROUP_BY_KEY),
+  subGroupBy: readStored(SUB_GROUP_BY_KEY),
+  // Sorting applied to the tasks page (updated newest first by default).
+  taskSortBy: readStored(TASK_SORT_BY_KEY, 'updated'),
+  taskSortDir: readStored(TASK_SORT_DIR_KEY, 'desc'),
+  // The task row fields shown on the tasks page and their order.
+  taskColumns: readTaskColumns(),
   // Set by the active task page so the palette can jump to its fields.
   focusField: null,
   // Focus-hint mode: press f to reveal a letter over each control.
@@ -69,6 +117,11 @@ export const store = reactive({
   },
   async loadSettings() {
     this.settings = (await api.settings.get()).effective
+    this.statuses = parseTaskStatuses(this.settings.task_statuses)
+    const known = new Set(this.statuses.map((status) => status.value))
+    if (this.statusFilter.some((status) => !known.has(status))) {
+      this.statusFilter = this.statusFilter.filter((status) => known.has(status))
+    }
   },
   async loadInbox() {
     const report = await api.inbox.get()
@@ -76,22 +129,79 @@ export const store = reactive({
     this.inboxCount = report.count ?? this.inbox.length
   },
   toggleTagFilter(name) {
-    this.tagFilter = this.tagFilter === name ? '' : name
+    this.tagFilter = toggleFilterValue(this.tagFilter, name)
   },
   togglePersonFilter(id) {
-    this.personFilter = this.personFilter === id ? '' : id
+    this.personFilter = toggleFilterValue(this.personFilter, id)
   },
   toggleStatusFilter(status) {
-    this.statusFilter = this.statusFilter === status ? '' : status
+    this.statusFilter = toggleFilterValue(this.statusFilter, status)
   },
-  // Set the tasks page grouping and remember it for the next visit.
+  togglePriorityFilter(value) {
+    this.priorityFilter = toggleFilterValue(this.priorityFilter, String(value))
+  },
+  toggleRepositoryFilter(id) {
+    this.repositoryFilter = toggleFilterValue(this.repositoryFilter, id)
+  },
+  toggleGroupFilter(id) {
+    this.groupFilter = toggleFilterValue(this.groupFilter, id)
+  },
+  toggleHarnessFilter(id) {
+    this.harnessFilter = toggleFilterValue(this.harnessFilter, id)
+  },
+  toggleRequesterFilter(id) {
+    this.requesterFilter = toggleFilterValue(this.requesterFilter, id)
+  },
+  toggleDeadlineFilter(value) {
+    this.deadlineFilter = toggleFilterValue(this.deadlineFilter, value)
+  },
+  toggleStateFilter(value) {
+    this.stateFilter = toggleFilterValue(this.stateFilter, value)
+  },
+  // Set the tasks page grouping and remember it for the next visit. Choosing
+  // the same field as the current sub-group clears the now-duplicate sub-group.
   setGroupBy(value) {
     this.groupBy = value
-    try {
-      localStorage.setItem(GROUP_BY_KEY, value)
-    } catch {
-      // Not fatal: the choice still applies for this session.
-    }
+    writeStored(GROUP_BY_KEY, value)
+    if (value && this.subGroupBy === value) this.setSubGroupBy('')
+  },
+  // Set the tasks page sub-grouping and remember it for the next visit.
+  setSubGroupBy(value) {
+    this.subGroupBy = value === this.groupBy ? '' : value
+    writeStored(SUB_GROUP_BY_KEY, this.subGroupBy)
+  },
+  // Set the tasks page sort field and remember it for the next visit.
+  setTaskSortBy(value) {
+    this.taskSortBy = value
+    writeStored(TASK_SORT_BY_KEY, value)
+  },
+  // Set and toggle the tasks page sort direction, remembered per device.
+  setTaskSortDir(value) {
+    this.taskSortDir = value === 'asc' ? 'asc' : 'desc'
+    writeStored(TASK_SORT_DIR_KEY, this.taskSortDir)
+  },
+  toggleTaskSortDir() {
+    this.setTaskSortDir(this.taskSortDir === 'asc' ? 'desc' : 'asc')
+  },
+  // Show or hide a task row column, remembered per device.
+  toggleTaskColumn(id) {
+    this.taskColumns = this.taskColumns.map((column) =>
+      column.id === id ? { ...column, visible: !column.visible } : column
+    )
+    writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
+  },
+  // Replace the task column display order with the dragged order.
+  reorderTaskColumns(ids) {
+    const byId = new Map(this.taskColumns.map((column) => [column.id, column]))
+    const ordered = ids.map((id) => byId.get(id)).filter(Boolean)
+    const seen = new Set(ordered.map((column) => column.id))
+    const next = [...ordered, ...this.taskColumns.filter((column) => !seen.has(column.id))]
+    this.taskColumns = next
+    writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
+  },
+  resetTaskColumns() {
+    this.taskColumns = normalizeTaskColumns(null)
+    writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
   },
   notify(message, isError = false) {
     this.toast = { message, isError }
@@ -161,55 +271,49 @@ export function sourceLabel(source) {
   return SOURCE_LABELS[source] || source
 }
 
-// Task statuses in workflow order, shared by the status pickers and filters.
-export const TASK_STATUS_VALUES = [
-  'open',
-  'in_progress',
-  'in_review',
-  'rework',
-  'blocked_on_human',
-  'blocked_on_dependencies',
-  'merging',
-  'done',
-  'cancelled',
-  'archived'
-]
-
-// Statuses whose work is finished or abandoned, so the in-flight views hide them.
-export const CLOSED_STATUS_VALUES = ['done', 'cancelled', 'archived']
-
+// Task status labels and emoji come from the configured list. A status the
+// configuration dropped still renders (tasks in it are not silently lost):
+// its raw value is the label and the natural status icon is the fallback.
 export function statusLabel(status) {
-  return (
-    {
-      open: 'Open',
-      in_progress: 'In progress',
-      in_review: 'In review',
-      rework: 'Rework',
-      blocked_on_human: 'Blocked on human',
-      blocked_on_dependencies: 'Blocked on dependencies',
-      merging: 'Merging',
-      done: 'Done',
-      cancelled: 'Cancelled',
-      archived: 'Archived'
-    }[status] || status
-  )
+  return statusEntry(store.statuses, status)?.label || status
+}
+
+export function statusEmoji(status) {
+  return statusEntry(store.statuses, status)?.emoji || ''
 }
 
 export function statusClass(status) {
-  return (
-    {
-      open: 'badge',
-      in_progress: 'badge run',
-      in_review: 'badge review',
-      rework: 'badge warn',
-      blocked_on_human: 'badge warn',
-      blocked_on_dependencies: 'badge warn',
-      merging: 'badge run',
-      done: 'badge ok',
-      cancelled: 'badge',
-      archived: 'badge'
-    }[status] || 'badge'
-  )
+  const known = {
+    open: 'badge',
+    in_progress: 'badge run',
+    in_review: 'badge review',
+    rework: 'badge warn',
+    blocked_on_human: 'badge warn',
+    blocked_on_dependencies: 'badge warn',
+    merging: 'badge run',
+    done: 'badge ok',
+    cancelled: 'badge',
+    archived: 'badge'
+  }
+  if (known[status]) return known[status]
+  const entry = statusEntry(store.statuses, status)
+  return entry && !entry.closed ? 'badge run' : 'badge'
+}
+
+export function isClosedStatus(status) {
+  return Boolean(statusEntry(store.statuses, status)?.closed)
+}
+
+export function statusValues() {
+  return store.statuses.map((status) => status.value)
+}
+
+export function defaultStatusValue() {
+  return store.statuses.find((status) => !status.closed)?.value || store.statuses[0]?.value || 'open'
+}
+
+export function closedStatusValues() {
+  return new Set(store.statuses.filter((status) => status.closed).map((status) => status.value))
 }
 
 // Task priority levels, 0 = low, 1 = medium, 2 = high, 3 = urgent. The store

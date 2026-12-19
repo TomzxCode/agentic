@@ -24,6 +24,7 @@ All sections stay mounted, so switching back and forth does not lose what you ty
 | `GitHub` | The GitHub login that counts as you, the GitHub issue/PR refresh policy, the ghx cache refresh cadence, and which repositories the review scan considers. |
 | `Agent harnesses` | Per harness: its resume command, its model, and which harness is the default. Also adds a harness. |
 | `Agent prompts` | The prompt buttons the agent panel shows, their item kind, their label, and their template. |
+| `Task statuses` | The ordered status vocabulary, each with an emoji and label, plus whether it is closed. |
 | `Checklists` | Reusable task checklists and the rules that decide which tasks they apply to. |
 | `Review requests` | `Scan now`, the SLOs, and the last scan's result. |
 | `Repository groups` | Named sets of repositories, with a description. |
@@ -46,6 +47,7 @@ When one is set, GitHub and Slack items gain an **Open in ghx** or **Open in sla
 Leaving a field blank hides that link.
 
 A tool on the `managed` transport has no URL field: the server starts that tool's serve process itself, so the page shows a link to its web UI with the port the process actually bound (a configured URL keeps its host, since that is how you reach this machine), and whether the process is running.
+Next to it, `Restart ghx serve` or `Restart slackx serve` replaces the process, so a new binary or the tool's own configuration takes effect without restarting Agentic.
 The process listens on all interfaces, so the same port works from another machine.
 
 ### Slack
@@ -93,6 +95,17 @@ The template uses the task and item variables listed in [Configuration](../refer
 
 A prompt appears in the agent panel only when the task links exactly one item of that kind.
 Every edit saves the whole list, and a row with an empty template is skipped until you fill it.
+
+### Task statuses
+
+`Task statuses` is the vocabulary a task can be in, in the order the status pickers, filters, and badges show it.
+Each row has an emoji (the status icon), a name, and a `Closed` checkbox; use `↑` and `↓` to reorder, `Add status` for a new one, and `Save statuses` to apply the list.
+`Reset to defaults` restores the built-in list.
+
+`Done` and `Archived` are required because the stack, the process view, and the cycle-time metrics depend on them.
+They, and every other closed status, leave the focus stack and are hidden from the in-flight list.
+A status some task still uses cannot be removed; move those tasks first, or rename the label and keep the value.
+Changing a label or emoji never changes the value stored on tasks.
 
 ### Checklists
 

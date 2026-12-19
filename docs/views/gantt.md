@@ -1,6 +1,6 @@
 # Gantt
 
-`/gantt` shows every task in flight as a bar on a time axis, with one marker per timeline event.
+`/gantt` shows every task as a bar on a time axis, with one marker per timeline event.
 
 ![The Gantt, one bar per in-flight task and one marker per timeline event](../assets/views/gantt.png)
 
@@ -46,7 +46,7 @@ An end date before the start date shows `End must be after start. Showing the fi
 ### Good to know
 
 - Nothing polls; the chart loads on mount and when you change the window, `Include done`, or `Refresh`.
-- `No tasks in flight. Create one to see it here.` is the empty state, so a filtered window with nothing in it looks the same as an empty database.
+- `No tasks. Create one to see it here.` is the empty state, so a filtered window with nothing in it looks the same as an empty database.
 - The task page's own timeline panel shares the chart code, so a marker looks the same in both places.
 
 ## CLI and agent interface

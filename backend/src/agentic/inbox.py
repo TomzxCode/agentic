@@ -47,9 +47,6 @@ KIND_RANK = {
     REMOVE_WORKTREE_DONE_TASK: 5,
 }
 
-# A task is closed when its status leaves it out of the in-flight set.
-CLOSED_STATUSES = (TaskStatus.done, TaskStatus.cancelled, TaskStatus.archived)
-
 _NUMBER_RE = re.compile(r"#(\d+)$")
 _ITEM_REF_RE = re.compile(r"^(?P<owner>[^/\s]+)/(?P<repo>[^#\s]+)#\d+$")
 
@@ -148,7 +145,7 @@ def _suggestion(task: Task, kind: str, reason: str, actions: list[dict[str, Any]
         "reason": reason,
         "task_id": task.id,
         "task_title": task.title,
-        "task_status": task.status.value,
+        "task_status": task.status,
         "actions": actions,
     }
 
@@ -413,6 +410,8 @@ def build_suggestions(
     task_worktrees: dict[str, list[Worktree]],
     task_changes: dict[str, list[Change]],
     viewer_login: str | None = None,
+    closed_statuses: set[str] | None = None,
+    change_ignored_statuses: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Turn the current rows into an ordered list of actionable suggestions.
 
@@ -426,9 +425,10 @@ def build_suggestions(
       unless the task is cancelled or archived. Only PRs authored by
       ``viewer_login`` are offered (a PR someone else wrote is not the viewer's
       change to record); with no login known, the author is not filtered.
-    - A closed task (done, cancelled, or archived) with an active worktree is
-      offered for pruning.
+    - A closed task with an active worktree is offered for pruning.
     """
+    closed = closed_statuses or {"done", "cancelled", "archived"}
+    change_ignored = change_ignored_statuses or (closed - {"done"})
     suggestions: list[dict[str, Any]] = []
     for task in tasks:
         items = [items_by_id[item_id] for item_id in task_item_ids.get(task.id, []) if item_id in items_by_id]
@@ -436,19 +436,19 @@ def build_suggestions(
         merged = [item for item in pulls if is_merged_pr(item)]
         links = [item for item in items if is_github_item(item)]
         changes = task_changes.get(task.id, [])
-        closed = task.status in CLOSED_STATUSES
+        is_closed = task.status in closed
 
-        if not closed and links and all(is_finished_item(item) for item in links):
+        if not is_closed and links and all(is_finished_item(item) for item in links):
             suggestions.append(_close_suggestion(task, links))
 
-        if task.status not in (TaskStatus.cancelled, TaskStatus.archived):
+        if task.status not in change_ignored:
             for item in merged:
                 if viewer_login and not is_authored_by(item, viewer_login):
                     continue
                 if not change_references(changes, item):
                     suggestions.append(_record_change_suggestion(task, item))
 
-        if closed:
+        if is_closed:
             for worktree in task_worktrees.get(task.id, []):
                 if worktree.status == WorktreeStatus.active:
                     suggestions.append(_remove_worktree_suggestion(task, worktree))

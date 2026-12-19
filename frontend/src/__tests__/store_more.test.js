@@ -7,7 +7,18 @@ vi.mock('../api', () => ({
     harnesses: { list: vi.fn(async () => [{ id: 'h1' }]) },
     repositories: { list: vi.fn(async () => [{ id: 'r1' }]) },
     groups: { list: vi.fn(async () => [{ id: 'g1' }]) },
-    settings: { get: vi.fn(async () => ({ effective: { openchamber_url: 'x' } })) },
+    settings: {
+      get: vi.fn(async () => ({
+        effective: {
+          openchamber_url: 'x',
+          task_statuses: JSON.stringify([
+            { value: 'deployed', label: 'Deployed', emoji: '🚀', closed: false },
+            { value: 'done', label: 'Done', emoji: '✅', closed: true },
+            { value: 'archived', label: 'Archived', emoji: '📦', closed: true }
+          ])
+        }
+      }))
+    },
     inbox: { get: vi.fn(async () => ({ suggestions: [{ id: 's1' }], count: 1 })) }
   }
 }))
@@ -32,7 +43,8 @@ describe('store loaders', () => {
     expect(store.groups).toEqual([{ id: 'g1' }])
 
     await store.loadSettings()
-    expect(store.settings).toEqual({ openchamber_url: 'x' })
+    expect(store.settings.openchamber_url).toBe('x')
+    expect(store.statuses.map((status) => status.value)).toEqual(['deployed', 'done', 'archived'])
 
     await store.loadInbox()
     expect(store.inbox).toEqual([{ id: 's1' }])
@@ -41,16 +53,16 @@ describe('store loaders', () => {
 })
 
 describe('store.toggleTagFilter', () => {
-  it('sets, toggles off, and switches the active tag filter', () => {
-    store.tagFilter = ''
+  it('adds, toggles off, and combines active tag filters', () => {
+    store.tagFilter = []
     store.toggleTagFilter('bug')
-    expect(store.tagFilter).toBe('bug')
+    expect(store.tagFilter).toEqual(['bug'])
     store.toggleTagFilter('bug')
-    expect(store.tagFilter).toBe('')
+    expect(store.tagFilter).toEqual([])
     store.toggleTagFilter('bug')
     store.toggleTagFilter('ui')
-    expect(store.tagFilter).toBe('ui')
-    store.tagFilter = ''
+    expect(store.tagFilter).toEqual(['bug', 'ui'])
+    store.tagFilter = []
   })
 })
 

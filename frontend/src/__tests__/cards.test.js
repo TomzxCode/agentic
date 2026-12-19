@@ -11,8 +11,8 @@ const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 const stub = { global: { stubs: { RouterLink: RouterLinkStub } } }
 
 beforeEach(() => {
-  store.personFilter = ''
-  store.tagFilter = ''
+  store.personFilter = []
+  store.tagFilter = []
 })
 
 afterEach(() => {
@@ -210,7 +210,7 @@ describe('TaskCard', () => {
     const chip = wrapper.get('.person-chip')
     expect(chip.text()).toBe('Ada')
     await chip.trigger('click')
-    expect(store.personFilter).toBe('p1')
+    expect(store.personFilter).toEqual(['p1'])
   })
 
   it('shows the deadline state and hides the picker for the deadlines list', () => {

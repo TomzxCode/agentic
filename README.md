@@ -227,16 +227,21 @@ The row of page icons at the bottom of the sidebar is yours to arrange: under
 it in the order. The choice is remembered per device, and every page stays
 reachable from the command palette even when its icon is hidden.
 
-The **Tasks in flight** page also lists the people linked to the current
+The **Tasks** page also lists the people linked to the current
 in-flight work, so you can narrow the list (and its status counts and upcoming
 deadlines) to a single person's tasks. The status badges at the top (one per
-status, from Open through Archived) are filters: click one to show only the
-tasks in that status, including Done, Cancelled, and Archived, which the
-in-flight list otherwise hides; click it again to go back. The **Group by**
-control splits the list into sections by
-status, priority, person, tag, or repository; repository groups by the first
-repository linked to a task (its main repository), and a task with none falls
-into a "No repository" group. The choice is remembered per device.
+configured status, from Open through Archived) are filters: click one to show
+only the tasks in that status, including the closed ones, which the in-flight
+list otherwise hides; click it again to go back. The status list, its order,
+labels, and emoji are yours to set under **Settings → Task statuses**. The
+**Filters** pop-up collects search plus multi-select filters for tag, person,
+status, priority, repository, group, harness, requester, deadline, and deferral
+state, and shows how many values are selected. The **Display** pop-up holds
+**Group by**, **Sub group by**, **Sort by**, and the task table columns:
+columns can be shown, hidden, and reordered, and grouping, sub-grouping,
+sorting, and the column choice are remembered per device. Repository grouping
+uses the first repository linked to a task (its main repository), and a task
+with none falls into a "No repository" group.
 
 The **Items** page lists every resource the app tracks (Slack threads, GitHub
 issues/PRs, Drive docs, URLs, notes) with per-source filters, search, and links
@@ -451,10 +456,11 @@ and their buttons.
 ## The stack
 
 The **Stack** page (`/stack`) is a focus queue: the task at the top is current
-and the rest are queued. Every task in an in-flight status (open, in progress,
-in review, rework, blocked on a human or a dependency, or merging) is on the
-stack automatically (a task that leaves those statuses leaves the stack), so you
-never add work by hand. A task waiting on a person, or snoozed until a date,
+and the rest are queued. Every task in an in-flight status is on the stack
+automatically (a task whose status is closed leaves the stack), so you never add
+work by hand. The built-in in-flight statuses are open, in progress, in review,
+rework, the two blocked statuses, and merging; **Settings → Task statuses**
+decides the list. A task waiting on a person, or snoozed until a date,
 is **parked**: it is still in flight but stays off the stack until its date
 passes, then returns where it would join as a new task with its sessions and
 execution count intact. Pushing a parked task brings it back immediately and

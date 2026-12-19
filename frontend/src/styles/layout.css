@@ -186,6 +186,10 @@
   height: 15px;
   display: block;
 }
+.status-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
 .task-status.st-open {
   color: var(--muted);
 }

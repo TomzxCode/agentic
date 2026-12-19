@@ -54,6 +54,451 @@
 .bulk-delete {
   margin-left: auto;
 }
+/* The tasks list is a table whose columns follow the display options. The
+   wrapper scrolls sideways on a phone rather than squeezing every column. */
+.task-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.task-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.task-table th,
+.task-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+.task-table th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.task-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.task-table .task-col-select {
+  width: 32px;
+  padding-right: 4px;
+}
+.task-table .task-group-row th {
+  padding: 12px 10px 6px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.task-table .task-group-count {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.task-table .task-subgroup-row th {
+  padding: 8px 10px 4px 24px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.task-table .task-subgroup-count {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.task-table .task-col-status,
+.task-table .task-col-priority {
+  width: 1%;
+  white-space: nowrap;
+}
+.task-table .task-col-title {
+  min-width: 180px;
+}
+.task-table .task-col-title .title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.task-table .task-col-people,
+.task-table .task-col-tags {
+  min-width: 90px;
+}
+.task-table .task-people,
+.task-table .task-tags,
+.task-table .task-state {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.task-table .task-row {
+  transition: background 0.12s;
+}
+.task-table .task-row:hover {
+  background: var(--bg-2);
+}
+.task-table .task-row.selected {
+  background: var(--bg-3);
+}
+.task-table tr.select-item {
+  display: table-row;
+  gap: 0;
+  align-items: normal;
+}
+.task-table .row-check {
+  margin: 0;
+}
+
+/* Task row fields: each column is its own inline field, in the user's chosen
+   order, wrapping like the card header always did. */
+.task-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.task-field-title {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.task-field-title .title {
+  flex: 1 1 auto;
+}
+.task-field-tags .task-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Task toolbar pop-ups: filters and display options sit in one row with the
+   page title and open as anchored panels. */
+.tasks-toolbar {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tasks-toolbar h1 {
+  margin: 0;
+}
+.task-popover-wrap {
+  position: relative;
+  display: inline-block;
+}
+.task-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(780px, calc(100vw - 32px));
+  max-height: min(82vh, 720px);
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 45%);
+}
+.task-display-popover {
+  width: min(360px, calc(100vw - 32px));
+}
+.task-popover-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 14px 16px 12px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+}
+.task-popover-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.task-popover-head .faint {
+  font-size: 12px;
+}
+.task-filters-body,
+.task-display-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+.task-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.task-popover-section + .task-popover-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.task-popover-title {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.task-popover-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.task-popover-section-head .task-popover-title {
+  margin: 0;
+}
+.task-filter-facet {
+  padding: 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.task-filter-facet .pill-group {
+  width: 100%;
+  margin-bottom: 0;
+  padding: 0;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+}
+.task-filter-facet .pill-group > button.tag-filter {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-1);
+  color: var(--muted);
+}
+.task-filter-facet .pill-group > button.tag-filter:hover:not(:disabled):not(.active) {
+  background: var(--bg-3);
+  border-color: var(--muted);
+  color: var(--text);
+}
+.task-filter-facet .pill-group > button.tag-filter.active {
+  background: var(--bg-3);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+.task-filter-facet .pill-group .count,
+.task-filter-facet .pill-group .faint {
+  color: var(--faint);
+}
+.task-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.task-filter-search .filter-label {
+  flex: none;
+  min-width: 64px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.task-option-search {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 3px 8px;
+  font-size: 12px;
+  background: var(--bg-1);
+  border-radius: 7px;
+}
+.task-filter-empty {
+  margin: 6px 0 0;
+  font-size: 11px;
+}
+.task-filter-bar {
+  margin-bottom: 12px;
+}
+.task-filters-popover .task-search {
+  flex: 1 1 auto;
+  width: 100%;
+  background: var(--bg-2);
+  border-radius: 9px;
+}
+.task-popover-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 10px 16px 12px;
+  background: var(--bg-1);
+  border-top: 1px solid var(--border);
+}
+.task-display-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.task-display-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.task-display-field .filter-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.task-display-field .group-select {
+  width: 100%;
+  min-width: 0;
+}
+.task-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.task-sort-row .select {
+  flex: 1;
+  min-width: 0;
+}
+.task-sort-dir {
+  flex: none;
+}
+.task-column-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.task-column-list.dragging {
+  user-select: none;
+}
+.task-column-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.task-column-option:hover {
+  background: var(--bg-2);
+}
+.task-column-option.lifted {
+  background: var(--bg-3);
+  border-color: var(--accent);
+}
+.task-column-option input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+.task-column-grip {
+  flex: none;
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--faint);
+  font: inherit;
+  line-height: 1;
+  cursor: grab;
+  /* Required so a drag on the grip moves the column instead of scrolling. */
+  touch-action: none;
+}
+.task-column-grip:hover {
+  color: var(--text);
+  background: var(--bg-2);
+}
+.task-column-grip:active {
+  cursor: grabbing;
+}
+.task-column-option label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .task-popover {
+    position: fixed;
+    top: 60px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 80px);
+    border-radius: 12px;
+  }
+  .task-popover-head {
+    padding: 12px 14px 10px;
+  }
+  .task-filters-body,
+  .task-display-body {
+    padding: 12px 14px;
+  }
+  .task-popover-footer {
+    padding: 10px 14px;
+  }
+  .task-filters-grid {
+    grid-template-columns: 1fr;
+  }
+  .task-option-search {
+    height: 36px;
+    font-size: 16px;
+  }
+}
+
+/* The task list's filter bar: search plus the select facets. It wraps onto
+   several lines on a phone rather than scrolling sideways. */
+.task-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.task-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.task-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.task-filter-select {
+  width: auto;
+  min-width: 120px;
+  max-width: 220px;
+}
+@media (max-width: 760px) {
+  .task-filter {
+    flex: 1 1 150px;
+  }
+  .task-filter-select {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 /* The "Group by" control above the tasks list: a label with a compact select. */
 .group-by {
   display: inline-flex;

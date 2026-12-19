@@ -22,6 +22,7 @@ from ..my_pulls import fetch_my_pulls, known_github_repositories
 from ..review_scan import configured_review_nudge_slo, configured_review_slo, stored_review_requests
 from ..schemas.inbox import InboxReport
 from ..settings_store import resolve_github_login
+from ..task_statuses import closed_status_values, get_task_statuses
 
 router = APIRouter(prefix="/api/inbox", tags=["inbox"])
 
@@ -44,6 +45,7 @@ def get_inbox(session: Session = Depends(get_session)) -> InboxReport:
     for change in session.exec(select(Change)).all():
         task_changes.setdefault(change.task_id, []).append(change)
 
+    closed = closed_status_values(get_task_statuses(session))
     suggestions = build_suggestions(
         tasks,
         items_by_id,
@@ -51,6 +53,8 @@ def get_inbox(session: Session = Depends(get_session)) -> InboxReport:
         task_worktrees,
         task_changes,
         viewer_login=resolve_github_login(session),
+        closed_statuses=closed,
+        change_ignored_statuses=closed - {"done"},
     )
     suggestions += build_review_suggestions(
         stored_review_requests(session),

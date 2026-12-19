@@ -38,6 +38,7 @@ The Slack credentials keep the names `slackx` uses (`SLACK_TOKEN`, `SLACK_COOKIE
 | `AGENTIC_SLACKX_RPC_TOKEN` | (empty) | Bearer token sent to the `slackx rpc serve` server. Only needed when it is bound beyond loopback. Also on **Settings → Local tools**. |
 | `AGENTIC_RPC_TOKEN` | (empty) | Bearer token required by this server's own JSON-RPC endpoint (`POST /rpc`) when it is bound beyond loopback. Clients send it as `Authorization: Bearer <token>`. |
 | `AGENTIC_RPC_ALLOW_EXEC` | `true` | Allow the `cli.run` JSON-RPC method, which runs the `agentic` CLI on the server. |
+| `AGENTIC_MANAGED_TOOLS` | `false` | Start both ghx and slackx in serve mode alongside the server even when neither transport is `managed`. A transport explicitly set to `rpc` is not taken over. |
 | `AGENTIC_AUTO_APPROVE_PERMISSIONS` | `true` | Auto-approve ACP permission requests. |
 | `AGENTIC_WARM_HARNESS_SESSION` | `true` | Hold an ACP session open for the default harness from API startup, so the task view lists its model choices without spawning it. The session is recorded per harness and resumed on the next start, not opened again. Runs still spawn their own session. |
 | `AGENTIC_QUEUE_URL` | `sqlite:///<data_dir>/queue.db` | Agent-run queue. Use a `redis://` or `postgres://` URL to share the queue across machines. |
@@ -55,6 +56,8 @@ The Slack credentials keep the names `slackx` uses (`SLACK_TOKEN`, `SLACK_COOKIE
 | `AGENTIC_SLACK_REFRESH_POLICY` | (empty) | When to re-fetch Slack threads, for example `1d=1h,7d=6h,30d=1d,*=7d`. Empty disables it. |
 | `AGENTIC_GITHUB_REFRESH_POLICY` | (empty) | When to re-fetch GitHub issues and pull requests, in the same format. Empty disables it. |
 | `AGENTIC_ITEM_REFRESH_TICK` | `300` | Seconds between checks for items that are due. `0` disables the loop. |
+| `AGENTIC_GHX_CACHE_REFRESH_INTERVAL` | `15m` | How often the background ghx cache pass runs, as a duration such as `15m`. Empty disables the pass, and pages then read whatever the cache already holds. |
+| `AGENTIC_GHX_CACHE_TICK` | `60` | Seconds between checks for whether the ghx cache pass is due. `0` disables the loop. |
 | `AGENTIC_REVIEW_SCAN_DEFAULT` | `include` | What a repository with no review-scan policy of its own does: `include` (scan every repository except the excluded ones) or `exclude` (scan only the repositories marked include). |
 | `AGENTIC_REVIEW_SCAN_LIMIT` | `100` | How many results each of the review scan's two searches returns. |
 | `AGENTIC_REVIEW_SCAN_EXCLUDE_AUTHORS` | `dependabot[bot]` | Comma-separated logins the review scan leaves out of its results. |
@@ -92,7 +95,7 @@ The GitHub login is editable under **Settings → GitHub**; leave it blank to fa
 
 The refresh policies are editable under **Settings → Slack** (the Slack threads policy) and **Settings → GitHub** (the GitHub issues/PRs policy).
 
-The GitHub cache refresh is the one background job that runs `ghx cache`, editable under **Settings → GitHub** as `ghx_cache_refresh_interval` (a duration such as `15m`; blank disables it).
+The GitHub cache refresh is the one background job that runs `ghx cache`, editable under **Settings → GitHub** as `ghx_cache_refresh_interval` (a duration such as `15m`; blank disables it), or through `AGENTIC_GHX_CACHE_REFRESH_INTERVAL`.
 No page, endpoint, or CLI command refreshes a repository's cache: the pages read what that job last wrote.
 The job uses a delta fetch for a repository whose cache is warm and a full history walk for one ghx has never completed, which is why it runs off the request path.
 After a pass that refreshed a repository, the job runs the review scan, so the review queue's stored set follows the same cadence.
@@ -116,6 +119,10 @@ When a task links several items, each gets a short id and the item fields become
 Submitting a message also attaches a context block naming the task and the linked items the current view is about (the issue in the issue view, the pull requests in the PR view); a command (a message starting with `$` or `/`) is left as-is.
 Two prompts are seeded by default: **Review PR** (`$review-pr-full {number} {owner}/{repository}`) and **Triage issue** (`$triage-issue {number} {owner}/{repository}`).
 There is no environment variable for these; they live only in the settings store.
+
+**Task statuses** are editable under **Settings → Task statuses**.
+The ordered list, its labels, emoji, and closed flags live in the `task_statuses` key of the settings store; there is no environment variable for them.
+Done and Archived are required, and a status still used by a task cannot be removed.
 
 **Diagnostics** under **Settings → Diagnostics** lists the external commands the app runs: the server's Python interpreter, `git`, `ghx`, `gh`, `slackx`, and every configured harness.
 For each one it shows whether the command is on `PATH`, where it resolved, and the version it reports.

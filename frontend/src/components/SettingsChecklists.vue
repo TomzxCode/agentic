@@ -4,7 +4,6 @@ import { api } from '../api'
 import {
   CHECKLIST_FIELDS,
   CHECKLIST_PRIORITIES,
-  CHECKLIST_STATUSES,
   defaultValues,
   fieldDefinition,
   newRule,
@@ -102,7 +101,7 @@ function operatorOptions(rule) {
 }
 
 function optionSet(kind) {
-  if (kind === 'status') return CHECKLIST_STATUSES
+  if (kind === 'status') return store.statuses.map((status) => ({ value: status.value, label: status.label }))
   if (kind === 'priority') return CHECKLIST_PRIORITIES
   if (kind === 'people' || kind === 'person') return peopleOptions.value
   if (kind === 'repositories') return repositoryOptions.value

@@ -36,9 +36,9 @@ const stub = { global: { stubs: { RouterLink: RouterLinkStub } } }
 beforeEach(() => {
   vi.clearAllMocks()
   store.toast = null
-  store.tagFilter = ''
-  store.personFilter = ''
-  store.statusFilter = ''
+  store.tagFilter = []
+  store.personFilter = []
+  store.statusFilter = []
   store.tags = []
   store.people = []
   mocks.peopleList.mockResolvedValue([])

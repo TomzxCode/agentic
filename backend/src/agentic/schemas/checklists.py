@@ -6,7 +6,6 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from ..models.base import TaskStatus
 from .base import ORMModel
 
 
@@ -84,7 +83,7 @@ class ChecklistItemRead(ORMModel):
     # so the checklist can show and change the task without a second lookup.
     converted_task_id: str | None = None
     converted_task_title: str | None = None
-    converted_task_status: TaskStatus | None = None
+    converted_task_status: str | None = None
     # False when the item came from a template whose rules no longer match the
     # task. The item stays, shown disabled, so a completed step is not lost.
     applicable: bool = True

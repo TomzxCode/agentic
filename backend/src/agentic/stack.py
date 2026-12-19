@@ -6,11 +6,10 @@ are queued. Each stretch of time an entry spends as current is a ``TaskSession``
 from which ``execution_count`` and ``duration`` are derived. Popping or removing
 an entry soft-deletes it, so the stack keeps a history.
 
-The stack is materialized from the in-flight tasks: every task that is open, in
-progress, in review, in rework, blocked on a human or a dependency, or merging
-and has never been on the stack joins it at the bottom, so you never have to add
-work by hand. A task you popped or removed keeps its soft-deleted entry and is
-not re-added until you push it again.
+The stack is materialized from the in-flight tasks: every task in a status the
+user has not marked closed and that has never been on the stack joins it at the
+bottom, so you never have to add work by hand. A task you popped or removed
+keeps its soft-deleted entry and is not re-added until you push it again.
 """
 
 from __future__ import annotations
@@ -25,18 +24,7 @@ from .checklists import apply_task_templates, complete_items_for_converted_task
 from .crud import add_timeline
 from .models.base import TaskStatus, utcnow
 from .models.tasks import StackEntry, Task, TaskSession
-
-# The statuses that belong on the stack. A task in any other status (done,
-# cancelled, or archived) is not in flight and does not belong on it.
-IN_FLIGHT_STATUSES = (
-    TaskStatus.open,
-    TaskStatus.in_progress,
-    TaskStatus.in_review,
-    TaskStatus.rework,
-    TaskStatus.blocked_on_human,
-    TaskStatus.blocked_on_dependencies,
-    TaskStatus.merging,
-)
+from .task_statuses import default_status_value, get_task_statuses, in_flight_status_values
 
 
 class EntryStats(TypedDict):
@@ -198,10 +186,9 @@ def _soft_delete(session: Session, entry: StackEntry, now: datetime, reason: str
 def sync_stack(session: Session, now: datetime | None = None) -> list[StackEntry]:
     """Materialize the stack from the in-flight tasks.
 
-    Every task that is open, in progress, in review, in rework, blocked on a
-    human or a dependency, or merging, is not parked, and has never had a stack
-    entry joins at the bottom. An entry leaves when its task is no longer in
-    flight or becomes parked (waiting or snoozed). A task that was popped or
+    Every task in an in-flight status that is not parked and has never had a
+    stack entry joins at the bottom. An entry leaves when its task is no longer
+    in flight or becomes parked (waiting or snoozed). A task that was popped or
     removed keeps its (soft-deleted) entry and is not re-added; a task whose last
     entry was deleted because it parked rejoins automatically once its snooze or
     follow-up date passes.
@@ -209,14 +196,15 @@ def sync_stack(session: Session, now: datetime | None = None) -> list[StackEntry
     now = now or utcnow()
     tasks = session.exec(select(Task).order_by(col(Task.created_at).desc())).all()
     by_id = {task.id: task for task in tasks}
-    inflight = [task for task in tasks if task.status in IN_FLIGHT_STATUSES]
+    in_flight = set(in_flight_status_values(get_task_statuses(session)))
+    inflight = [task for task in tasks if task.status in in_flight]
 
     entries = active_entries(session)
     kept: list[StackEntry] = []
     dropped: list[tuple[StackEntry, str | None]] = []
     for entry in entries:
         task = by_id.get(entry.task_id)
-        if task is None or task.status not in IN_FLIGHT_STATUSES:
+        if task is None or task.status not in in_flight:
             dropped.append((entry, None))
         elif is_parked(task, now):
             dropped.append((entry, "parked"))
@@ -273,7 +261,11 @@ def push(
     now = now or utcnow()
     entries = active_entries(session)
     if task is None:
-        task = Task(title=title.strip(), description=description.strip())
+        task = Task(
+            title=title.strip(),
+            description=description.strip(),
+            status=default_status_value(get_task_statuses(session)),
+        )
         session.add(task)
         session.commit()
         session.refresh(task)
@@ -287,7 +279,7 @@ def push(
         task.waiting_on_person_id = None
         task.follow_up_at = None
         if was_waiting and task.status == TaskStatus.blocked_on_human:
-            task.status = TaskStatus.open
+            task.status = default_status_value(get_task_statuses(session))
         task.updated_at = now
         session.add(task)
 
@@ -424,8 +416,9 @@ def seconds_until_change(session: Session, *, now: datetime | None = None, cap: 
     """
     now = now or utcnow()
     dates: list[datetime] = []
+    in_flight = in_flight_status_values(get_task_statuses(session))
     for snoozed_until, follow_up_at in session.exec(
-        select(Task.snoozed_until, Task.follow_up_at).where(col(Task.status).in_(IN_FLIGHT_STATUSES))
+        select(Task.snoozed_until, Task.follow_up_at).where(col(Task.status).in_(in_flight))
     ).all():
         for value in (snoozed_until, follow_up_at):
             moment = _as_utc(value)
@@ -439,7 +432,6 @@ def seconds_until_change(session: Session, *, now: datetime | None = None, cap: 
 
 __all__ = [
     "EntryStats",
-    "IN_FLIGHT_STATUSES",
     "active_entries",
     "current_entry",
     "entry_stats",

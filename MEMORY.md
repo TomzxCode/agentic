@@ -1,5 +1,21 @@
 # Memory
 
+## 2026-12-14: docs-sync introspection quirks: cyclopts positionals and Settings() secrets
+
+- Cyclopts gives every command parameter a flag name (`--task-id`) while keeping `POSITIONAL_OR_KEYWORD`, so no command ever "takes zero positionals": a docs placeholder like `<task>` binds to the required param positionally. When checking docs examples against the tree, compare placeholders against required params, not against `a.names`; and a flag's `<value>` placeholder in docs (e.g. `person link <person> --task <task>`) is the flag's value, not an extra positional. `webhooks test` has `--event-type` (not `--event`) and `--payload` takes a JSON file path; `person create` has `--aliases` (not `--handle`). The 2026-11-30 note called these renames; git history shows the docs flags never existed, they were written wrong.
+- Instantiating `Settings()` reads the repo `.env` and `vars()` prints live Slack tokens. For docs default diffs use `Settings.model_fields[...].default` instead, which touches no environment.
+- `app.routes` shows only routes declared on the FastAPI app; `app.openapi()["paths"]` (170 routes) is the full table, as the 2026-11-30 note says. `zensical build --clean --strict` is the docs build gate and passes in seconds.
+
+## 2026-12-04: agent-client-protocol 1.1.0 (#97) needs code, not a merge
+
+- ACP 1.1.0 expanded its `Client`/`Agent` protocols (new abstract members including `auth_status_update` in `acp/interfaces.py`), so #97 fails `ty check` with 11 diagnostics in `backend/src/agentic/agents/{client,pool,runner}.py` and `backend/tests/test_agents_client.py`. Merging it as-is turns main red on the lint/type step. The fix is implementing the new protocol members in the repo's client/pool and the test fakes (watch runtime semantics: auth status events dropped by a no-op), not `@dependabot rebase`.
+- The same-day wave (#105-#109: ty, scalar-fastapi, httpx2, eslint-plugin-vue, vue-router) merged back-to-back with zero conflicts; mergeability flipped UNKNOWN for about a minute after each squash merge before returning CLEAN. No pnpm-lock or uv.lock interlock this time.
+
+## 2026-11-20: date-bound tests go red on a schedule, and uv waves can go DIRTY mid-run
+
+- The 2026-11-17 red-main repeat had a new cause: `test_cycle_time`'s API test pinned payload dates around 2026-10-20 while the route buckets against `utcnow() - days`, so it went red by itself exactly 30 days later (2026-11-19), before any dependabot PR existed. An API test that mixes fixed dates with a real `now` must build its payload from `datetime.now(UTC)`; the fix lives in that test, including a `finally` block that deletes the repository row so a failed assertion cannot leak it into later tests.
+- uv bumps are not guaranteed to merge back-to-back: 3 of 4 (httpx2, scalar-fastapi, python-multipart) squash-merged cleanly, then cyclopts (#72) reported merge conflicts against the changed uv.lock. The fix is the usual ritual, not a local merge: `@dependabot rebase`, wait about 2.5 minutes for the recreated branch's checks, squash-merge. This nuance updates the 2026-11-08 note that five uv PRs merged back-to-back with zero conflicts.
+
 ## 2026-11-04: the ghx cache pass runs on its cadence or on demand
 
 - `ghx_cache.py` owns every write to ghx's cache. `_ghx_cache_forever` in `main.py` runs it every `ghx_cache_tick` (60 s) once `ghx_cache_refresh_interval` (default 15m) has elapsed, and `POST /api/settings/ghx-cache/refresh` runs the same pass by hand (`origin="manual"`, `force=True`, which bypasses a failed repository's retry backoff). No page load, CLI command, or agent action refreshes a repository's cache; the My PRs read, the inbox nudge, and the repository listing only read what the pass last wrote.
@@ -229,6 +245,13 @@
 - `gh pr update-branch` pushes a merge commit to a dependabot branch, after which `@dependabot rebase` answers "PR has been edited by someone other than Dependabot". `@dependabot recreate` would work, but local resolution is faster: merge main into the branch, `git checkout origin/main -- uv.lock`, `uv lock --upgrade-package "pkg==version"`, commit, push.
 - The pyproject dev-group lines (`ty`, `zensical` are adjacent) conflict instead of auto-merging, so check pyproject for conflict markers before committing; `uv lock` through a pipe (`| tail`) masks its parse errors, and a chain after a failed `git merge` aborts at the `&&`, leaving earlier steps undone.
 - uv version matters: uv 0.10.4 rewrote the lock's `revision` from 5 to 3; self-update to latest (0.13.6 now) before regenerating locks. Each squashed dependabot merge changes main's uv.lock, so the remaining uv PRs go DIRTY one wave at a time; npm PRs auto-merge because their lock sections are disjoint.
+- 2026-12-08: the DIRTY can be uv.lock-only. cyclopts (#123) conflicted on uv.lock alone (both pyprojects auto-merged) after three sibling bumps landed, no adjacent pyproject lines involved. The `@dependabot rebase` comment went from comment to green checks in about 2.5 minutes, and merge attempts during the post-merge UNKNOWN window fail transiently (retry after ~20s).
+
+## 2026-11-08: ag-grid bumps land as a pair, and 36.3.0 is currently unmergeable
+
+- ag-grid-community and ag-grid-vue3 must merge together, but 36.3.0 itself breaks the frontend grid tests in every combination (mixed pair: 3 failures; true pair: 33 across 4 files; 36.2.0: 12/12 pass). 36.3.0's new theme engine renders a different grid DOM (ag-styled-root + theme params, measurement containers with huge row heights), so rows never appear in tests. #33 was merged then reverted; #34 stays open until the grid tests or gridSetup.js theme wiring are updated (todo recorded).
+- `pnpm install` after switching branches never downgrades packages the new lockfile dropped. Dependency-set verification in worktrees needs `rm -rf node_modules && pnpm install --frozen-lockfile`, or you measure a mixed set (this produced a false pass in a pre-flight and a false failure afterward on 2026-11-08).
+- Five uv PRs squash-merged back-to-back with zero conflicts: uv.lock package blocks merge disjointly, so the 2026-11-01 DIRTY-wave ritual only bites when two bumps touch adjacent pyproject lines (ty/zensical).
 
 ## 2026-11-15: one ghx call covers several repositories, and the cached row carries the readiness facts
 
@@ -241,3 +264,51 @@
 
 - A held model-list session is a real session in the agent's own store, so `agents/pool.py` records its id per harness in the non-overridable setting `harness_warm_session:<harness id>` (with the fingerprint and cwd it was opened for) and resumes it on the next start (`session/resume`, `session/load` for a harness like pi-acp that lacks resume). A changed harness or cwd, or a session the harness no longer has, opens a new one and records it; deleting a harness drops the record.
 - The pool must never call `session/new` when a usable record exists: with `--reload` the API starts on every file save, and each start used to leave an unused session in opencode's store. Runs still open their own session per run, which is intended.
+
+## 2026-11-15: vue and vue-router dependabot PRs interlock in pnpm-lock snapshots
+
+- A pnpm-lock snapshot key carries the peer's resolved version (`vue-router@5.5.0(vue@3.5.44)`), so a vue bump re-keys the vue-router entry and a vue-router bump keys against vue's old version; two such PRs cannot both merge against each other's base and the second goes CONFLICTING on pnpm-lock.yaml alone (package.json auto-merges). The 2026-11-01 note that npm PRs merge back-to-back holds only for bumps that do not peer on each other.
+- Wave order that worked: merge all non-interlocking PRs first, then merge the counterpart whose changed line main has not moved (vue 3.5.45 merged cleanly while vue-router was still 5.4.0), then comment `@dependabot rebase` on the last one and merge once its recreated branch's checks go green (about 2 minutes). A failed `gh pr merge` attempt does not poison the rebase, unlike `gh pr update-branch` (2026-11-01).
+- 2026-12-01: this interlock is not a vue/vue-router special case: eslint 10.16.0 (#101) merged first and eslint-config-prettier 10.1.9 (#100) went CONFLICTING on pnpm-lock.yaml the same way. Treat any two frontend dev-dep PRs touching pnpm-lock in one wave as potentially interlocking; the same wave order plus rebase ritual resolved it (rebase comment to green rechecks took about 90 seconds).
+
+## 2026-11-15: ag-grid 36.3.0 landed through #34; the breakage was column virtualization, not the theme engine
+
+- The 2026-11-08 diagnosis was wrong about the mechanism: under jsdom the 36.3 grid rendered rows, cells, and renderer components fine; what changed is column virtualization, which now drops every column it cannot fit into a measured viewport width, and jsdom measures no width, so only the first few columns render. The far-right columns (State, Links, Actions) were the failing assertions. The three list grids now pass `suppressColumnVirtualisation`, which costs nothing at their size (8-12 narrow columns).
+- ag-grid-vue3 36.3.0 depends on ag-grid-community 36.3.0, so bumping vue3 alone leaves two community copies (the app's direct 36.2.0 plus vue3's nested 36.3.0), and modules registered on the app's ModuleRegistry never reach the grid. A vue3 bump PR must move the community specifier in the same change; #34 carries both since dependabot only bumps one.
+- Dependabot rebased #34 onto main before the fix landed (the branch conflicted with the 2026-11-15 merge wave), and the rebase commit's CI run failed exactly as the mixed pair should; pushing the fix commit on top made CI green.
+
+## 2026-11-17: a red main fails every PR in a dependabot wave
+
+- The whole first daily wave (#50-#54, five uv bumps) failed the same Python check because main had been red since 2026-11-16: three `ty` errors from `number: object` annotations breaking `int(number)` calls in the PR-review code. The bumps themselves were clean. When every PR in a wave fails one check, check main's CI before diagnosing the PRs.
+- Fixing main does not green the PR branches (they carry the broken base), so `@dependabot rebase` each and merge once the recreated runs pass. A PR's mergeability flips to UNKNOWN right after a squash merge lands on main; that is GitHub recomputing, and the merge succeeds on retry a few seconds later.
+
+## 2026-12-02: ghx stores bot authors as plain logins
+
+- `ghx pr list --author "app/dependabot"` matches nothing even with the PRs cached: ghx's cache stores the author login as `dependabot` (type Bot), while gh's live API reports the same author as `app/dependabot`. Filter ghx by the plain login.
+
+## 2026-12-07: test_scheduler_runs_due_tasks_once is a minute-boundary flake
+
+- The test seeds `next_run_at = utcnow() - 1min` on a `* * * * *` task; `create_run` recomputes `next_run_at` with croniter to the next minute boundary. If the test body (about 0.2 s) straddles that boundary, the second `run_due_once()` finds the task due again and `assert == 0` fails with `assert 1 == 0`. Roughly a 0.3% flake per run; it hit #114 (dompurify, frontend-only) at 07:47 UTC on 2026-12-07 and a `gh run rerun --failed` went green. On failure in a future wave: rerun the failed job, do not diagnose the PR.
+- Do not "verify" it locally with `pytest backend/tests/test_schedules.py::test_scheduler_runs_due_tasks_once`: run standalone, `_clear()` executes before any test has created the tables and it fails with `no such table: scheduledtaskrun`, a false failure that looks like the real one. Reproduce with a script that calls `create_db_and_tables()` first (or run the whole file), with a fresh `AGENTIC_DATA_DIR` so the real `~/.agentic` DB is untouched.
+
+## 2026-12-14: ag-grid 37.0.0 pair passes all tests but breaks the PWA build
+
+- The true pair (community and vue3 both at 37.0.0, verified on a scratch worktree with a fresh `pnpm install`) passes all 1231 frontend tests; the red CI on #134/#135 was only the mixed-pair split, not 37.0.0 itself. The real blocker is bundle size: the pair grows `assets/index-*.js` from 1,994 kB to 2.14 MB, over vite-plugin-pwa's default 2 MiB workbox precache limit, so `pnpm run build` fails with `PLUGIN_ERROR` telling you to configure `workbox.maximumFileSizeToCacheInBytes`.
+- Before merging the pair: raise `maximumFileSizeToCacheInBytes` in the PWA config (or split the vendor chunk). Then merge #135, let dependabot rebase #134 onto the new main, and merge it once the recreated run goes green.
+
+## 2026-12-14: agent-client-protocol 1.1.0 is an API break, not a safe bump
+
+- #97 fails the Python check with real `ty` errors, not the scheduler flake: `acp.schema` no longer exports `ConnectMcpResponse`/`DisconnectMcpResponse`, the `mcp_message` override no longer matches the base class, and `AgenticClient` gained abstract members so the repo's client cannot be instantiated. The backend ACP code needs adaptation (roughly the MCP connect/disconnect response types and the client's abstract surface) before the PR can merge.
+
+## 2026-12-18: croniter 8.0.0 merged on green CI alone; fastapi hit the uv.lock rebase ritual
+
+- The 2026-12-18 wave merged #151/#152/#153/#154/#155/#156 with main green on the final squash. croniter 8.0.0 (a major release that changed expression semantics) needed no scheduler code: the backend suite covers the scheduler and stayed green, so a major croniter bump is mergeable on green CI alone.
+- #154 (fastapi) went conflicting on uv.lock right after #152's requirement bump landed; the usual `@dependabot rebase` re-created the branch, checks passed in about 2 minutes, and the second merge attempt succeeded. Consistent with the 2026-11-01 and 2026-12-08 notes.
+- Blockers unchanged: #97 (agent-client-protocol 1.1.0 needs client/pool code), #149 (jsdom pointer-capture CI break), #134/#135 (ag-grid 37 pair needs the PWA maximumFileSizeToCacheInBytes raise first).
+
+## 2026-12-15: jsdom 31.2.0 breaks CI with an unhandled pointer-capture error, not a test failure
+
+- #139 (jsdom 31.0.1 -> 31.2.0) fails deterministically (rerun confirmed): vitest reports 80/80 test files passed but exits 1 on one uncaught exception, `NotFoundError: No active pointer with the given id (0) is found`, originating in `src/__tests__/graphsView.test.js` (last test: "lays out as steps are removed when that mode is chosen").
+- jsdom 31.2 makes pointer-capture APIs throw for an inactive pointer id instead of silently ignoring them; the dispatch pattern from the 2026-10-15 note (`el.dispatchEvent(new PointerEvent(...))`) is what now trips it. Merging needs a test or app fix (capture guards or a valid pointerId), not a rebase.
+- Merge wave 2026-12-15 landed #136/#137/#138/#140/#141/#142; #142 and #136 needed the standard `@dependabot rebase` (ty/zensical pyproject adjacency, eslint/eslint-config-prettier pnpm-lock interlock).
+- 2026-12-17: jsdom 31.3.0 (#149) fails CI with the identical unhandled pointer-capture error, so the blocker persists across 31.x; no jsdom PR merges until the test/app fix lands. The same wave squash-merged cyclopts (#150) and sse-starlette (#148) back-to-back despite both touching uv.lock and backend/pyproject.toml, with no rebase needed.

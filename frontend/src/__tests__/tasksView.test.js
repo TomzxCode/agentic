@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 enableAutoUnmount(afterEach)
@@ -34,21 +35,54 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 
 import TasksView from '../views/TasksView.vue'
 import { store } from '../store'
+import { TASK_COLUMNS, normalizeTaskColumns } from '../taskColumns'
 
 const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 
 const stub = { global: { stubs: { RouterLink: RouterLinkStub } } }
 
+async function openFilters(wrapper) {
+  const button = wrapper.findAll('button').find((b) => b.text().startsWith('Filters'))
+  await button.trigger('click')
+}
+
+async function openDisplay(wrapper) {
+  const button = wrapper.findAll('button').find((b) => b.text() === 'Display')
+  await button.trigger('click')
+}
+
+async function clickFilter(wrapper, label, text) {
+  const group = wrapper.get(`[aria-label="${label}"]`)
+  await group
+    .findAll('button')
+    .find((button) => button.text().includes(text))
+    .trigger('click')
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   store.toast = null
-  store.tagFilter = ''
-  store.personFilter = ''
-  store.statusFilter = ''
+  store.searchFilter = ''
+  store.tagFilter = []
+  store.personFilter = []
+  store.statusFilter = []
+  store.priorityFilter = []
+  store.repositoryFilter = []
+  store.groupFilter = []
+  store.harnessFilter = []
+  store.requesterFilter = []
+  store.deadlineFilter = []
+  store.stateFilter = []
   store.groupBy = ''
+  store.subGroupBy = ''
+  store.taskSortBy = 'updated'
+  store.taskSortDir = 'desc'
+  store.taskColumns = normalizeTaskColumns(null)
   store.tags = []
   store.people = []
   store.repositories = []
+  store.groups = []
+  store.harnesses = []
   localStorage.clear()
   mocks.peopleList.mockResolvedValue([])
 })
@@ -79,13 +113,16 @@ describe('TasksView', () => {
     ]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
+    await openFilters(wrapper)
 
     expect(wrapper.text()).toContain('Open 1')
     expect(wrapper.text()).toContain('In progress 1')
     expect(wrapper.text()).toContain('Done 1')
     expect(store.loadTasks).toHaveBeenCalled()
 
-    const rows = wrapper.findAll('.item').map((item) => item.text())
+    expect(wrapper.find('.task-table').exists()).toBe(true)
+    expect(wrapper.findAll('.task-table thead th').map((th) => th.text())).toContain('Title')
+    const rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows.some((text) => text.includes('One'))).toBe(true)
     expect(rows.some((text) => text.includes('Three'))).toBe(false)
   })
@@ -98,53 +135,62 @@ describe('TasksView', () => {
     ]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
+    await openFilters(wrapper)
 
     const badges = wrapper.findAll('.status-badge')
     expect(badges.map((b) => b.text())).toEqual([
-      'Open 1',
-      'In progress 0',
-      'In review 0',
-      'Rework 0',
-      'Blocked on human 1',
-      'Blocked on dependencies 0',
-      'Merging 0',
-      'Done 1',
-      'Cancelled 0',
-      'Archived 0'
+      '⚪ Open 1',
+      '🔵 In progress 0',
+      '👀 In review 0',
+      '🔁 Rework 0',
+      '🙋 Blocked on human 1',
+      '⛓️ Blocked on dependencies 0',
+      '🔀 Merging 0',
+      '✅ Done 1',
+      '🚫 Cancelled 0',
+      '📦 Archived 0'
     ])
 
     // Clicking "Blocked on human" narrows the list to those tasks and reads as active.
     await badges[4].trigger('click')
-    expect(store.statusFilter).toBe('blocked_on_human')
+    expect(store.statusFilter).toEqual(['blocked_on_human'])
     let rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows.some((text) => text.includes('Two'))).toBe(true)
     expect(rows.some((text) => text.includes('One'))).toBe(false)
     expect(wrapper.get('.status-badge.active').text()).toContain('Blocked on human')
 
-    // Clicking the active badge again returns to the in-flight list.
+    // Adding another status widens the list to any selected status.
+    await badges[0].trigger('click')
+    expect(store.statusFilter).toEqual(['blocked_on_human', 'open'])
+    rows = wrapper.findAll('.select-item').map((item) => item.text())
+    expect(rows.some((text) => text.includes('One'))).toBe(true)
+    expect(rows.some((text) => text.includes('Two'))).toBe(true)
+
+    // Clicking both active badges again returns to the in-flight list.
     await wrapper.get('.status-badge.active').trigger('click')
-    expect(store.statusFilter).toBe('')
+    await wrapper.get('.status-badge.active').trigger('click')
+    expect(store.statusFilter).toEqual([])
     rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows.some((text) => text.includes('One'))).toBe(true)
     expect(rows.some((text) => text.includes('Three'))).toBe(false)
 
     // "Done" is normally hidden, so its badge is the only way to see those tasks.
     await wrapper.findAll('.status-badge')[7].trigger('click')
-    expect(store.statusFilter).toBe('done')
+    expect(store.statusFilter).toEqual(['done'])
     rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows).toHaveLength(1)
     expect(rows[0]).toContain('Three')
   })
 
   it('shows a status-specific empty state and clears it', async () => {
-    store.statusFilter = 'blocked_on_human'
+    store.statusFilter = ['blocked_on_human']
     store.tasks = [{ id: 't1', status: 'open', title: 'One', next_steps: [], updated_at: null }]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
     expect(wrapper.text()).toContain('No blocked on human tasks')
     await wrapper.get('.panel .btn.ghost').trigger('click')
-    expect(store.statusFilter).toBe('')
+    expect(store.statusFilter).toEqual([])
   })
 
   it('shows how long ago each task was created alongside its last update', async () => {
@@ -184,24 +230,499 @@ describe('TasksView', () => {
     expect(wrapper.text()).toContain('Get started')
   })
 
+  it('filters tasks by every task field and clears them together', async () => {
+    const past = new Date(Date.now() - 86400000).toISOString()
+    const soon = new Date(Date.now() + 2 * 86400000).toISOString()
+    const snoozed = new Date(Date.now() + 86400000).toISOString()
+    store.people = [
+      { id: 'p1', name: 'Ada' },
+      { id: 'p2', name: 'Grace' }
+    ]
+    mocks.peopleList.mockResolvedValue(store.people)
+    store.repositories = [
+      { id: 'r1', name: 'alpha' },
+      { id: 'r2', name: 'beta' }
+    ]
+    store.groups = [{ id: 'g1', name: 'Core' }]
+    store.harnesses = [{ id: 'h1', name: 'opencode' }]
+    store.tasks = [
+      {
+        id: 't1',
+        status: 'open',
+        priority: 3,
+        title: 'Urgent bug',
+        summary: 'ingest failure',
+        repository_ids: ['r1'],
+        group_id: 'g1',
+        harness_id: 'h1',
+        requester_ids: ['p1'],
+        deadline: past,
+        next_steps: [],
+        updated_at: null
+      },
+      {
+        id: 't2',
+        status: 'open',
+        priority: 1,
+        title: 'Waiting on Grace',
+        repository_ids: ['r2'],
+        requester_ids: ['p2'],
+        deadline: soon,
+        waiting_on_person_id: 'p2',
+        waiting_on_name: 'Grace',
+        next_steps: [],
+        updated_at: null
+      },
+      {
+        id: 't3',
+        status: 'in_progress',
+        priority: 2,
+        title: 'Snoozed one',
+        snoozed_until: snoozed,
+        next_steps: [],
+        updated_at: null
+      }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openFilters(wrapper)
+
+    const rows = () => wrapper.findAll('.select-item').map((item) => item.text())
+    const clear = () =>
+      wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Clear filters')
+        .trigger('click')
+
+    await wrapper.get('input[aria-label="Search tasks"]').setValue('ingest')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Urgent bug')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by priority', 'Urgent')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Urgent bug')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by repository', 'beta')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Waiting on Grace')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by group', 'Core')
+    expect(rows().every((text) => text.includes('Urgent bug'))).toBe(true)
+    expect(rows()).toHaveLength(1)
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by harness', 'opencode')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Urgent bug')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by requester', 'Grace')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Waiting on Grace')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by deadline', 'Overdue')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Urgent bug')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by deadline', 'Due soon')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Waiting on Grace')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by deadline', 'No deadline')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Snoozed one')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by state', 'Waiting')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Waiting on Grace')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by state', 'Snoozed')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Snoozed one')
+    await clear()
+
+    expect(wrapper.text()).toContain('Urgent bug')
+    expect(wrapper.text()).toContain('Waiting on Grace')
+    expect(wrapper.text()).toContain('Snoozed one')
+  })
+
+  it('combines multiple values within a filter and ANDs separate filters', async () => {
+    store.tags = [
+      { name: 'bug', count: 2 },
+      { name: 'ui', count: 1 }
+    ]
+    store.tasks = [
+      { id: 't1', status: 'open', priority: 3, title: 'Urgent bug', tags: ['bug'], next_steps: [], updated_at: null },
+      { id: 't2', status: 'open', priority: 0, title: 'Low UI', tags: ['ui'], next_steps: [], updated_at: null },
+      {
+        id: 't3',
+        status: 'in_progress',
+        priority: 3,
+        title: 'Urgent bug two',
+        tags: ['bug'],
+        next_steps: [],
+        updated_at: null
+      }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openFilters(wrapper)
+    const titles = () =>
+      wrapper
+        .findAll('.select-item .title')
+        .map((title) => title.text())
+        .sort()
+
+    await clickFilter(wrapper, 'Filter by priority', 'Urgent')
+    expect(store.priorityFilter).toEqual(['3'])
+    expect(titles()).toEqual(['Urgent bug', 'Urgent bug two'])
+
+    await clickFilter(wrapper, 'Filter by priority', 'Low')
+    expect(store.priorityFilter).toEqual(['3', '0'])
+    expect(titles()).toEqual(['Low UI', 'Urgent bug', 'Urgent bug two'])
+
+    await clickFilter(wrapper, 'Filter by tag', 'bug')
+    expect(store.tagFilter).toEqual(['bug'])
+    expect(titles()).toEqual(['Urgent bug', 'Urgent bug two'])
+
+    await clickFilter(wrapper, 'Filter by tag', 'ui')
+    expect(store.tagFilter).toEqual(['bug', 'ui'])
+    expect(titles()).toEqual(['Low UI', 'Urgent bug', 'Urgent bug two'])
+
+    await clickFilter(wrapper, 'Filter by status', 'Open')
+    expect(store.statusFilter).toEqual(['open'])
+    expect(titles()).toEqual(['Low UI', 'Urgent bug'])
+
+    await clickFilter(wrapper, 'Filter by status', 'In progress')
+    expect(store.statusFilter).toEqual(['open', 'in_progress'])
+    expect(titles()).toEqual(['Low UI', 'Urgent bug', 'Urgent bug two'])
+
+    // Each facet's All button clears only that facet.
+    await wrapper.get('[aria-label="Filter by priority"] .tag-filter').trigger('click')
+    expect(store.priorityFilter).toEqual([])
+    expect(store.tagFilter).toEqual(['bug', 'ui'])
+  })
+
+  it('sorts the list from the Sort by control and remembers the direction', async () => {
+    store.tasks = [
+      {
+        id: 't1',
+        status: 'open',
+        priority: 2,
+        title: 'Beta',
+        updated_at: '2026-01-02T00:00:00Z',
+        next_steps: []
+      },
+      {
+        id: 't2',
+        status: 'open',
+        priority: 3,
+        title: 'Alpha',
+        updated_at: '2026-01-01T00:00:00Z',
+        next_steps: []
+      }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openDisplay(wrapper)
+
+    // Default order is newest update first.
+    let rows = wrapper.findAll('.select-item').map((item) => item.text())
+    expect(rows[0]).toContain('Beta')
+    expect(rows[1]).toContain('Alpha')
+
+    await wrapper.get('select[aria-label="Sort tasks by"]').setValue('priority')
+    expect(store.taskSortBy).toBe('priority')
+    expect(localStorage.getItem('agentic.taskSortBy')).toBe('priority')
+    rows = wrapper.findAll('.select-item').map((item) => item.text())
+    expect(rows[0]).toContain('Alpha')
+    expect(rows[1]).toContain('Beta')
+
+    await wrapper.get('button[aria-label="Sort ascending"]').trigger('click')
+    expect(store.taskSortDir).toBe('asc')
+    expect(localStorage.getItem('agentic.taskSortDir')).toBe('asc')
+    rows = wrapper.findAll('.select-item').map((item) => item.text())
+    expect(rows[0]).toContain('Beta')
+    expect(rows[1]).toContain('Alpha')
+  })
+
+  it('sorts within groups', async () => {
+    store.groupBy = 'status'
+    store.tasks = [
+      { id: 't1', status: 'open', priority: 1, title: 'Medium', updated_at: '2026-01-02T00:00:00Z', next_steps: [] },
+      { id: 't2', status: 'open', priority: 3, title: 'Urgent', updated_at: '2026-01-01T00:00:00Z', next_steps: [] },
+      { id: 't3', status: 'in_progress', priority: 0, title: 'Low', updated_at: '2026-01-03T00:00:00Z', next_steps: [] }
+    ]
+    store.taskSortBy = 'priority'
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+
+    const rows = wrapper.findAll('.select-item').map((item) => item.text())
+    expect(rows.map((text) => ['Urgent', 'Medium', 'Low'].find((title) => text.includes(title)))).toEqual([
+      'Urgent',
+      'Medium',
+      'Low'
+    ])
+  })
+
+  it('keeps the filters in a popup that closes on an outside click', async () => {
+    store.tasks = [{ id: 't1', status: 'open', title: 'One', next_steps: [], updated_at: null }]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+
+    expect(wrapper.find('[aria-label="Filters"]').exists()).toBe(false)
+    await openFilters(wrapper)
+    expect(wrapper.get('[aria-label="Filters"]').exists()).toBe(true)
+    expect(wrapper.get('button[aria-expanded="true"]').text()).toContain('Filters')
+
+    document.body.click()
+    await nextTick()
+    expect(wrapper.find('[aria-label="Filters"]').exists()).toBe(false)
+  })
+
+  it('hides and reorders task row columns from the display options popup', async () => {
+    store.people = [{ id: 'p1', name: 'Ada' }]
+    mocks.peopleList.mockResolvedValue(store.people)
+    store.tasks = [
+      {
+        id: 't1',
+        status: 'open',
+        priority: 3,
+        title: 'One',
+        tags: ['bug'],
+        person_ids: ['p1'],
+        next_checklist_item: 'next',
+        updated_at: '2026-01-01T00:00:00Z',
+        created_at: '2026-01-01T00:00:00Z',
+        next_steps: []
+      }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openDisplay(wrapper)
+
+    const popup = wrapper.get('[aria-label="Display options"]')
+    expect(popup.text()).toContain('Group by')
+    expect(popup.text()).toContain('Sort by')
+    expect(TASK_COLUMNS.map((column) => column.label).every((label) => popup.text().includes(label))).toBe(true)
+    expect(popup.findAll('.task-column-option button[aria-label^="Move "]')).toHaveLength(0)
+    expect(wrapper.find('.select-item .tag-chip').exists()).toBe(true)
+
+    const tagsOption = popup.findAll('.task-column-option').find((row) => row.text().includes('Tags'))
+    await tagsOption.get('input[type="checkbox"]').setValue(false)
+    expect(store.taskColumns.find((column) => column.id === 'tags').visible).toBe(false)
+    expect(wrapper.find('.select-item .tag-chip').exists()).toBe(false)
+    expect(wrapper.findAll('.task-table thead th').map((th) => th.text())).not.toContain('Tags')
+    expect(localStorage.getItem('agentic.taskColumns')).toContain('"id":"tags","visible":false')
+
+    const headers = wrapper.findAll('.task-table thead th').map((th) => th.text())
+    expect(headers.slice(0, 4)).toEqual(['', 'Status', 'Priority', 'Title'])
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Reset columns')
+      .trigger('click')
+    expect(store.taskColumns.find((column) => column.id === 'tags').visible).toBe(true)
+    expect(store.taskColumns.slice(0, 3).map((column) => column.id)).toEqual(['status', 'priority', 'title'])
+  })
+
+  it('lets each filter find its options through its own search box', async () => {
+    const past = new Date(Date.now() - 86400000).toISOString()
+    const snoozed = new Date(Date.now() + 86400000).toISOString()
+    store.people = [
+      { id: 'p1', name: 'Ada' },
+      { id: 'p2', name: 'Grace' }
+    ]
+    mocks.peopleList.mockResolvedValue(store.people)
+    store.tags = [
+      { name: 'bug', count: 1 },
+      { name: 'ui', count: 1 }
+    ]
+    store.repositories = [
+      { id: 'r1', name: 'alpha' },
+      { id: 'r2', name: 'beta' }
+    ]
+    store.groups = [
+      { id: 'g1', name: 'Core' },
+      { id: 'g2', name: 'Ops' }
+    ]
+    store.harnesses = [
+      { id: 'h1', name: 'opencode' },
+      { id: 'h2', name: 'pi' }
+    ]
+    store.tasks = [
+      {
+        id: 't1',
+        status: 'open',
+        priority: 3,
+        title: 'One',
+        tags: ['bug'],
+        person_ids: ['p1'],
+        requester_ids: ['p2'],
+        repository_ids: ['r1'],
+        group_id: 'g1',
+        harness_id: 'h1',
+        deadline: past,
+        next_steps: [],
+        updated_at: null
+      },
+      {
+        id: 't2',
+        status: 'in_progress',
+        priority: 0,
+        title: 'Two',
+        tags: ['ui'],
+        person_ids: ['p2'],
+        requester_ids: ['p1'],
+        repository_ids: ['r2'],
+        group_id: 'g2',
+        harness_id: 'h2',
+        snoozed_until: snoozed,
+        next_steps: [],
+        updated_at: null
+      }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openFilters(wrapper)
+
+    expect(wrapper.findAll('.task-option-search')).toHaveLength(10)
+    const optionTexts = (label) =>
+      wrapper
+        .get(`[aria-label="Filter by ${label}"]`)
+        .findAll('button')
+        .map((button) => button.text().toLowerCase())
+    const search = (label, value) => wrapper.get(`input[aria-label="Search ${label} options"]`).setValue(value)
+
+    await search('tag', 'ui')
+    expect(optionTexts('tag').some((text) => text.includes('bug'))).toBe(false)
+    expect(optionTexts('tag').some((text) => text.includes('ui'))).toBe(true)
+    await search('tag', 'zzz')
+    expect(optionTexts('tag').every((text) => text.includes('all'))).toBe(true)
+    expect(wrapper.text()).toContain('No tags match "zzz".')
+
+    await search('person', 'ada')
+    expect(optionTexts('person').some((text) => text.includes('grace'))).toBe(false)
+    expect(optionTexts('person').some((text) => text.includes('ada'))).toBe(true)
+
+    await search('status', 'progress')
+    expect(optionTexts('status').some((text) => text.includes('open 1'))).toBe(false)
+    expect(optionTexts('status').some((text) => text.includes('in progress'))).toBe(true)
+
+    await search('priority', 'urg')
+    expect(optionTexts('priority').some((text) => text.includes('low'))).toBe(false)
+    expect(optionTexts('priority').some((text) => text.includes('urgent'))).toBe(true)
+
+    await search('repository', 'beta')
+    expect(optionTexts('repository').some((text) => text.includes('alpha'))).toBe(false)
+    expect(optionTexts('repository').some((text) => text.includes('beta'))).toBe(true)
+
+    await search('group', 'ops')
+    expect(optionTexts('group').some((text) => text.includes('core'))).toBe(false)
+    expect(optionTexts('group').some((text) => text.includes('ops'))).toBe(true)
+
+    await search('harness', 'pi')
+    expect(optionTexts('harness').some((text) => text.includes('opencode'))).toBe(false)
+    expect(optionTexts('harness').some((text) => text.includes('pi'))).toBe(true)
+
+    await search('requester', 'grace')
+    expect(optionTexts('requester').some((text) => text.includes('ada'))).toBe(false)
+    expect(optionTexts('requester').some((text) => text.includes('grace'))).toBe(true)
+
+    await search('deadline', 'over')
+    expect(optionTexts('deadline').some((text) => text.includes('due soon'))).toBe(false)
+    expect(optionTexts('deadline').some((text) => text.includes('overdue'))).toBe(true)
+
+    await search('state', 'snooz')
+    expect(optionTexts('state').some((text) => text.includes('waiting'))).toBe(false)
+    expect(optionTexts('state').some((text) => text.includes('snoozed'))).toBe(true)
+  })
+
+  it('reorders task columns by dragging a column grip', async () => {
+    store.tasks = [
+      {
+        id: 't1',
+        status: 'open',
+        priority: 2,
+        title: 'One',
+        updated_at: '2026-01-01T00:00:00Z',
+        next_steps: []
+      }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openDisplay(wrapper)
+
+    const popup = wrapper.get('[aria-label="Display options"]')
+    const options = popup.findAll('.task-column-option')
+    options.forEach((row, index) => {
+      row.element.getBoundingClientRect = () => ({
+        top: index * 30,
+        height: 30,
+        bottom: (index + 1) * 30,
+        left: 0,
+        right: 0,
+        width: 0
+      })
+    })
+
+    const titleOption = options.find((row) => row.text().includes('Title'))
+    await titleOption.get('.task-column-grip').trigger('pointerdown', { button: 0 })
+    window.dispatchEvent(new MouseEvent('pointermove', { clientY: 5 }))
+    await nextTick()
+    expect(popup.findAll('.task-column-option')[0].text()).toContain('Title')
+
+    window.dispatchEvent(new MouseEvent('pointerup'))
+    await nextTick()
+    expect(store.taskColumns.slice(0, 2).map((column) => column.id)).toEqual(['title', 'status'])
+    expect(localStorage.getItem('agentic.taskColumns')).toContain('"id":"title"')
+    expect(
+      wrapper
+        .findAll('.task-table thead th')
+        .map((th) => th.text())
+        .slice(0, 2)
+    ).toEqual(['', 'Title'])
+  })
+
+  it('shows a generic empty state when a field filter matches nothing and clears it', async () => {
+    store.priorityFilter = ['3']
+    store.tasks = [{ id: 't1', status: 'open', priority: 0, title: 'Low one', next_steps: [], updated_at: null }]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('No matching tasks')
+    await wrapper.get('.panel .btn.ghost').trigger('click')
+    expect(store.priorityFilter).toEqual([])
+  })
+
   it('filters by tag, counts the filtered set, and shows tag pills', async () => {
     store.tags = [
       { name: 'bug', count: 1 },
       { name: 'ui', count: 1 }
     ]
-    store.tagFilter = 'bug'
+    store.tagFilter = ['bug']
     store.tasks = [
       { id: 't1', status: 'open', priority: 2, title: 'Bug task', next_steps: [], updated_at: null, tags: ['bug'] },
       { id: 't2', status: 'open', priority: 2, title: 'UI task', next_steps: [], updated_at: null, tags: ['ui'] }
     ]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
+    await openFilters(wrapper)
 
     expect(wrapper.text()).toContain('Bug task')
     expect(wrapper.text()).not.toContain('UI task')
     expect(wrapper.text()).toContain('Open 1')
-    expect(wrapper.findAll('.tag-filter').length).toBe(3) // All + two tags
-    expect(wrapper.find('.tag-filter.active').text()).toContain('bug')
+    const tagRow = wrapper.get('[aria-label="Filter by tag"]')
+    expect(tagRow.findAll('.tag-filter')).toHaveLength(3) // All + two tags
+    expect(tagRow.find('.tag-filter.active').text()).toContain('bug')
   })
 
   it('toggles the tag filter from a row pill and clears it', async () => {
@@ -212,10 +733,11 @@ describe('TasksView', () => {
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
-    await wrapper.get('.item button.tag-chip').trigger('click')
-    expect(store.tagFilter).toBe('ui')
-    await wrapper.get('.tag-filter').trigger('click') // "All"
-    expect(store.tagFilter).toBe('')
+    await wrapper.get('.select-item button.tag-chip').trigger('click')
+    expect(store.tagFilter).toEqual(['ui'])
+    await openFilters(wrapper)
+    await wrapper.get('[aria-label="Filter by tag"] .tag-filter').trigger('click') // "All"
+    expect(store.tagFilter).toEqual([])
   })
 
   it('filters in-flight tasks by linked person and clears it', async () => {
@@ -231,6 +753,7 @@ describe('TasksView', () => {
     ]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
+    await openFilters(wrapper)
 
     // Only people linked to an in-flight task get a button, with their count.
     const personRow = wrapper.get('[aria-label="Filter by person"]')
@@ -245,14 +768,14 @@ describe('TasksView', () => {
       .findAll('.tag-filter')
       .find((b) => b.text().includes('Ada'))
       .trigger('click')
-    expect(store.personFilter).toBe('p1')
+    expect(store.personFilter).toEqual(['p1'])
     const rows = wrapper.findAll('.select-item').map((item) => item.text())
     expect(rows.some((text) => text.includes('Ada task'))).toBe(true)
     expect(rows.some((text) => text.includes('Grace task'))).toBe(false)
     expect(wrapper.text()).toContain('Open 1')
 
     await wrapper.get('[aria-label="Filter by person"] .tag-filter').trigger('click') // "Anyone"
-    expect(store.personFilter).toBe('')
+    expect(store.personFilter).toEqual([])
   })
 
   it('shows each linked person after the task title and filters on click', async () => {
@@ -275,20 +798,20 @@ describe('TasksView', () => {
     )
 
     await row.get('.person-chip').trigger('click')
-    expect(store.personFilter).toBe('p1')
+    expect(store.personFilter).toEqual(['p1'])
     expect(row.get('.person-chip').classes()).toContain('active')
   })
 
   it('shows a person-specific empty state when no task matches the filter', async () => {
     mocks.peopleList.mockResolvedValue([{ id: 'p1', name: 'Ada' }])
-    store.personFilter = 'p1'
+    store.personFilter = ['p1']
     store.tasks = [{ id: 't1', status: 'open', title: 'Other', next_steps: [], updated_at: null, person_ids: [] }]
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
     expect(wrapper.text()).toContain('Nothing linked to "Ada"')
     await wrapper.get('.panel .btn.ghost').trigger('click')
-    expect(store.personFilter).toBe('')
+    expect(store.personFilter).toEqual([])
   })
 
   it('bulk edits the status and tags of selected in-flight tasks', async () => {
@@ -563,19 +1086,22 @@ describe('TasksView', () => {
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
-    // The default is one flat section with no headings.
-    expect(wrapper.findAll('section.panel')).toHaveLength(1)
-    expect(wrapper.find('section.panel h2').exists()).toBe(false)
+    // The default is one flat table with no group headings.
+    expect(wrapper.findAll('.task-table')).toHaveLength(1)
+    expect(wrapper.find('.task-group-head').exists()).toBe(false)
 
+    await openDisplay(wrapper)
     await wrapper.get('.group-select').setValue('repository')
     expect(store.groupBy).toBe('repository')
     // The choice is remembered per device.
     expect(localStorage.getItem('agentic.taskGroup')).toBe('repository')
 
-    const groups = wrapper.findAll('section.panel').map((s) => ({
-      head: s.get('h2').text(),
-      count: s.get('.panel-head .faint').text(),
-      titles: s.findAll('.title').map((t) => t.text())
+    // Grouping keeps one table and adds a spanning heading row per group.
+    expect(wrapper.findAll('.task-table')).toHaveLength(1)
+    const groups = wrapper.findAll('.task-table tbody').map((body) => ({
+      head: body.get('.task-group-name').text(),
+      count: body.get('.task-group-count').text(),
+      titles: body.findAll('.title').map((t) => t.text())
     }))
     // alpha leads with r2 on Alpha task, so it groups under beta, not alpha.
     expect(groups).toEqual([
@@ -584,10 +1110,51 @@ describe('TasksView', () => {
       { head: 'No repository', count: '1', titles: ['Loose task'] }
     ])
 
-    // Choosing None again collapses back to the flat list.
+    // Choosing None again collapses back to the flat table.
     await wrapper.get('.group-select').setValue('')
-    expect(wrapper.findAll('section.panel h2')).toHaveLength(0)
+    expect(wrapper.findAll('.task-table')).toHaveLength(1)
+    expect(wrapper.findAll('.task-group-head')).toHaveLength(0)
     expect(wrapper.findAll('.select-item')).toHaveLength(3)
+  })
+
+  it('sub groups inside each group in the same table', async () => {
+    store.groupBy = 'status'
+    store.tasks = [
+      { id: 't1', status: 'open', priority: 3, title: 'Open urgent', next_steps: [], updated_at: null },
+      { id: 't2', status: 'open', priority: 1, title: 'Open medium', next_steps: [], updated_at: null },
+      { id: 't3', status: 'in_progress', priority: 3, title: 'Doing urgent', next_steps: [], updated_at: null },
+      { id: 't4', status: 'in_progress', priority: 0, title: 'Doing low', next_steps: [], updated_at: null }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openDisplay(wrapper)
+
+    const subSelect = wrapper.get('select[aria-label="Sub group tasks by"]')
+    expect(
+      subSelect
+        .findAll('option')
+        .find((option) => option.text() === 'Status')
+        .attributes('disabled')
+    ).toBeDefined()
+    await subSelect.setValue('priority')
+    expect(store.subGroupBy).toBe('priority')
+    expect(localStorage.getItem('agentic.taskSubGroup')).toBe('priority')
+
+    expect(wrapper.findAll('.task-table')).toHaveLength(1)
+    expect(wrapper.findAll('.task-group-name').map((h) => h.text())).toEqual(['Open', 'In progress'])
+    expect(wrapper.findAll('.task-subgroup-name').map((h) => h.text())).toEqual(['Urgent', 'Medium', 'Urgent', 'Low'])
+    expect(wrapper.findAll('.select-item .title').map((t) => t.text())).toEqual([
+      'Open urgent',
+      'Open medium',
+      'Doing urgent',
+      'Doing low'
+    ])
+
+    // Picking the sub-grouped field as the primary group clears the duplicate.
+    await wrapper.get('select[aria-label="Group tasks by"]').setValue('priority')
+    expect(store.groupBy).toBe('priority')
+    expect(store.subGroupBy).toBe('')
+    expect(wrapper.findAll('.task-subgroup-head')).toHaveLength(0)
   })
 
   it('keeps every shown task selectable while grouped', async () => {
@@ -599,7 +1166,8 @@ describe('TasksView', () => {
     const wrapper = mount(TasksView, stub)
     await flushPromises()
 
-    expect(wrapper.findAll('section.panel h2').map((h) => h.text())).toEqual(['Open', 'Blocked on human'])
+    expect(wrapper.findAll('.task-table')).toHaveLength(1)
+    expect(wrapper.findAll('.task-group-name').map((h) => h.text())).toEqual(['Open', 'Blocked on human'])
 
     await wrapper.findAll('.select-item .row-check')[0].setValue(true)
     await wrapper.find('input[aria-label="Select every shown task"]').setValue(true)

@@ -135,7 +135,7 @@ describe('SettingsView', () => {
     await flushPromises()
 
     const items = wrapper.findAll('.settings-nav-item')
-    expect(items.length).toBe(12)
+    expect(items.length).toBe(13)
     for (const item of items) {
       expect(item.find('svg').exists()).toBe(true)
     }

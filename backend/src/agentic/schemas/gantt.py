@@ -6,7 +6,6 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from ..models.base import TaskStatus
 from .tasks import TimelineRead
 
 
@@ -15,7 +14,7 @@ class GanttTask(BaseModel):
 
     id: str
     title: str
-    status: TaskStatus
+    status: str
     priority: int
     created_at: datetime
     updated_at: datetime

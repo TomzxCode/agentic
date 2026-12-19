@@ -171,7 +171,7 @@ async def refresh_context(task_id: str, session: Session = Depends(get_session))
     task_ctx = {
         "title": task.title,
         "description": task.description,
-        "status": task.status.value,
+        "status": task.status,
         "priority": task.priority,
         "repositories": repositories,
         "group": group,

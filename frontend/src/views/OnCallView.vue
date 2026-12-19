@@ -223,8 +223,7 @@ async function createTask(thread) {
       title: thread.title || thread.text || 'Slack thread'
     })
     const task = await api.tasks.create({
-      title: thread.title || thread.text || 'Slack thread',
-      status: 'open'
+      title: thread.title || thread.text || 'Slack thread'
     })
     if (item?.id && task?.id) {
       await api.tasks.associate(task.id, { item_id: item.id })

@@ -16,7 +16,9 @@ defineProps({
   // Renders the bulk-select layout: the #select control beside the card body.
   selectable: { type: Boolean, default: false },
   // Highlights the card as part of a selection.
-  selected: { type: Boolean, default: false }
+  selected: { type: Boolean, default: false },
+  // Turns off the standard header row for a card that lays out its own fields.
+  header: { type: Boolean, default: true }
 })
 </script>
 
@@ -24,7 +26,7 @@ defineProps({
   <div class="item" :class="{ 'select-item': selectable, selected }">
     <slot v-if="selectable" name="select" />
     <div class="item-body">
-      <div class="item-top">
+      <div v-if="header" class="item-top">
         <slot name="lead" />
         <div class="title-group">
           <slot name="title" />

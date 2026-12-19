@@ -48,6 +48,13 @@ from ..schemas.tasks import (
 )
 from ..services.git import remove_worktree
 from ..services.prompts import SLACK_PLACEHOLDER_TITLE
+from ..task_statuses import (
+    default_status_value,
+    get_task_statuses,
+    in_flight_status_values,
+    status_values,
+    validate_status_value,
+)
 from .agent_runs import start_slack_summary
 from .items import _upsert_item
 from .task_service import (
@@ -59,18 +66,6 @@ from .task_service import (
 )
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
-
-# Setting a waiting-on person marks an active task blocked on that human, so
-# the status carries who it waits on; clearing the person reopens it. An explicit
-# status in the same update wins, and a status the user chose deliberately is
-# left alone.
-_WAITING_SOURCE_STATUSES = (
-    TaskStatus.open,
-    TaskStatus.in_progress,
-    TaskStatus.in_review,
-    TaskStatus.rework,
-    TaskStatus.merging,
-)
 
 
 def _waiting_person_id(value: str | None) -> str | None:
@@ -86,7 +81,12 @@ def _check_waiting_person(session: Session, person_id: str | None) -> None:
         raise HTTPException(status_code=404, detail="Person not found")
 
 
-def _prepare_waiting(data: dict[str, Any], task: Task | None = None, explicit_status: bool = False) -> None:
+def _prepare_waiting(
+    data: dict[str, Any],
+    statuses: list[dict[str, object]],
+    task: Task | None = None,
+    explicit_status: bool = False,
+) -> None:
     """Validate a waiting-on edit and keep the status and follow-up coherent.
 
     ``task`` is the row before the edit (None on create). Adding a person to an
@@ -99,22 +99,38 @@ def _prepare_waiting(data: dict[str, Any], task: Task | None = None, explicit_st
     person_id = _waiting_person_id(data["waiting_on_person_id"])
     data["waiting_on_person_id"] = person_id
     was_waiting = task.waiting_on_person_id if task is not None else None
+    values = status_values(statuses)
+    in_flight = in_flight_status_values(statuses)
+    waiting_status = "blocked_on_human" if "blocked_on_human" in values else None
 
-    if person_id is not None and person_id != was_waiting:
-        if not explicit_status and (task is None or task.status in _WAITING_SOURCE_STATUSES):
-            data["status"] = TaskStatus.blocked_on_human
+    if (
+        person_id is not None
+        and person_id != was_waiting
+        and not explicit_status
+        and (task is None or task.status in in_flight)
+        and waiting_status is not None
+        and (task is None or task.status != waiting_status)
+    ):
+        data["status"] = waiting_status
     elif person_id is None and was_waiting is not None:
         if "follow_up_at" not in data:
             data["follow_up_at"] = None
-        if not explicit_status and task is not None and task.status == TaskStatus.blocked_on_human:
-            data["status"] = TaskStatus.open
+        if not explicit_status and task is not None and task.status == waiting_status:
+            data["status"] = default_status_value(statuses)
 
 
 @router.post("", response_model=TaskRead, status_code=201)
 async def create_task(payload: TaskCreate, session: Session = Depends(get_session)) -> TaskRead:
     data = payload.model_dump(exclude={"github_url", "slack_url", "repository_ids"})
     data["tags"] = normalize_tags(data.get("tags") or [])
-    _prepare_waiting(data, explicit_status="status" in payload.model_fields_set)
+    statuses = get_task_statuses(session)
+    if not data.get("status"):
+        data["status"] = default_status_value(statuses)
+    try:
+        validate_status_value(str(data["status"]), statuses)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    _prepare_waiting(data, statuses, explicit_status="status" in payload.model_fields_set)
     _check_waiting_person(session, data.get("waiting_on_person_id"))
 
     # Import: fetch the source, use it to fill the task, and link it. A Slack
@@ -192,6 +208,12 @@ async def _apply_task_update(
     Shared by the single-task PATCH and the bulk endpoint so both record the
     same timeline event and SSE notification.
     """
+    statuses = get_task_statuses(session) if "status" in data else None
+    if statuses is not None:
+        try:
+            validate_status_value(str(data["status"]), statuses)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     before = {key: jsonable(getattr(task, key)) for key in data}
     for key, value in data.items():
         setattr(task, key, value)
@@ -271,7 +293,8 @@ async def update_task(task_id: str, payload: TaskUpdate, session: Session = Depe
     data = payload.model_dump(exclude_unset=True)
     if "tags" in data:
         data["tags"] = normalize_tags(data["tags"] or [])
-    _prepare_waiting(data, task, explicit_status="status" in data)
+    statuses = get_task_statuses(session)
+    _prepare_waiting(data, statuses, task, explicit_status="status" in data)
     _check_waiting_person(session, data.get("waiting_on_person_id"))
     repository_ids = data.pop("repository_ids", None)
     return await _apply_task_update(session, task, data, repository_ids)
@@ -288,6 +311,11 @@ async def bulk_update_tasks(payload: TaskBulkUpdate, session: Session = Depends(
         raise HTTPException(status_code=400, detail="Provide at least one task id")
     if payload.status is None and payload.priority is None and not payload.add_tags and not payload.remove_tags:
         raise HTTPException(status_code=400, detail="Provide a status, priority, or tag change")
+    if payload.status is not None:
+        try:
+            validate_status_value(payload.status, get_task_statuses(session))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     remove = set(normalize_tags(payload.remove_tags))
     add = normalize_tags(payload.add_tags)

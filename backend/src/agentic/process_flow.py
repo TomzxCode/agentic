@@ -103,6 +103,9 @@ class TaskRecord:
     created_at: datetime
     status: str
     title: str = ""
+    # The station resolved by the caller from the configured statuses. None
+    # keeps the built-in mapping, which the pure tests rely on.
+    stage: str | None = None
 
 
 @dataclass(frozen=True)
@@ -349,9 +352,37 @@ def quantile(values: Sequence[float], q: float) -> float | None:
     return ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
 
 
+def stage_for_status(status: str, statuses: Sequence[dict[str, object]] | None = None) -> str:
+    """The station a status maps onto, with the user's configuration applied.
+
+    The built-in statuses keep their stations; a configured status that is
+    closed leaves the line like archived work, and a custom in-flight status
+    is work in progress. A status nobody configured and the app does not know
+    falls back to the backlog.
+    """
+    if status == DONE:
+        return DONE
+    if status == ARCHIVED:
+        return ARCHIVED
+    if statuses is not None:
+        entry = next((item for item in statuses if item.get("value") == status), None)
+        if entry is not None:
+            if bool(entry.get("closed")):
+                return ARCHIVED
+            # Cancelled is closed by default; a user who opens it again is
+            # putting that work back on the line.
+            if status == "cancelled":
+                return IN_PROGRESS
+            return STATUS_TO_STAGE.get(status, IN_PROGRESS)
+        if status not in STATUS_TO_STAGE:
+            return BACKLOG
+        return STATUS_TO_STAGE[status]
+    return STATUS_TO_STAGE.get(status, BACKLOG)
+
+
 def stage_of(task: TaskRecord) -> str:
-    """The station a task sits in now, from its current status."""
-    return STATUS_TO_STAGE.get(task.status, BACKLOG)
+    """The station a task sits in now, from the caller's resolution or its status."""
+    return task.stage or stage_for_status(task.status)
 
 
 def stage_timeline(task: TaskRecord, transitions: Sequence[Transition]) -> list[tuple[datetime, str]]:
@@ -884,6 +915,7 @@ __all__ = [
     "MERGING",
     "STAGES",
     "STAGE_LABELS",
+    "stage_for_status",
     "STATUS_TO_STAGE",
     "STEADY",
     "Distribution",

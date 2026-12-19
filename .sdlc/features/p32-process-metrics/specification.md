@@ -64,8 +64,10 @@ No new tables. The feature reads existing rows and reduces them to frozen datacl
 | done | done | Done |
 | cancelled | archived | Archived |
 | archived | archived | Archived |
+| custom, not closed | in_progress | In progress |
+| custom, closed | archived | Archived |
 
-Unknown statuses fall back to the backlog. The two human-gated statuses (`blocked_on_human` and `merging`) are their own stations, so their dwell, wait share, queue pressure, and cumulative-flow inventory are measured directly from the recorded status changes. The active stations (the queues Little's law is about) are backlog, in_progress, blocked, blocked_on_human, and merging. The `blocked` key stays in the map for transitions recorded before the status was split into its human and dependency variants.
+Unknown statuses fall back to the backlog. A configured custom status counts as in progress, or as archived when its status is marked closed. The two human-gated statuses (`blocked_on_human` and `merging`) are their own stations, so their dwell, wait share, queue pressure, and cumulative-flow inventory are measured directly from the recorded status changes. The active stations (the queues Little's law is about) are backlog, in_progress, blocked, blocked_on_human, and merging. The `blocked` key stays in the map for transitions recorded before the status was split into its human and dependency variants.
 
 ### Key computed shapes
 

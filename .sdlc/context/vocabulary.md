@@ -62,16 +62,16 @@
 | Session link | A way to reopen an agent session: an OpenChamber URL, a terminal URL, or a copyable resume command. |
 | Snooze | A date and time a task is parked until, without changing its status or marking it done. |
 | Source | The origin kind of an item: `slack`, `github`, `gdrive`, `url`, `note`, `commit`, or `file` (a local file or directory path). |
-| Stack | The focus stack: an ordered list of tasks where the top task is current and the rest are queued. It is materialized from the in-flight tasks, so a task in an in-flight status (open, in progress, in review, rework, blocked on a human or a dependency, or merging) joins automatically unless it is parked. |
+| Stack | The focus stack: an ordered list of tasks where the top task is current and the rest are queued. It is materialized from the in-flight tasks, so a task in a status the user has not marked closed joins automatically unless it is parked. |
 | Stack entry | A task's presence on the stack, carrying its position, whether it is current, a soft-delete timestamp, and why it was deleted (popped, removed, or parked). A parked entry is restored when its deferral ends. |
-| Station | A stage of the production-line view of the SDLC process: backlog is raw material, in progress is the work station (in review and rework included), blocked is where a dependency is waited on, blocked on human and merging are their own stations, done is finished goods, and archived holds shipped and cancelled work. |
+| Station | A stage of the production-line view of the SDLC process: backlog is raw material, in progress is the work station (in review, rework, and custom in-flight statuses included), blocked is where a dependency is waited on, blocked on human and merging are their own stations, done is finished goods, and archived holds shipped, cancelled, and custom closed work. |
 | Summary | The agent-maintained short current-state paragraph for a task. |
 | Tag | A short label a task carries; stored as a list on the task, normalized on write, and usable to filter the task list. |
 | Task | The unit of work everything hangs off. |
 | Task dependency edge | A before/after edge between two tasks; the dependency graph must stay acyclic. |
 | Task relation | A symmetric link between two tasks that says they are related, with no ordering and no place in the dependency graph. |
 | Task session | A stretch of time a stack entry spent as the current task, with a start and an end; execution count and duration are derived from these. |
-| Task status | The lifecycle state of a task: open, in progress, in review, rework, blocked on human, blocked on dependencies, merging, done, cancelled, or archived. The first seven are in flight (on the stack) and count as in progress or as their own station in the process view; done, cancelled, and archived are closed. |
+| Task status | The lifecycle state of a task, from the user's configured list (`task_statuses`). The built-in list is open, in progress, in review, rework, blocked on human, blocked on dependencies, merging, done, cancelled, and archived; in-flight statuses (not marked closed) are on the stack, and done, cancelled, and archived start closed. |
 | Timeline event | A persisted record of a meaningful change to a task, shown as a chronological timeline. |
 | Tool transport | How the app reaches ghx or slackx: `cli` (shell out per call), `rpc` (the URL and token of an already-running serve mode), or `managed` (the server starts and stops the serve-mode process). |
 | Touchless | A change with no recorded human intervention; the numerator of the autonomy rate. |
@@ -89,7 +89,7 @@
 | Context prompt | The prompt built from a task, its items, repositories, group, and worktrees for a context refresh. |
 | Directory picker | The server-side filesystem browser (`GET /api/fs/list`) used to add repositories, confined to `AGENTIC_FS_ROOT`. |
 | Event bus | The in-process asyncio publish/subscribe used to stream events to SSE subscribers. |
-| Gantt view | A timeline page showing each task in flight as a bar with one marker per timeline event. |
+| Gantt view | A timeline page showing each task as a bar with one marker per timeline event. |
 | ghx | The cache-backed GitHub CLI the app shells out to for issue and pull request data; it has no search qualifiers, so searches still go through `gh`. |
 | Mobile support | The application is designed with mobile in mind, so layouts and controls work on small phone screens as well as desktops. |
 | People page | The SPA route (`/people`) listing people with the tasks and items each is linked to. |

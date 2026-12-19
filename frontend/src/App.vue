@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from './api'
-import { CLOSED_STATUS_VALUES, store, statusLabel, TASK_STATUS_VALUES, timeAgo } from './store'
+import { defaultStatusValue, isClosedStatus, store, timeAgo } from './store'
 import SearchSelect from './components/SearchSelect.vue'
 import RepositorySelect from './components/RepositorySelect.vue'
 import TagInput from './components/TagInput.vue'
@@ -67,7 +67,7 @@ const sidebarColumnWidth = computed(() => (sidebarIsRail.value ? SIDEBAR_RAIL_PX
 const draft = ref({
   title: '',
   description: '',
-  status: 'open',
+  status: defaultStatusValue(),
   priority: 2,
   tags: [],
   deadline: null,
@@ -90,6 +90,15 @@ const loadingIssue = ref(false)
 let importPrefill = { title: '', description: '' }
 
 watch(
+  () => store.statuses,
+  (statuses) => {
+    if (!statuses.some((status) => status.value === draft.value.status)) {
+      draft.value.status = defaultStatusValue()
+    }
+  }
+)
+
+watch(
   () => route.fullPath,
   () => {
     sidebarOpen.value = false
@@ -108,12 +117,14 @@ const priorityOptions = [
   { value: 2, label: 'High', icon: PriorityIcon, iconProps: { priority: 2, label: 'High' } },
   { value: 3, label: 'Urgent', icon: PriorityIcon, iconProps: { priority: 3, label: 'Urgent' } }
 ]
-const statusOptions = TASK_STATUS_VALUES.map((value) => ({
-  value,
-  label: statusLabel(value),
-  icon: StatusIcon,
-  iconProps: { status: value, label: statusLabel(value) }
-}))
+const statusOptions = computed(() =>
+  store.statuses.map((status) => ({
+    value: status.value,
+    label: status.label,
+    icon: StatusIcon,
+    iconProps: { status: status.value, label: status.label }
+  }))
+)
 // Repositories of the most recently created task, offered as quick picks.
 const lastUsedRepositories = computed(() => {
   const last = [...store.tasks].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]
@@ -139,7 +150,7 @@ watch(
 const importRepoOptions = computed(() => githubRepos.value.map((r) => ({ value: r.id, label: r.name })))
 
 // The sidebar is for work in flight: hide finished and abandoned tasks.
-const sidebarTasks = computed(() => store.tasks.filter((p) => !CLOSED_STATUS_VALUES.includes(p.status)))
+const sidebarTasks = computed(() => store.tasks.filter((p) => !isClosedStatus(p.status)))
 
 function runPaletteItem(item) {
   item.run?.()
@@ -208,8 +219,12 @@ async function refresh() {
     await store.loadTags()
     // The inbox badge in the nav tracks the same state the tasks do.
     await store.loadInbox().catch(() => {})
-    // Drop a filter whose tag no longer exists on any task.
-    if (store.tagFilter && !store.tags.some((tag) => tag.name === store.tagFilter)) store.tagFilter = ''
+    // Drop filters whose tags no longer exist on any task.
+    if (store.tagFilter.length) {
+      const known = new Set(store.tags.map((tag) => tag.name))
+      const kept = store.tagFilter.filter((name) => known.has(name))
+      if (kept.length !== store.tagFilter.length) store.tagFilter = kept
+    }
   } catch (e) {
     store.notify(e.message, true)
   } finally {
@@ -221,7 +236,7 @@ function resetDraft() {
   draft.value = {
     title: '',
     description: '',
-    status: 'open',
+    status: defaultStatusValue(),
     priority: 2,
     tags: [],
     deadline: null,

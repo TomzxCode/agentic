@@ -175,6 +175,8 @@ agentic webhooks replay <event>      # run those workflows again
 agentic settings set --slack-refresh-policy "1d=1h,*=7d" --github-refresh-policy "1d=1h,30d=1d"
 ```
 
+`--task-statuses` takes the same JSON list the Settings page saves: objects with `value`, `label`, `emoji`, and `closed`, in display order.
+
 ### Backend
 
 ```bash
@@ -182,8 +184,10 @@ agentic-server                  # start the server (same as: agentic-server serv
 agentic-server serve --reload
 agentic-server worker           # process queued agent runs; run alongside the API
 agentic-server info             # data dir, database, queue, harness availability
+agentic-server rpc serve        # the server's JSON-RPC endpoint on its own
 ```
 
 ## Resources
 
-`agentic` exposes these top-level resources: `task`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`, `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, and `health`.
+`agentic` exposes these top-level resources: `task`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`, `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, `graphs`, `events`, `webhooks`, `rpc`, and `health`.
+The Process and On call pages have no CLI command; read them over HTTP (`GET /api/process`, `POST /api/on-call/scan`).

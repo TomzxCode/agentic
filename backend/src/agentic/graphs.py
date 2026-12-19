@@ -42,10 +42,11 @@ from .checklists import apply_task_templates
 from .config import settings
 from .db import engine
 from .models.agents import AgentEvent, AgentRun
-from .models.base import GraphExecutionStatus, RunStatus, TaskStatus, utcnow
+from .models.base import GraphExecutionStatus, RunStatus, utcnow
 from .models.graphs import ExecutionGraph, GraphExecution
 from .models.tasks import Task
 from .schedules import compute_next_run, resolve_timezone, validate_schedule
+from .task_statuses import default_status_value, get_task_statuses
 
 log = structlog.get_logger(__name__)
 
@@ -661,7 +662,7 @@ async def start_execution(
     task = Task(
         title=f"[Graph] {graph.name}",
         description=graph.description,
-        status=TaskStatus.open,
+        status=default_status_value(get_task_statuses(session)),
         tags=["graph"],
     )
     session.add(task)

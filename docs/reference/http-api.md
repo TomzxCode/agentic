@@ -14,7 +14,7 @@ There is no authentication, so expose it only on a trusted network.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/tasks` | List tasks. Accepts `status`, `tag` (repeatable, AND), and `q`. |
+| `GET` | `/api/tasks` | List tasks. Accepts `status` (a configured status value), `tag` (repeatable, AND), and `q`. |
 | `GET` | `/api/tasks/deadlines` | Tasks with a deadline, overdue first, within a window. |
 | `POST` | `/api/tasks` | Create a task. |
 | `POST` | `/api/tasks/bulk` | Update several tasks at once (status, priority, tags). |
@@ -62,6 +62,8 @@ A manual item has no template and always applies.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/events` | Every task's timeline as one stream, newest first, with each event's task title and status. Accepts `task_id`, `type`, `actor`, `client`, `q`, `limit` (1-500, default 50), and the `before` / `before_id` cursor for older pages. |
+| `POST` | `/api/events/{id}/slack` | Send one event to Slack. `/send` and `/send-to-slack` are aliases. The recipient comes from the body (`user_id`, `channel`, `recipient`, or `login`) or the `user_id` / `channel` query, then from the configured event recipient. |
+| `POST` | `/api/events/slack` | Send several recent events to Slack: the `event_ids` in the body, a task's latest 50 with `task_id`, or the latest 50 overall. `/send` and `/send-to-slack` are aliases. |
 
 ## Worktrees, sessions, and runs
 
@@ -117,6 +119,8 @@ A manual item has no template and always applies.
 | `GET` / `POST` | `/api/people` | List and create people. |
 | `GET` / `PATCH` / `DELETE` | `/api/people/{id}` | Read, update, and remove a person. |
 | `POST` | `/api/people/{id}/merge` | Merge one person into another. |
+| `POST` | `/api/people/{id}/notes` | Add a timestamped note to a person. |
+| `PATCH` / `DELETE` | `/api/people/{id}/notes/{note_id}` | Edit or remove a person's note. |
 | `POST` | `/api/tasks/{id}/people` | Link a person involved in a task. |
 | `DELETE` | `/api/tasks/{id}/people/{person_id}` | Unlink a person from a task. |
 | `POST` | `/api/tasks/{id}/requesters` | Link a person who requested a task. |
@@ -172,6 +176,22 @@ A manual item has no template and always applies.
 | `GET` | `/api/schedules/runs/{id}` | One run, with its exit code and output. |
 | `GET` | `/api/schedules/preview` | The next runs of a cron expression in a timezone (query `schedule`, optional `timezone`), plus the zone used. |
 
+## Execution graphs
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` / `POST` | `/api/graphs` | List workflows and create one from a name and definition. |
+| `POST` | `/api/graphs/validate` | Check a definition without saving it; returns the issues and warnings. |
+| `GET` / `PATCH` / `DELETE` | `/api/graphs/{id}` | Read, update, or delete a graph. |
+| `POST` | `/api/graphs/{id}/run` | Start an execution of the graph now. |
+| `GET` | `/api/graphs/executions` | Every execution across graphs, newest first. |
+| `GET` | `/api/graphs/executions/{id}` | One execution, with each node's status and output. |
+| `POST` | `/api/graphs/executions/{id}/cancel` | Cancel a running execution. |
+| `POST` | `/api/graphs/executions/{id}/forms/{node_id}` | Answer a form node's fields and resume the execution. |
+
+A definition wires nodes with edges: agent runs, Agentic commands, shell scripts, forms, and schedule or event triggers.
+Saving a graph keeps one subscription in step with each event trigger.
+
 ## Webhooks and event bus
 
 | Method | Path | Purpose |
@@ -190,12 +210,22 @@ A manual item has no template and always applies.
 
 Both inbound routes answer `202` with the stored event id, its type, and one delivery per matching workflow (`started`, `skipped`, or `failed`).
 
-## Graph, Gantt, inbox, and operations
+## On call
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/on-call/scan` | Read a Slack channel through slackx over a rotation window and group the messages into threads. The body is `channel` plus optional `frequency_minutes`, `rotation_starts_at`, and `rotation_ends_at`; before the start it returns no threads and `inactive: true`. |
+| `POST` | `/api/on-call/reply` | Post `text` in a thread. The body is `channel`, `text`, and optional `thread_ts`; a reply Slack refuses answers 502. |
+| `POST` | `/api/on-call/resolve` | Mark a thread resolved or reopened on its Slack item. The body is `channel`, `thread_ts`, `resolved`, and optional `resolved_through_ts`. |
+| `GET` | `/api/on-call` | The stored view, currently an empty thread list; the page scans instead. |
+
+## Graph, process, Gantt, inbox, and operations
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/graph` | The whole before/after dependency DAG (nodes and edges). |
-| `GET` | `/api/gantt` | Tasks in flight, one marker per timeline event. |
+| `GET` | `/api/gantt` | Tasks, one marker per timeline event. |
+| `GET` | `/api/process` | The task pipeline as a production line: stations, moves, cycle time, bottlenecks, flow efficiency, and the backlog forecast. Accepts `days` (1-730, default 90). |
 | `GET` | `/api/inbox` | Suggested next actions: reviews past the SLO, own unreviewed pull requests whose requested reviewers can each be poked (`reviewers`, with an `open_pr` action for the app's PR page), own unreviewed pull requests nobody was asked to review, closable tasks, missing change records, leftover worktrees. |
 | `GET` | `/api/operations` | The provenance audit log. |
 
@@ -229,12 +259,14 @@ Both inbound routes answer `202` with the stored event id, its type, and one del
 | `GET` | `/api/harnesses/{id}/models` | The models a harness offers, read from its ACP session. |
 | `POST` | `/api/harnesses` | Create a harness. |
 | `PATCH` / `DELETE` | `/api/harnesses/{id}` | Update or remove a harness. |
-| `GET` / `PATCH` | `/api/settings` | Effective settings and overrides. |
+| `GET` / `PATCH` | `/api/settings` | Effective settings and overrides. `task_statuses` is a JSON list of `{value, label, emoji, closed}`, in display order; a status tasks still use cannot be removed. |
 | `POST` | `/api/settings/refresh-policy/preview` | Preview a refresh policy's schedule. |
 | `GET` | `/api/settings/refresh-status` | When the background refresh job last ran for each source, and the ghx cache job. |
 | `POST` | `/api/settings/ghx-cache/refresh` | Run the ghx cache pass now, ignoring its cadence and any repository's retry backoff. Waits for the pass. |
+| `POST` | `/api/settings/tools/{tool}/restart` | Restart the managed serve process for `ghx` or `slackx`, so it picks up a new binary or its own config. 404 for another tool and 409 when this server does not manage it. |
 | `GET` | `/api/settings/diagnostics` | Presence and versions of the external commands and harnesses the app runs. |
 | `GET` | `/api/github/issues` | Issue picker for import. |
+| `GET` | `/api/github/task/{id}` | The GitHub issues and pull requests a task links, with their current state, in one read for the task view's Issue and PR tabs. |
 | `POST` | `/api/github/issues` | Create an issue from a title and body. |
 | `GET` | `/api/github/issue` | One issue by URL. |
 | `GET` | `/api/github/pull/reviewers` | A pull request's reviewers, read from its `?url=` the way the item read does, plus `next_poke_at` when the review auto-poke schedule has a next round. Backs the standalone pull request page, which has no stored item to address. |
@@ -242,4 +274,6 @@ Both inbound routes answer `202` with the stored event id, its type, and one del
 | `POST` | `/api/github/pull/poke` | Send a reviewer a Slack DM asking for their review, addressed by URL. The body is `{"url": "...", "title": "...", "login": "<github login>"}`. |
 | `GET` | `/api/github/repository` | A repository's issues and pull requests (via `ghx`), all states by default, read from ghx's cache. The cache is refreshed by a background job, never by this endpoint, so it never waits on a delta fetch. |
 | `GET` | `/api/slack/users` | Name the Slack user ids given (via `slackx`), fetching an uncached user from Slack. |
+| `POST` | `/api/slack/send` | Send events to Slack. `/send-event` sends one, `/send-events` sends several, and `/events`, `/event`, `/event/{id}`, and `/events/{id}` are aliases. The recipient comes from the body or the `user_id` / `channel` query. |
+| `POST` | `/api/slack/test` | Post a test message to the configured recipient, with optional `text`; `/test-notification` is an alias. |
 | `GET` | `/api/fs/list` | Server-side directory picker. |

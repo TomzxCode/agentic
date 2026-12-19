@@ -10,6 +10,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'github', label: 'GitHub', icon: 'github' },
   { id: 'harnesses', label: 'Agent harnesses', icon: 'harness' },
   { id: 'prompts', label: 'Agent prompts', icon: 'prompt' },
+  { id: 'statuses', label: 'Task statuses', icon: 'status' },
   { id: 'checklists', label: 'Checklists', icon: 'tasks' },
   { id: 'review-scan', label: 'Review requests', icon: 'search' },
   { id: 'groups', label: 'Repository groups', icon: 'group' },

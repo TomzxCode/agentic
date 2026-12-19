@@ -43,8 +43,7 @@ export const PROMPT_VARIABLE_GROUPS = [
       {
         token: 'status',
         label: 'Status',
-        description:
-          'open, in progress, in review, rework, blocked on human or dependencies, merging, done, cancelled, or archived'
+        description: "The task's current status label"
       },
       { token: 'priority', label: 'Priority', description: 'low, medium, high, or urgent' },
       { token: 'deadline', label: 'Deadline', description: 'The deadline in ISO 8601, empty when none' },

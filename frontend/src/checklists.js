@@ -2,19 +2,6 @@
 // validates the same field and operator names in agentic/checklists.py; keep
 // the two lists in step when adding a rule type.
 
-export const CHECKLIST_STATUSES = [
-  { value: 'open', label: 'Open' },
-  { value: 'in_progress', label: 'In progress' },
-  { value: 'in_review', label: 'In review' },
-  { value: 'rework', label: 'Rework' },
-  { value: 'blocked_on_human', label: 'Blocked on human' },
-  { value: 'blocked_on_dependencies', label: 'Blocked on dependencies' },
-  { value: 'merging', label: 'Merging' },
-  { value: 'done', label: 'Done' },
-  { value: 'cancelled', label: 'Cancelled' },
-  { value: 'archived', label: 'Archived' }
-]
-
 export const CHECKLIST_PRIORITIES = [
   { value: '0', label: 'Low' },
   { value: '1', label: 'Medium' },

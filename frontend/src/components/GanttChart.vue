@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { ganttTicks, markerKind, markerLabel, spanPct } from '../gantt'
+import { isClosedStatus } from '../store'
 import StatusSelect from './StatusSelect.vue'
 
 const props = defineProps({
@@ -97,7 +98,7 @@ const legend = computed(() => {
           <span v-if="showNow" class="gantt-now" :style="{ left: nowPct + '%' }"></span>
           <span
             class="gantt-bar"
-            :class="`st-${row.status}`"
+            :class="[`st-${row.status}`, { 'st-closed': isClosedStatus(row.status) }]"
             :style="{ left: pct(row.created_at) + '%', width: barWidth(row) }"
           ></span>
           <component
