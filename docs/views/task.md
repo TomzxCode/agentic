@@ -25,6 +25,7 @@ It is also the page that drives the agent, so the prompt, the worktree, and the 
 | Field | What you can do |
 | --- | --- |
 | Status, Priority | Pick a new value; it saves at once. The statuses are the configured list. |
+| Executor, Model | Pick the ACP harness that runs the task and its model. Every task has both, defaulting to the configured default harness and its own model; changing the executor switches to that executor's default model. |
 | Deadline | Pick a date and time. `Enter` confirms, `Esc` cancels, clicking away without a change cancels. |
 | Waiting on | Name the person you are waiting on and an optional check-back date. The task becomes `Blocked on human` and leaves the stack until the date passes or you clear the person. |
 | Snooze | Park the task until a date without changing its status. It returns to the stack when the date passes. |
@@ -70,8 +71,8 @@ The new task inherits the parent's group, harness, and repositories, and picks u
 
 ### The agent panel
 
-The harness picker defaults to the harness marked default in Settings.
-The model picker lists what that harness's ACP session offers and defaults to the harness's own model, so a single run can answer with a different model without changing the harness.
+The harness picker starts on the task's executor and the model picker on its model; the run uses the task's defaults unless the pickers override them for that run.
+The model picker lists what that harness's ACP session offers, and switching the harness falls back to the harness's own default.
 The worktree picker decides the working directory; `Auto` uses the task's worktree, then its first repository.
 Prompt buttons come from **Settings → Agent prompts** and appear only when the task links exactly one item of the button's kind.
 `Ctrl+Enter` in the prompt box runs the prompt.

@@ -5,6 +5,8 @@ import { api } from './api'
 import { defaultStatusValue, isClosedStatus, store, timeAgo } from './store'
 import SearchSelect from './components/SearchSelect.vue'
 import RepositorySelect from './components/RepositorySelect.vue'
+import ExecutorSelect from './components/ExecutorSelect.vue'
+import ModelSelect from './components/ModelSelect.vue'
 import TagInput from './components/TagInput.vue'
 import MentionTextarea from './components/MentionTextarea.vue'
 import DeadlinePicker from './components/DeadlinePicker.vue'
@@ -64,11 +66,14 @@ const {
 // The rail is a fixed-width column; the draggable width stays saved so switching
 // back to the full sidebar restores the size the user chose.
 const sidebarColumnWidth = computed(() => (sidebarIsRail.value ? SIDEBAR_RAIL_PX : sidebarWidth.value))
+const defaultHarnessId = () => (store.harnesses.find((h) => h.is_default) || store.harnesses[0])?.id || ''
 const draft = ref({
   title: '',
   description: '',
   status: defaultStatusValue(),
   priority: 2,
+  harness_id: defaultHarnessId(),
+  model: '',
   tags: [],
   deadline: null,
   repository_ids: [],
@@ -76,6 +81,19 @@ const draft = ref({
   github_url: '',
   slack_url: ''
 })
+
+watch(
+  () => store.harnesses,
+  (harnesses) => {
+    if (!draft.value.harness_id && harnesses.length) draft.value.harness_id = defaultHarnessId()
+  }
+)
+watch(
+  () => draft.value.harness_id,
+  (id, previous) => {
+    if (previous !== undefined && id !== previous) draft.value.model = ''
+  }
+)
 
 // "Import from GitHub or Slack" state. One field accepts either source.
 const importRepo = ref('')
@@ -238,6 +256,8 @@ function resetDraft() {
     description: '',
     status: defaultStatusValue(),
     priority: 2,
+    harness_id: defaultHarnessId(),
+    model: '',
     tags: [],
     deadline: null,
     repository_ids: [],
@@ -387,6 +407,7 @@ onMounted(async () => {
   await store.loadRepositories().catch(() => {})
   await store.loadPeople().catch(() => {})
   await store.loadItems().catch(() => {})
+  await store.loadHarnesses().catch(() => {})
   await store.loadSettings().catch(() => {})
 })
 onUnmounted(() => {
@@ -607,6 +628,14 @@ onUnmounted(() => {
         <div class="field">
           <label>Priority</label>
           <SearchSelect v-model="draft.priority" :options="priorityOptions" :sort="false" placeholder="Priority" />
+        </div>
+        <div class="field">
+          <label>Executor</label>
+          <ExecutorSelect v-model="draft.harness_id" variant="field" />
+        </div>
+        <div class="field">
+          <label>Model</label>
+          <ModelSelect v-model="draft.model" :harness-id="draft.harness_id" variant="field" />
         </div>
         <div class="field">
           <label>Deadline (optional)</label>

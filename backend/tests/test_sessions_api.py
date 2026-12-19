@@ -141,12 +141,15 @@ def test_deleting_a_task_removes_its_sessions():
         assert db.get(AgentSession, session["id"]) is None
 
 
-def test_session_links_are_empty_without_a_configured_target():
+def test_session_links_only_resume_without_configured_targets():
     create_db_and_tables()
     with TestClient(app) as client:
         with Session(engine) as db:
             update_settings(db, {"openchamber_url": "", "terminal_url_template": ""})
         task = client.post("/api/tasks", json={"title": "Bare"}).json()
         session = client.post(f"/api/tasks/{task['id']}/sessions", json={"session_id": "ses_bare"}).json()
-        assert session["links"] == []
+        # The task's executor still supplies its resume command; only the
+        # configured URL links are absent.
+        assert [link["id"] for link in session["links"]] == ["command"]
+        assert "ses_bare" in session["links"][0]["command"]
         client.delete(f"/api/tasks/{task['id']}")

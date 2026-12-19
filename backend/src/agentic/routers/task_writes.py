@@ -15,6 +15,7 @@ from sqlalchemy import delete as sa_delete
 from sqlalchemy import update as sa_update
 from sqlmodel import Session, col, select
 
+from ..agents.harnesses import default_model_for, get_harness
 from ..auto_changes import record_merged_pr_changes
 from ..checklists import apply_task_templates, complete_items_for_converted_task, delete_task_checklist
 from ..crud import add_timeline, field_label, get_task_or_404, jsonable, normalize_tags
@@ -132,6 +133,11 @@ async def create_task(payload: TaskCreate, session: Session = Depends(get_sessio
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     _prepare_waiting(data, statuses, explicit_status="status" in payload.model_fields_set)
     _check_waiting_person(session, data.get("waiting_on_person_id"))
+    # Every task carries its executor and model, like its status and priority.
+    # A request that names neither gets the default harness and its own model.
+    harness = get_harness(session, data.get("harness_id"))
+    data["harness_id"] = harness.id
+    data["model"] = str(data.get("model") or "").strip() or default_model_for(harness)
 
     # Import: fetch the source, use it to fill the task, and link it. A Slack
     # import also asks an agent to name the task and summarize the thread.
@@ -214,6 +220,20 @@ async def _apply_task_update(
             validate_status_value(str(data["status"]), statuses)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if "harness_id" in data or "model" in data:
+        harness = None
+        if "harness_id" in data:
+            harness = get_harness(session, data["harness_id"])
+            data["harness_id"] = harness.id
+        if "model" in data:
+            requested = str(data["model"] or "").strip()
+            if not requested:
+                harness = harness or get_harness(session, task.harness_id)
+                requested = default_model_for(harness)
+            data["model"] = requested
+        elif harness is not None:
+            # A new executor brings its own model unless this edit names one.
+            data["model"] = default_model_for(harness)
     before = {key: jsonable(getattr(task, key)) for key in data}
     for key, value in data.items():
         setattr(task, key, value)

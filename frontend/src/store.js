@@ -72,6 +72,7 @@ export const store = reactive({
   repositoryFilter: [],
   groupFilter: [],
   harnessFilter: [],
+  modelFilter: [],
   requesterFilter: [],
   deadlineFilter: [],
   stateFilter: [],
@@ -148,6 +149,9 @@ export const store = reactive({
   },
   toggleHarnessFilter(id) {
     this.harnessFilter = toggleFilterValue(this.harnessFilter, id)
+  },
+  toggleModelFilter(model) {
+    this.modelFilter = toggleFilterValue(this.modelFilter, model)
   },
   toggleRequesterFilter(id) {
     this.requesterFilter = toggleFilterValue(this.requesterFilter, id)

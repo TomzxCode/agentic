@@ -922,14 +922,17 @@ async def _start_run_node(
                 return
             from .agents.harnesses import get_harness
 
-            harness = get_harness(session, node.get("harnessId") or None)
+            harness = get_harness(session, node.get("harnessId") or task.harness_id)
+            model = str(node.get("model") or "").strip()
+            if not model and harness.id == task.harness_id:
+                model = str(task.model or "").strip()
             run = AgentRun(
                 task_id=task.id,
                 harness_id=harness.id,
                 cwd=_resolve_cwd(session, task, node.get("cwd") or ""),
                 prompt=prompt,
                 kind="graph",
-                requested_model=node.get("model") or None,
+                requested_model=model or None,
                 graph_execution_id=execution_id,
                 graph_node_id=node["id"],
                 status=RunStatus.queued,

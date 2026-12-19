@@ -70,6 +70,7 @@ def task_create(
     repository_ids: list[str] | None = None,
     group_id: str | None = None,
     harness_id: str | None = None,
+    model: str | None = None,
     github_url: str | None = None,
     slack_url: str | None = None,
 ) -> str:
@@ -95,6 +96,7 @@ def task_create(
             repository_ids=repository_ids,
             group_id=group_id,
             harness_id=harness_id,
+            model=model,
             github_url=github_url,
             slack_url=slack_url,
         )
@@ -119,6 +121,7 @@ def task_update(
     clear_snooze: bool = False,
     repository_ids: list[str] | None = None,
     harness_id: str | None = None,
+    model: str | None = None,
     summary: str | None = None,
 ) -> str:
     """Update a task's fields.
@@ -142,6 +145,7 @@ def task_update(
             snoozed_until=snooze,
             repository_ids=repository_ids,
             harness_id=harness_id,
+            model=model,
             summary=summary,
         )
         if clear_deadline:

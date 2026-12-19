@@ -73,6 +73,7 @@ beforeEach(() => {
   store.tagFilter = []
   store.repositories = []
   store.groups = []
+  store.harnesses = []
   store.settings = {}
   store.hintMode = false
   store.toast = null
@@ -82,6 +83,7 @@ beforeEach(() => {
   vi.spyOn(store, 'loadRepositories').mockResolvedValue()
   vi.spyOn(store, 'loadPeople').mockResolvedValue()
   vi.spyOn(store, 'loadItems').mockResolvedValue()
+  vi.spyOn(store, 'loadHarnesses').mockResolvedValue()
   vi.spyOn(store, 'loadSettings').mockResolvedValue()
 })
 

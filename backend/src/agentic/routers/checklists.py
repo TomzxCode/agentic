@@ -237,6 +237,7 @@ async def convert_checklist_item(task_id: str, item_id: str, session: Session = 
         status=default_status_value(get_task_statuses(session)),
         group_id=task.group_id,
         harness_id=task.harness_id,
+        model=task.model,
     )
     session.add(child)
     session.commit()

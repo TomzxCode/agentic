@@ -47,6 +47,9 @@ const snooze = computed(() => snoozeInfo(props.task))
 const waiting = computed(() => waitingInfo(props.task))
 const waitingName = computed(() => waiting.value?.name || peopleById.value[waiting.value?.personId]?.name || 'someone')
 const nextItem = computed(() => props.task.next_checklist_item)
+const executorName = computed(
+  () => store.harnesses.find((harness) => harness.id === props.task.harness_id)?.name || props.task.harness_id || ''
+)
 
 // Which columns the caller allows. A column omitted from `columns` is hidden;
 // the show* flags are the older per-field switches for the deadline panel.
@@ -54,6 +57,8 @@ const allowed = computed(() => ({
   status: props.showStatus,
   priority: props.showPriority,
   title: true,
+  executor: true,
+  model: true,
   people: props.showPeople,
   deadline: props.showDeadline,
   state: true,
@@ -107,6 +112,12 @@ const age = computed(() => {
         </span>
         <span v-else-if="column === 'title'" class="task-field task-field-title">
           <router-link :to="`/task/${task.id}`" class="title">{{ task.title }}</router-link>
+        </span>
+        <span v-else-if="column === 'executor' && executorName" class="task-field task-field-executor faint">
+          {{ executorName }}
+        </span>
+        <span v-else-if="column === 'model' && task.model" class="task-field task-field-model faint mono">
+          {{ task.model }}
         </span>
         <span v-else-if="column === 'people' && linkedPeople.length" class="task-field task-field-people">
           <button

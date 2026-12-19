@@ -133,11 +133,50 @@ def test_create_run_records_the_requested_model(monkeypatch):
         assert run["model_name"] is None
         assert client.get(f"/api/runs/{run['id']}").json()["requested_model"] == "zai/glm"
 
-        # A blank model means the harness decides, not a run against "".
+        # A blank model uses the task's own model, not an explicit "" override.
         plain = client.post(f"/api/tasks/{task['id']}/runs", json={"prompt": "x", "model": "  "}).json()
-        assert plain["requested_model"] is None
+        assert plain["requested_model"] == (task.get("model") or None)
 
         client.delete(f"/api/tasks/{task['id']}")
+
+
+def test_task_defaults_and_updates_its_executor_and_model():
+    with TestClient(app) as client:
+        harness = client.post(
+            "/api/harnesses", json={"name": "Custom", "command": "custom-acp", "model": "custom/model"}
+        ).json()
+        harness_id = harness["id"]
+        try:
+            defaults = next(h for h in client.get("/api/harnesses").json() if h["is_default"])
+
+            # A task created without naming either gets the default executor
+            # and a model, like its status and priority.
+            task = client.post("/api/tasks", json={"title": "T"}).json()
+            assert task["harness_id"] == defaults["id"]
+            assert isinstance(task["model"], str)
+            assert "model" in task
+
+            # Naming an executor brings its model along.
+            custom = client.post("/api/tasks", json={"title": "C", "harness_id": harness_id}).json()
+            assert custom["harness_id"] == harness_id
+            assert custom["model"] == "custom/model"
+
+            # Changing executor without naming a model switches to the new one;
+            # naming a model overrides it.
+            moved = client.patch(f"/api/tasks/{task['id']}", json={"harness_id": harness_id}).json()
+            assert moved["harness_id"] == harness_id
+            assert moved["model"] == "custom/model"
+
+            changed = client.patch(f"/api/tasks/{task['id']}", json={"model": "other/model"}).json()
+            assert changed["model"] == "other/model"
+
+            restored = client.patch(f"/api/tasks/{task['id']}", json={"model": ""}).json()
+            assert restored["model"] == "custom/model"
+
+            client.delete(f"/api/tasks/{task['id']}")
+            client.delete(f"/api/tasks/{custom['id']}")
+        finally:
+            client.delete(f"/api/harnesses/{harness_id}")
 
 
 def test_create_run_dispatches_and_records_timeline(monkeypatch, tmp_path):

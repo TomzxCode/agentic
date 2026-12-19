@@ -33,8 +33,8 @@ const emit = defineEmits(['changed', 'task-created'])
 
 const prompt = ref('')
 const promptEl = ref(null)
-const harnessId = ref('')
-const modelId = ref('')
+const harnessId = ref(props.task?.harness_id || '')
+const modelId = ref(props.task?.model || '')
 const modelChoices = ref([])
 const modelsLoading = ref(false)
 const modelsError = ref('')
@@ -154,13 +154,13 @@ const modelOptions = computed(() => [
     value: '',
     label: `Harness default${harnessModel(effectiveHarness.value) ? ` · ${harnessModel(effectiveHarness.value)}` : ''}`
   },
+  ...(modelId.value && !modelChoices.value.some((m) => m.value === modelId.value)
+    ? [{ value: modelId.value, label: modelId.value }]
+    : []),
   ...modelChoices.value.map((m) => ({ value: m.value, label: m.name }))
 ])
 
 async function loadModels() {
-  // The model is chosen per run, so switching harnesses starts over from the
-  // harness's own default.
-  modelId.value = ''
   modelChoices.value = []
   modelsError.value = ''
   const harness = effectiveHarness.value
@@ -175,6 +175,12 @@ async function loadModels() {
   } finally {
     modelsLoading.value = false
   }
+}
+
+// Switching executors for one run starts from the new executor's default.
+function onHarnessChange(value) {
+  harnessId.value = value
+  modelId.value = ''
 }
 
 // The list belongs to the harness a run would use, so it follows the picker and
@@ -474,7 +480,23 @@ defineExpose({ adopt })
 watch(
   () => props.task?.id,
   () => {
+    harnessId.value = props.task?.harness_id || ''
+    modelId.value = props.task?.model || ''
     loadRuns()
+  }
+)
+// Keep the pickers on the task's executor and model when they are edited
+// elsewhere (the properties sidebar), while leaving a per-run choice alone.
+watch(
+  () => props.task?.harness_id,
+  (id) => {
+    if (id !== undefined) harnessId.value = id || ''
+  }
+)
+watch(
+  () => props.task?.model,
+  (model) => {
+    if (model !== undefined) modelId.value = model || ''
   }
 )
 onMounted(() => {
@@ -487,7 +509,13 @@ onMounted(() => {
     <div class="panel-head"><h2>Agent</h2></div>
 
     <div class="row">
-      <SearchSelect v-model="harnessId" class="w-170" :options="harnessOptions" placeholder="Default harness" />
+      <SearchSelect
+        class="w-170"
+        :model-value="harnessId"
+        :options="harnessOptions"
+        placeholder="Default harness"
+        @update:model-value="onHarnessChange"
+      />
       <SearchSelect
         v-model="modelId"
         class="grow model-select"

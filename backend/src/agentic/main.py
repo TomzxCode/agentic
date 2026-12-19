@@ -16,7 +16,7 @@ from scalar_fastapi import Theme, add_scalar_reference
 from sqlmodel import Session
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .agents.harnesses import seed_harnesses
+from .agents.harnesses import backfill_task_executors, seed_harnesses
 from .agents.pool import pool
 from .config import settings
 from .db import create_db_and_tables, engine
@@ -201,6 +201,7 @@ async def lifespan(app: FastAPI):
         log.info("restored review metadata cache", entries=restored)
     with Session(engine) as session:
         seed_harnesses(session)
+        backfill_task_executors(session)
     # Connect the run queue and fail any run left behind by a previous process.
     await get_queue()
     await reconcile_runs()

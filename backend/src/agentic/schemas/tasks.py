@@ -29,6 +29,7 @@ class TaskCreate(BaseModel):
     repository_ids: list[str] = []
     group_id: str | None = None
     harness_id: str | None = None
+    model: str | None = None
     # Import: create the task from a GitHub issue/PR (prefills title/description
     # and associates the issue as an item).
     github_url: str | None = None
@@ -50,6 +51,7 @@ class TaskUpdate(BaseModel):
     repository_ids: list[str] | None = None
     group_id: str | None = None
     harness_id: str | None = None
+    model: str | None = None
     summary: str | None = None
 
 
@@ -95,6 +97,7 @@ class TaskRead(ORMModel):
     requester_ids: list[str] = []
     group_id: str | None = None
     harness_id: str | None = None
+    model: str = ""
     summary: str
     # Open checklist items, and the first one, so list views can show progress
     # without loading every task's full checklist.

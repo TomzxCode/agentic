@@ -70,6 +70,7 @@ beforeEach(() => {
   store.repositoryFilter = []
   store.groupFilter = []
   store.harnessFilter = []
+  store.modelFilter = []
   store.requesterFilter = []
   store.deadlineFilter = []
   store.stateFilter = []
@@ -255,6 +256,7 @@ describe('TasksView', () => {
         repository_ids: ['r1'],
         group_id: 'g1',
         harness_id: 'h1',
+        model: 'zai/glm',
         requester_ids: ['p1'],
         deadline: past,
         next_steps: [],
@@ -314,7 +316,12 @@ describe('TasksView', () => {
     expect(rows()).toHaveLength(1)
     await clear()
 
-    await clickFilter(wrapper, 'Filter by harness', 'opencode')
+    await clickFilter(wrapper, 'Filter by executor', 'opencode')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Urgent bug')
+    await clear()
+
+    await clickFilter(wrapper, 'Filter by model', 'zai/glm')
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Urgent bug')
     await clear()
@@ -570,6 +577,7 @@ describe('TasksView', () => {
         repository_ids: ['r1'],
         group_id: 'g1',
         harness_id: 'h1',
+        model: 'zai/glm',
         deadline: past,
         next_steps: [],
         updated_at: null
@@ -585,6 +593,7 @@ describe('TasksView', () => {
         repository_ids: ['r2'],
         group_id: 'g2',
         harness_id: 'h2',
+        model: 'openai/gpt',
         snoozed_until: snoozed,
         next_steps: [],
         updated_at: null
@@ -594,7 +603,7 @@ describe('TasksView', () => {
     await flushPromises()
     await openFilters(wrapper)
 
-    expect(wrapper.findAll('.task-option-search')).toHaveLength(10)
+    expect(wrapper.findAll('.task-option-search')).toHaveLength(11)
     const optionTexts = (label) =>
       wrapper
         .get(`[aria-label="Filter by ${label}"]`)
@@ -629,9 +638,13 @@ describe('TasksView', () => {
     expect(optionTexts('group').some((text) => text.includes('core'))).toBe(false)
     expect(optionTexts('group').some((text) => text.includes('ops'))).toBe(true)
 
-    await search('harness', 'pi')
-    expect(optionTexts('harness').some((text) => text.includes('opencode'))).toBe(false)
-    expect(optionTexts('harness').some((text) => text.includes('pi'))).toBe(true)
+    await search('executor', 'pi')
+    expect(optionTexts('executor').some((text) => text.includes('opencode'))).toBe(false)
+    expect(optionTexts('executor').some((text) => text.includes('pi'))).toBe(true)
+
+    await search('model', 'gpt')
+    expect(optionTexts('model').some((text) => text.includes('glm'))).toBe(false)
+    expect(optionTexts('model').some((text) => text.includes('gpt'))).toBe(true)
 
     await search('requester', 'grace')
     expect(optionTexts('requester').some((text) => text.includes('ada'))).toBe(false)

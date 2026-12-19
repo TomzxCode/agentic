@@ -8,7 +8,7 @@ The task list at `/` is the app's home page: everything still in flight, one row
 
 You have more work than you can hold in your head, spread across repositories, people, and dates.
 The list answers "what is still open, and what should I look at next" without you opening each task.
-It narrows by search, status, priority, tag, person, repository, group, harness, requester, deadline, and deferral state, sorts by the field that matters, and surfaces the deadlines coming up.
+It narrows by search, status, priority, tag, person, repository, group, executor, model, requester, deadline, and deferral state, sorts by the field that matters, and surfaces the deadlines coming up.
 
 Done and archived tasks stay out of the way by default.
 Their status badges still count them, so you can pull either back into view in one click.
@@ -19,7 +19,7 @@ Their status badges still count them, so you can pull either back into view in o
 
 | Section | What it shows |
 | --- | --- |
-| `Filters` pop-up | Search over title, description, and summary, plus multi-select chip rows for tags, people, statuses, priority, repository, group, harness, requester, deadline (`Overdue`, `Due soon`, `No deadline`), and deferral state (`Waiting`, `Snoozed`). The button carries the number of selected filter values. |
+| `Filters` pop-up | Search over title, description, and summary, plus multi-select chip rows for tags, people, statuses, priority, repository, group, executor, model, requester, deadline (`Overdue`, `Due soon`, `No deadline`), and deferral state (`Waiting`, `Snoozed`). The button carries the number of selected filter values. |
 | `Display` pop-up | `Group by`, `Sub group by`, `Sort by` with a direction button, and the ordered list of task row columns with show/hide checkboxes and drag grips to reorder. |
 | `Upcoming deadlines` | A `Within` window and the tasks due in it, overdue first. Hidden while a status filter is active. |
 | Bulk bar | Floats at the bottom of the page once you tick a row: `N selected`, `Set status…`, `Set priority…`, `Add tags…`, `Remove tags…`, `Apply`, `Clear`, `Delete`. |
@@ -27,7 +27,7 @@ Their status badges still count them, so you can pull either back into view in o
 
 ### Filters and grouping
 
-The `Filters` pop-up searches over title, description, and summary, plus multi-select chip rows for priority, repository, group, harness, requester, deadline, and deferral state. Options that only some tasks use appear when a task uses them.
+The `Filters` pop-up searches over title, description, and summary, plus multi-select chip rows for priority, repository, group, executor, model, requester, deadline, and deferral state. Options that only some tasks use appear when a task uses them.
 Every filter is multi-select: click any number of values in a row to match any of them (OR), click an active value again to remove it, and use the row's `All`, `Anyone`, or `Any …` button to clear that row.
 Each filter row has its own text box to narrow the visible options by label (case-insensitive); a selected value keeps filtering even while its option is hidden by the search.
 The tag row is `All` plus one chip per tag in use, with its count, and only appears when at least one task carries a tag.
@@ -45,7 +45,7 @@ Tasks sort within each group by the selected `Sort by` field and direction; the 
 `Sort by` offers `Updated`, `Created`, `Priority`, `Status`, `Deadline`, and `Title`, and the direction button toggles ascending and descending.
 Missing dates and deadlines sort last in either direction, and status order follows the configured status list.
 
-The `Columns` list chooses which task table columns appear (`Status`, `Priority`, `Title`, `People`, `Deadline`, `Waiting / snooze`, `Age`, `Next item`, `Tags`) and their left-to-right order.
+The `Columns` list chooses which task table columns appear (`Status`, `Priority`, `Title`, `Executor`, `Model`, `People`, `Deadline`, `Waiting / snooze`, `Age`, `Next item`, `Tags`) and their left-to-right order.
 Drag a column's grip to reorder it, and use `Reset columns` to restore the default order and visibility.
 
 Click one or more status badges to filter by those statuses and click each again to clear it.
@@ -86,7 +86,7 @@ These work anywhere in the app.
 Grouping is remembered on the device, under `agentic.taskGroup`, and the sub-grouping under `agentic.taskSubGroup`.
 Sorting is remembered on the device too, under `agentic.taskSortBy` and `agentic.taskSortDir`.
 The shown task row columns and their order are remembered under `agentic.taskColumns`.
-The search, status, priority, tag, person, repository, group, harness, requester, deadline, and state filters are in memory only and reset when you reload.
+The search, status, priority, tag, person, repository, group, executor, model, requester, deadline, and state filters are in memory only and reset when you reload.
 The deadline window is not remembered either.
 
 ### Good to know
@@ -105,12 +105,13 @@ Everything the page reads is one endpoint, and the writes map onto the task comm
 | Upcoming deadlines | `agentic task deadlines --within-days 30` | `GET /api/tasks/deadlines` |
 | Change a status | `agentic task update <task> --status done` | `PATCH /api/tasks/{id}` |
 | Change a priority | `agentic task update <task> --priority 2` | `PATCH /api/tasks/{id}` |
+| Change the executor or model | `agentic task update <task> --harness-id opencode --model zai/glm` | `PATCH /api/tasks/{id}` |
 | Edit many tasks at once | none | `POST /api/tasks/bulk` |
 | Delete many tasks at once | none | `DELETE /api/tasks/bulk` |
 | Ways to narrow the list | `--status`, `--tag` (repeatable, AND), `--q` | same as query parameters |
 
 `--tags` on `agentic task create` and `agentic task update` sets the whole tag list, so an agent replaces tags rather than adding one.
-Grouping, the deadline window, and the client-side filters (search, priority, person, repository, group, harness, requester, deadline state, deferral state) have no server equivalent.
+Grouping, the deadline window, and the client-side filters (search, priority, person, repository, group, executor, model, requester, deadline state, deferral state) have no server equivalent.
 
 ## Related
 

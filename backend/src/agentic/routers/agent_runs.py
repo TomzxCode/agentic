@@ -80,6 +80,11 @@ def _spawn(
     model: str | None = None,
 ) -> AgentRun:
     harness = get_harness(session, harness_id or task.harness_id)
+    selected_model = (model or "").strip()
+    # A run on the task's own executor inherits its model unless this run picks
+    # one; switching executors for one run otherwise uses the new one's default.
+    if not selected_model and (not harness_id or harness.id == task.harness_id):
+        selected_model = (task.model or "").strip()
     run = AgentRun(
         task_id=task.id,
         harness_id=harness.id,
@@ -87,7 +92,7 @@ def _spawn(
         worktree_id=worktree_id,
         prompt=prompt,
         kind=kind,
-        requested_model=(model or "").strip() or None,
+        requested_model=selected_model or None,
         status=RunStatus.queued,
     )
     session.add(run)

@@ -477,6 +477,9 @@ def _ensure_columns() -> None:
         if "snoozed_until" not in task_columns:
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE task ADD COLUMN snoozed_until DATETIME"))
+        if "model" not in task_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE task ADD COLUMN model VARCHAR NOT NULL DEFAULT ''"))
     if "checklistitem" in inspector.get_table_names():
         item_columns = {column["name"] for column in inspector.get_columns("checklistitem")}
         if "converted_task_id" not in item_columns:

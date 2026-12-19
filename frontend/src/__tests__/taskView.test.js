@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   harnessesList: vi.fn(),
   harnessesCreate: vi.fn(),
   harnessesUpdate: vi.fn(),
+  harnessesModels: vi.fn(),
   settingsGet: vi.fn(),
   settingsUpdate: vi.fn(),
   settingsPreviewPolicy: vi.fn(),
@@ -45,7 +46,8 @@ vi.mock('../api', () => ({
       full: mocks.harnessesFull,
       list: mocks.harnessesList,
       create: mocks.harnessesCreate,
-      update: mocks.harnessesUpdate
+      update: mocks.harnessesUpdate,
+      models: mocks.harnessesModels
     },
     settings: {
       get: mocks.settingsGet,
@@ -86,6 +88,7 @@ beforeEach(() => {
   store.people = []
   mocks.changesList.mockResolvedValue([])
   mocks.githubRepository.mockResolvedValue({ items: [], failed: [] })
+  mocks.harnessesModels.mockResolvedValue({ models: [] })
   mocks.routeQuery = {}
 })
 
@@ -233,6 +236,8 @@ describe('TaskView', () => {
     expect(labels).toEqual([
       'Status',
       'Priority',
+      'Executor',
+      'Model',
       'Deadline',
       'Waiting on',
       'Snooze',
@@ -241,6 +246,27 @@ describe('TaskView', () => {
       'Requested by',
       'Repositories'
     ])
+  })
+
+  it('saves the chosen executor and model and loads the executor models', async () => {
+    store.harnesses = [{ id: 'h1', name: 'opencode' }]
+    mocks.tasksGet.mockResolvedValue({ ...task, harness_id: 'h1', model: 'zai/glm' })
+    mocks.harnessesModels.mockResolvedValue({
+      models: [
+        { value: 'zai/glm', name: 'GLM' },
+        { value: 'other/model', name: 'Other' }
+      ]
+    })
+    mocks.tasksUpdate.mockResolvedValue({})
+    const wrapper = mountView()
+    await flushPromises()
+    expect(mocks.harnessesModels).toHaveBeenCalledWith('h1')
+
+    const props = wrapper.getComponent('.executor-select').props('modelValue')
+    expect(props).toBe('h1')
+    await wrapper.getComponent('.model-select').vm.$emit('update:modelValue', 'other/model')
+    await flushPromises()
+    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { model: 'other/model' })
   })
 
   it('puts the description and its context side by side above the panels in the main column', async () => {

@@ -53,6 +53,7 @@ const FILTER_TESTS = {
     !store.repositoryFilter.length || store.repositoryFilter.some((id) => (p.repository_ids || []).includes(id)),
   group: (p) => !store.groupFilter.length || store.groupFilter.includes(p.group_id),
   harness: (p) => !store.harnessFilter.length || store.harnessFilter.includes(p.harness_id),
+  model: (p) => !store.modelFilter.length || store.modelFilter.includes(p.model || ''),
   requester: (p) =>
     !store.requesterFilter.length || store.requesterFilter.some((id) => (p.requester_ids || []).includes(id)),
   deadline: (p) => !store.deadlineFilter.length || store.deadlineFilter.some((value) => matchesDeadlineValue(p, value)),
@@ -133,6 +134,22 @@ const harnessFilters = computed(() => {
     }))
 })
 
+const modelFilters = computed(() => {
+  const models = new Set(
+    store.tasks
+      .filter(byStatus)
+      .map((p) => String(p.model || '').trim())
+      .filter(Boolean)
+  )
+  return [...models]
+    .sort((a, b) => a.localeCompare(b))
+    .map((model) => ({
+      value: model,
+      label: model,
+      count: countFor((p) => String(p.model || '').trim() === model, 'model')
+    }))
+})
+
 const requesterFilters = computed(() => {
   const ids = new Set()
   for (const p of store.tasks.filter(byStatus)) for (const id of p.requester_ids || []) ids.add(id)
@@ -176,6 +193,7 @@ const hasExtraFilter = computed(() =>
     store.repositoryFilter.length ||
     store.groupFilter.length ||
     store.harnessFilter.length ||
+    store.modelFilter.length ||
     store.requesterFilter.length ||
     store.deadlineFilter.length ||
     store.stateFilter.length
@@ -192,6 +210,7 @@ const activeFilterCount = computed(
     store.repositoryFilter.length +
     store.groupFilter.length +
     store.harnessFilter.length +
+    store.modelFilter.length +
     store.requesterFilter.length +
     store.deadlineFilter.length +
     store.stateFilter.length
@@ -207,6 +226,7 @@ const emptyFilterSearch = () => ({
   repository: '',
   group: '',
   harness: '',
+  model: '',
   requester: '',
   deadline: '',
   state: ''
@@ -234,6 +254,7 @@ function clearTaskFilters() {
   store.repositoryFilter = []
   store.groupFilter = []
   store.harnessFilter = []
+  store.modelFilter = []
   store.requesterFilter = []
   store.deadlineFilter = []
   store.stateFilter = []
@@ -445,6 +466,9 @@ const visibleGroupFilters = computed(() =>
 const visibleHarnessFilters = computed(() =>
   harnessFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.harness))
 )
+const visibleModelFilters = computed(() =>
+  modelFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.model))
+)
 const visibleRequesterFilters = computed(() =>
   requesterFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.requester))
 )
@@ -522,6 +546,7 @@ watch(
     store.repositoryFilter,
     store.groupFilter,
     store.harnessFilter,
+    store.modelFilter,
     store.requesterFilter,
     store.deadlineFilter,
     store.stateFilter
@@ -855,24 +880,24 @@ onBeforeUnmount(() => {
 
               <div v-if="harnessFilters.length" class="task-filter-facet">
                 <label class="task-filter-search">
-                  <span class="filter-label">Harness</span>
+                  <span class="filter-label">Executor</span>
                   <input
                     v-model="filterSearch.harness"
                     type="search"
                     class="input task-option-search"
-                    placeholder="Find a harness…"
-                    aria-label="Search harness options"
+                    placeholder="Find an executor…"
+                    aria-label="Search executor options"
                   />
                 </label>
-                <div class="pill-group block" role="group" aria-label="Filter by harness">
+                <div class="pill-group block" role="group" aria-label="Filter by executor">
                   <button
                     class="tag-filter"
                     :class="{ active: !store.harnessFilter.length }"
                     type="button"
-                    title="Show every harness"
+                    title="Show every executor"
                     @click="store.harnessFilter = []"
                   >
-                    Any harness
+                    Any executor
                   </button>
                   <button
                     v-for="option in visibleHarnessFilters"
@@ -888,7 +913,46 @@ onBeforeUnmount(() => {
                   </button>
                 </div>
                 <p v-if="!visibleHarnessFilters.length" class="faint task-filter-empty">
-                  No harnesses match "{{ filterSearch.harness }}".
+                  No executors match "{{ filterSearch.harness }}".
+                </p>
+              </div>
+
+              <div v-if="modelFilters.length" class="task-filter-facet">
+                <label class="task-filter-search">
+                  <span class="filter-label">Model</span>
+                  <input
+                    v-model="filterSearch.model"
+                    type="search"
+                    class="input task-option-search"
+                    placeholder="Find a model…"
+                    aria-label="Search model options"
+                  />
+                </label>
+                <div class="pill-group block" role="group" aria-label="Filter by model">
+                  <button
+                    class="tag-filter"
+                    :class="{ active: !store.modelFilter.length }"
+                    type="button"
+                    title="Show every model"
+                    @click="store.modelFilter = []"
+                  >
+                    Any model
+                  </button>
+                  <button
+                    v-for="option in visibleModelFilters"
+                    :key="option.value"
+                    class="tag-filter"
+                    :class="{ active: store.modelFilter.includes(option.value) }"
+                    :aria-pressed="store.modelFilter.includes(option.value)"
+                    type="button"
+                    :title="`Show tasks on ${option.label}`"
+                    @click="store.toggleModelFilter(option.value)"
+                  >
+                    {{ option.label }} <span class="count">{{ option.count }}</span>
+                  </button>
+                </div>
+                <p v-if="!visibleModelFilters.length" class="faint task-filter-empty">
+                  No models match "{{ filterSearch.model }}".
                 </p>
               </div>
 

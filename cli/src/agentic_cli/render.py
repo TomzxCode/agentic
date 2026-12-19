@@ -43,6 +43,10 @@ def _task_line(task: dict) -> str:
 
 def _task_text(task: dict) -> str:
     lines = [_task_line(task)]
+    if task.get("harness_id"):
+        lines.append(f"  executor: {task['harness_id']}")
+    if task.get("model"):
+        lines.append(f"  model: {task['model']}")
     if task.get("people"):
         lines.append("  people: " + ", ".join(person["name"] for person in task["people"]))
     if task.get("requesters"):

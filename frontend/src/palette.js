@@ -49,6 +49,20 @@ export function buildPaletteItems({
             run: () => store.focusField?.('priority')
           },
           {
+            id: 'field-executor',
+            label: 'Set executor',
+            group: 'This task',
+            icon: 'harness',
+            run: () => store.focusField?.('executor')
+          },
+          {
+            id: 'field-model',
+            label: 'Set model',
+            group: 'This task',
+            icon: 'prompt',
+            run: () => store.focusField?.('model')
+          },
+          {
             id: 'field-deadline',
             label: 'Set deadline',
             group: 'This task',

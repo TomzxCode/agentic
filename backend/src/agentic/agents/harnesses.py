@@ -238,3 +238,42 @@ def resolve_default_model(harness: Harness) -> str | None:
 
     filled = re.sub(r"\{([^{}]+)\}", fill, template)
     return None if missing else filled
+
+
+def default_model_for(harness: Harness) -> str:
+    """The model a task on this harness gets when it names none."""
+    config_model = resolve_default_model(harness)
+    return str(harness.model or config_model or "").strip()
+
+
+def backfill_task_executors(session: Session) -> int:
+    """Give every pre-existing task an executor and model.
+
+    Tasks created before the fields existed fall back to the default harness and
+    its configured/default model, so every task reads the same as a new one.
+    """
+    from ..models.tasks import Task
+
+    tasks = session.exec(select(Task)).all()
+    if not tasks:
+        return 0
+    model_by_harness: dict[str, str] = {}
+    changed = 0
+    for task in tasks:
+        harness = session.get(Harness, task.harness_id) if task.harness_id else None
+        if harness is None:
+            harness = get_harness(session, None)
+            if task.harness_id != harness.id:
+                task.harness_id = harness.id
+                changed += 1
+        if not (task.model or "").strip():
+            if harness.id not in model_by_harness:
+                model_by_harness[harness.id] = default_model_for(harness)
+            default = model_by_harness[harness.id]
+            if task.model != default:
+                task.model = default
+                changed += 1
+        session.add(task)
+    if changed:
+        session.commit()
+    return changed

@@ -22,6 +22,8 @@ import WaitingOnSelect from '../components/WaitingOnSelect.vue'
 import SearchSelect from '../components/SearchSelect.vue'
 import RepositorySelect from '../components/RepositorySelect.vue'
 import PeopleSelect from '../components/PeopleSelect.vue'
+import ExecutorSelect from '../components/ExecutorSelect.vue'
+import ModelSelect from '../components/ModelSelect.vue'
 import TagInput from '../components/TagInput.vue'
 import StatusIcon from '../components/StatusIcon.vue'
 import PriorityIcon from '../components/PriorityIcon.vue'
@@ -129,6 +131,8 @@ const titleRef = ref(null)
 const descriptionRef = ref(null)
 const statusRef = ref(null)
 const priorityRef = ref(null)
+const executorRef = ref(null)
+const modelRef = ref(null)
 const deadlineRef = ref(null)
 const waitingRef = ref(null)
 const snoozeRef = ref(null)
@@ -295,6 +299,8 @@ onMounted(async () => {
       description: descriptionRef,
       status: statusRef,
       priority: priorityRef,
+      executor: executorRef,
+      model: modelRef,
       deadline: deadlineRef,
       waiting: waitingRef,
       snooze: snoozeRef,
@@ -447,6 +453,23 @@ watch(
                 :sort="false"
                 title="Priority"
                 @update:model-value="(value) => update('priority', Number(value))"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Executor</span>
+              <ExecutorSelect
+                ref="executorRef"
+                :model-value="task.harness_id || ''"
+                @update:model-value="(value) => update('harness_id', value)"
+              />
+            </div>
+            <div class="prop">
+              <span class="prop-label">Model</span>
+              <ModelSelect
+                ref="modelRef"
+                :harness-id="task.harness_id || ''"
+                :model-value="task.model || ''"
+                @update:model-value="(value) => update('model', value)"
               />
             </div>
             <div class="prop">

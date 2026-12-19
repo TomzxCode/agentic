@@ -22,6 +22,9 @@ const columnLabel = (id) => labels[id] || id
 
 const peopleById = computed(() => Object.fromEntries(props.people.map((person) => [person.id, person])))
 const linkedPeople = computed(() => (props.task.person_ids || []).map((id) => peopleById.value[id]).filter(Boolean))
+const executorName = computed(
+  () => store.harnesses.find((harness) => harness.id === props.task.harness_id)?.name || props.task.harness_id || ''
+)
 const deadline = computed(() => deadlineInfo(props.task.deadline))
 const snooze = computed(() => snoozeInfo(props.task))
 const waiting = computed(() => waitingInfo(props.task))
@@ -60,6 +63,12 @@ const age = computed(() => {
       </template>
       <template v-else-if="column === 'title'">
         <router-link :to="`/task/${task.id}`" class="title">{{ task.title }}</router-link>
+      </template>
+      <template v-else-if="column === 'executor'">
+        <span v-if="executorName" class="faint">{{ executorName }}</span>
+      </template>
+      <template v-else-if="column === 'model'">
+        <span v-if="task.model" class="faint mono">{{ task.model }}</span>
       </template>
       <template v-else-if="column === 'people'">
         <span v-if="linkedPeople.length" class="task-people">
