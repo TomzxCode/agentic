@@ -81,7 +81,9 @@ The per-repository choice saves when it changes, as a `PATCH` on that repository
 
 Each harness card shows whether it is the default, whether its command is on `PATH`, and its status.
 `Resume command` renders the **Copy resume command** button and takes `{session}`, `{cwd}`, and `{harness}`.
-`Model` selects the model over ACP; blank means the harness's own default, shown as the placeholder.
+`Model` picks from the models the harness's ACP session offers, read from `GET /api/harnesses/{id}/models`; the first option is the harness's own default, shown with the model its config file names when known, and typing another value adds it.
+The list loads per harness, and a harness that cannot be asked shows the reason beneath the picker.
+The model saves when it is chosen.
 `Set default` makes that harness the one a task or run uses when it names none.
 
 The create form takes `Name`, `command`, `args`, and an optional `model`.

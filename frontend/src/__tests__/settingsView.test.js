@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   routerPush: vi.fn(),
   harnessesFull: vi.fn(),
   harnessesList: vi.fn(),
+  harnessesModels: vi.fn(),
   harnessesCreate: vi.fn(),
   harnessesUpdate: vi.fn(),
   settingsGet: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock('../api', () => ({
     harnesses: {
       full: mocks.harnessesFull,
       list: mocks.harnessesList,
+      models: mocks.harnessesModels,
       create: mocks.harnessesCreate,
       update: mocks.harnessesUpdate
     },
@@ -111,6 +113,7 @@ describe('SettingsView', () => {
       { id: 'opencode', name: 'OpenCode', command: 'opencode', resume_command: 'opencode --session {session}' }
     ])
     mocks.harnessesList.mockResolvedValue([{ id: 'opencode', available: true, detail: '/usr/bin/opencode' }])
+    mocks.harnessesModels.mockResolvedValue({ models: [], error: null })
     mocks.settingsGet.mockResolvedValue({
       defaults: { openchamber_session_path: '/?session={session}' },
       overrides: {}
@@ -722,19 +725,32 @@ describe('SettingsView', () => {
     })
   })
 
-  it('saves a harness model when the field loses focus', async () => {
+  it('lists the models the harness reports and saves the chosen one', async () => {
     mocks.harnessesUpdate.mockResolvedValue({})
+    mocks.harnessesModels.mockResolvedValue({
+      models: [
+        { value: 'zai-coding-plan/glm-5.3', name: 'GLM 5.3' },
+        { value: 'zai-coding-plan/glm-5.3-flash', name: 'GLM 5.3 Flash' }
+      ],
+      error: null
+    })
     const wrapper = mountView()
     await flushPromises()
-    const input = wrapper.get('input[placeholder="model, e.g. provider/model (empty uses the harness default)"]')
-    await input.setValue('zai-coding-plan/glm-5.3')
-    await input.trigger('blur')
+    expect(mocks.harnessesModels).toHaveBeenCalledWith('opencode')
+
+    const picker = wrapper.getComponent('.model-select')
+    expect(picker.props('options')).toEqual([
+      { value: '', label: 'Harness default' },
+      { value: 'zai-coding-plan/glm-5.3', label: 'GLM 5.3' },
+      { value: 'zai-coding-plan/glm-5.3-flash', label: 'GLM 5.3 Flash' }
+    ])
+    picker.vm.$emit('update:modelValue', 'zai-coding-plan/glm-5.3')
     await flushPromises()
     expect(mocks.harnessesUpdate).toHaveBeenCalledWith('opencode', { model: 'zai-coding-plan/glm-5.3' })
     expect(store.toast).toBeNull()
   })
 
-  it('shows the model the harness config file names while the field is blank', async () => {
+  it('shows the model the harness config file names on the default option', async () => {
     mocks.harnessesFull.mockResolvedValue([
       {
         id: 'opencode2',
@@ -746,8 +762,19 @@ describe('SettingsView', () => {
     ])
     const wrapper = mountView()
     await flushPromises()
-    const input = wrapper.get('input[placeholder="zai-coding-plan/glm-5.3-flash (harness default)"]')
-    expect(input.element.value).toBe('')
+    const picker = wrapper.getComponent('.model-select')
+    expect(picker.props('options')[0]).toEqual({
+      value: '',
+      label: 'Harness default · zai-coding-plan/glm-5.3-flash'
+    })
+    expect(picker.find('.ss-label').text()).toBe('Harness default · zai-coding-plan/glm-5.3-flash')
+  })
+
+  it('shows why a harness model list could not be read', async () => {
+    mocks.harnessesModels.mockResolvedValue({ models: [], error: 'command not found: missing-acp' })
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('Model list: command not found: missing-acp')
   })
 
   it('adds a harness with a model', async () => {
@@ -790,9 +817,7 @@ describe('SettingsView', () => {
     const wrapper = mountView()
     await flushPromises()
     await wrapper.get('input[placeholder="opencode --session {session}"]').trigger('blur')
-    await wrapper
-      .get('input[placeholder="model, e.g. provider/model (empty uses the harness default)"]')
-      .trigger('blur')
+    await wrapper.getComponent('.model-select').vm.$emit('update:modelValue', '')
     await flushPromises()
     expect(mocks.harnessesUpdate).not.toHaveBeenCalled()
   })

@@ -78,7 +78,7 @@ Frontend and CLI:
 
 | ID | Description | Preconditions | Expected Outcome |
 |---|---|---|---|
-| TC-37 | The Settings page wires harness create and update | `frontend/src/__tests__/settingsView.test.js` | the API mocks receive the form values |
+| TC-37 | The Settings page wires harness create, update, and per-harness model lists | `frontend/src/__tests__/settingsView.test.js` | the API mocks receive the form values, and each model picker lists the harness's models and saves a choice |
 | TC-38 | CLI harness commands | `cli/tests/test_commands_smoke.py` | `harness list`, `create`, `update`, `delete` render and call the client |
 
 ## Edge Cases and Failure Scenarios

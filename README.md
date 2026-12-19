@@ -93,10 +93,11 @@ Default harnesses (seeded automatically):
 
 The default harness runs when a task does not pick one; change it under
 Settings → Agent harnesses (the default is marked with a badge). Each harness can
-also carry a **model**: set it under Settings → Agent harnesses, and the runner
-selects it over ACP (`session/set_config_option`) after the session is created. A
-blank model uses the harness's own default, which the settings page shows as the
-field's placeholder: the server reads it from the harness's config file
+also carry a **model**: pick one under Settings → Agent harnesses from the
+models the harness's ACP session offers (or type a model not listed), and the
+runner selects it over ACP (`session/set_config_option`) after the session is
+created. A blank model uses the harness's own default, which the settings page
+shows on the default option: the server reads it from the harness's config file
 (`default_model_source`, for example `~/.config/opencode/opencode.json#model` for
 OpenCode and `~/.pi/agent/settings.json#{defaultProvider}/{defaultModel}` for
 `pi`) instead of spawning the harness to ask.

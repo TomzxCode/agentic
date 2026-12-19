@@ -35,7 +35,7 @@ A run selects its model over ACP after the session exists, never through a comma
 | FR-10 | Must | The system shall expose each harness's model choices, answered from the warm session held for the default harness or from a short-lived session for any other harness, with a `live` flag and an `error` reason when the harness cannot be asked. |
 | FR-11 | Should | The API shall hold one warm ACP session for the default harness for introspection only, record that session and resume it when the API starts again instead of opening another one, reopen it when the harness's id, command, args, model, env, or working directory changes or the recorded session is gone, and retry failures with exponential backoff; `AGENTIC_WARM_HARNESS_SESSION=0` shall disable it. |
 | FR-12 | Should | The system shall display, for each harness, the model its own config file names (via `default_model_source`), read only for display. |
-| FR-13 | Should | The Settings page shall edit a harness's command, args, resume command, and model, and the task view's run panel shall offer a harness picker and a model picker with a "Harness default" option. |
+| FR-13 | Should | The Settings page shall edit a harness's command, args, resume command, and model, list the models the harness offers when editing its model, and the task view's run panel shall offer a harness picker and a model picker with a "Harness default" option. |
 | FR-14 | Should | The CLI shall offer `agentic harness list`, `create`, `update`, and `delete`. |
 
 ## Non-Functional Requirements
@@ -217,7 +217,7 @@ A run selects its model over ACP after the session exists, never through a comma
       When the run panel is opened
       Then the harness picker lists the harnesses with availability and marks the default
       And the model picker lists the selected harness's models with a "Harness default" option
-      And the Settings page saves a model per harness on blur
+      And the Settings page lists each harness's models and saves the chosen model
     ```
 
 - [ ] **FR-14**
