@@ -346,7 +346,11 @@ function startDrag(event, node) {
     dx: event.clientX - box.left - node.position.x,
     dy: event.clientY - box.top - node.position.y
   }
-  event.currentTarget.setPointerCapture?.(event.pointerId)
+  try {
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  } catch {
+    // jsdom fires pointer events with no active pointer; capture is optional.
+  }
 }
 
 // A press on the card body: on a phone the body pans the canvas and a tap
