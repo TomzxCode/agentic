@@ -1,5 +1,11 @@
 # Memory
 
+## 2026-12-20: Google OAuth authentication is opt-in and fails closed once enabled
+
+- `AGENTIC_AUTH_ENABLED=true` plus `AGENTIC_GOOGLE_CLIENT_ID`, `AGENTIC_GOOGLE_CLIENT_SECRET`, and comma-separated `AGENTIC_AUTH_ALLOWED_EMAILS` turns on Google sign-in; with the flag on and any of those missing, protected routes return `503` and `/api/auth/status` lists the missing variables instead of allowing access.
+- Session cookies are opaque random tokens stored as SHA-256 hashes in the `authsession` table; OAuth uses PKCE with a server-side state row and a `/api/auth` state cookie. `/api/health`, `/api/auth/*`, and inbound `/api/hooks/...` stay public; `/docs`, `/openapi.json`, `/saq`, `/rpc`, and all other `/api` routes require a session cookie or `Authorization: Bearer` matching `AGENTIC_AUTH_TOKEN` (or `AGENTIC_RPC_TOKEN` for `/rpc`). The CLI and launcher read `AGENTIC_AUTH_TOKEN`.
+- The frontend gates on `GET /api/auth/status` before loading app data, sends `credentials: 'include'` on fetches and EventSource connections, and returns to the sign-in screen on a `401` (`agentic:unauthorized` event).
+
 ## 2026-12-14: docs-sync introspection quirks: cyclopts positionals and Settings() secrets
 
 - Cyclopts gives every command parameter a flag name (`--task-id`) while keeping `POSITIONAL_OR_KEYWORD`, so no command ever "takes zero positionals": a docs placeholder like `<task>` binds to the required param positionally. When checking docs examples against the tree, compare placeholders against required params, not against `a.names`; and a flag's `<value>` placeholder in docs (e.g. `person link <person> --task <task>`) is the flag's value, not an extra positional. `webhooks test` has `--event-type` (not `--event`) and `--payload` takes a JSON file path; `person create` has `--aliases` (not `--handle`). The 2026-11-30 note called these renames; git history shows the docs flags never existed, they were written wrong.

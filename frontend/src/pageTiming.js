@@ -33,6 +33,7 @@ export function createVisitSender(fetchFn = (...args) => fetch(...args)) {
     try {
       await fetchFn(ENDPOINT, {
         method: 'POST',
+        credentials: 'include',
         keepalive: true,
         headers: { 'Content-Type': 'application/json', ...PROVENANCE_HEADERS },
         body: JSON.stringify({ visits: batch })

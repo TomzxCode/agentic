@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 from collections.abc import Generator, Iterable, Iterator
 
 import httpx
@@ -48,10 +49,14 @@ def sse_entries(lines: Iterable[str]) -> Iterator[list[dict]]:
 class StackClient:
     def __init__(self, base_url: str | None = None, *, timeout: float = 10.0) -> None:
         self.base_url = (base_url or DEFAULT_API_URL).rstrip("/")
+        headers = {CLIENT_HEADER: "cli", ACTOR_HEADER: "human"}
+        token = os.environ.get("AGENTIC_AUTH_TOKEN", "")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         self._client = httpx.Client(
             base_url=self.base_url,
             timeout=timeout,
-            headers={CLIENT_HEADER: "cli", ACTOR_HEADER: "human"},
+            headers=headers,
         )
 
     def close(self) -> None:

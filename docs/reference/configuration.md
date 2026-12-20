@@ -5,6 +5,17 @@ The Slack credentials keep the names `slackx` uses (`SLACK_TOKEN`, `SLACK_COOKIE
 
 `.env.example` in the repository root lists every key with its default.
 
+## Authentication
+
+Authentication is opt-in.
+Set `AGENTIC_AUTH_ENABLED=true` with a Google OAuth 2.0 Web client (`AGENTIC_GOOGLE_CLIENT_ID`, `AGENTIC_GOOGLE_CLIENT_SECRET`), the comma-separated `AGENTIC_AUTH_ALLOWED_EMAILS`, and the client's authorized redirect URI pointing at `/api/auth/callback` (or set `AGENTIC_AUTH_REDIRECT_URL` to the exact URL).
+The web UI then shows a sign-in screen and keeps the session in an HttpOnly, SameSite=Lax cookie; sessions are stored as SHA-256 hashes in the database and removed on sign-out or expiry.
+Protected routes without a valid session return `401`.
+Health, the OAuth endpoints, and inbound webhook hooks (`/api/hooks/...`) stay public.
+Set `AGENTIC_AUTH_TOKEN` to a random secret to let the `agentic` CLI, the launcher, and scripts authenticate with `Authorization: Bearer <token>` (`agentic --token` also overrides it per call).
+When `AGENTIC_AUTH_ENABLED` is true but a credential is missing, protected routes fail closed with `503` and the sign-in screen lists the missing variables.
+Without `AGENTIC_AUTH_ENABLED=true` the server keeps its trusted-network behavior.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -20,6 +31,13 @@ The Slack credentials keep the names `slackx` uses (`SLACK_TOKEN`, `SLACK_COOKIE
 | `AGENTIC_LOG_LEVEL` | `info` | Log verbosity: `debug`, `info`, `warning`, or `error`. `debug` also logs a per-request timing breakdown as separate lines: one `request phase` line per timed step, a `request db` summary, and a `request tools` summary for helper CLI calls. |
 | `AGENTIC_LOG_FILE` | `<data_dir>/agentic.log` | Where rendered log lines are appended. `none` or `off` disables the file. |
 | `AGENTIC_DEFAULT_HARNESS` | `opencode` | Fallback harness by name, used when no harness is marked default. |
+| `AGENTIC_AUTH_ENABLED` | `false` | Require Google OAuth sign-in (session cookie) or a static bearer token on protected routes. |
+| `AGENTIC_GOOGLE_CLIENT_ID` | (empty) | Google OAuth 2.0 Web client ID. |
+| `AGENTIC_GOOGLE_CLIENT_SECRET` | (empty) | Google OAuth 2.0 Web client secret. |
+| `AGENTIC_AUTH_ALLOWED_EMAILS` | (empty) | Comma-separated Google account emails allowed to sign in. |
+| `AGENTIC_AUTH_TOKEN` | (empty) | Static bearer token for the CLI, launcher, and scripts (`Authorization: Bearer <token>`). Also read as `AGENTIC_AUTH_API_TOKEN`. |
+| `AGENTIC_AUTH_REDIRECT_URL` | (derived) | OAuth callback URL Google redirects to. Empty uses the server's `/api/auth/callback` URL. |
+| `AGENTIC_AUTH_SESSION_TTL_DAYS` | `30` | Days a sign-in session remains valid. |
 | `AGENTIC_GITHUB_LOGIN` | (empty) | The GitHub login that counts as "you": a merged PR this account authored and a task links is recorded as a change automatically, and the inbox and a repository's pull requests only offer to record a change for the same PRs. Empty auto-detects the authenticated `gh` account. |
 | `SLACK_TOKEN` | (empty) | Slack token the item view's poke action sends with. Also read as `AGENTIC_SLACK_TOKEN`. A web token (`xoxc-`) needs `SLACK_COOKIE` (the `xoxd-` value); a bot token (`xoxb-`) does not. Empty disables poking. |
 | `SLACK_COOKIE` | (empty) | The `xoxd-` cookie that goes with an `xoxc-` web token. Also read as `AGENTIC_SLACK_COOKIE`. |

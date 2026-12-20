@@ -35,6 +35,7 @@ deliberate non-goals under "Out of scope".
 | UC-16 | Work a task with its full context as the task's operator | Coding agent | The context prompt built for a run carries the task, its items, repositories, group, and worktrees, the agent works in an isolated worktree, and its summary is written back to the task while its proposed actions merge into the checklist. |
 | UC-17 | Integrate a coding harness without changing the app | ACP harness authors | Any harness reachable over ACP can be added under Settings → Harnesses (one marked default, an optional per-harness model, and a warm session pool for the model picker), and the runner drives it through the same client. |
 | UC-18 | React to events from outside systems | Sole user | Webhook endpoints accept generic JSON or signed GitHub deliveries, store every event, and start the execution graphs whose event type and JSON-path filters match; the graph's event trigger exposes payload fields to its steps, and deliveries can be inspected and replayed. |
+| UC-19 | Reach the app safely from another device | Sole user | Opt-in Google OAuth sign-in accepts only allowlisted Google accounts, keeps sessions in an HttpOnly cookie, and signs out on request; the CLI and launcher can authenticate with a static bearer token. |
 
 ## Wanted
 
@@ -45,7 +46,7 @@ None recorded yet.
 
 ## Out of scope
 
-- Multi-user access, authentication, or tenancy isolation.
-- OAuth flows or continuous two-way sync with external systems (webhooks are inbound and one-way).
+- Multi-user access or tenancy isolation.
+- OAuth integrations with external systems beyond sign-in, outbound webhooks, or continuous two-way sync with external systems (webhooks are inbound and one-way).
 - A hosted or cloud deployment (the app is local-first and only safe to expose on a trusted network).
 - Interactive agent permission approval (run requests are auto-approved).

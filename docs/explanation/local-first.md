@@ -7,7 +7,7 @@ It runs on your machine, stores its data on your machine, and assumes one person
 
 - The default database and worktrees live under `~/.agentic`.
 - Persistence is SQLite through SQLModel, and the schema is created and migrated in place rather than by a migration tool.
-- There is no authentication and no multi-tenant isolation.
+- Authentication is opt-in: the default has none and trusts the network; enabling it requires a Google sign-in session or bearer token.
 - Integrations are lightweight and metadata-only: GitHub uses `ghx` and Slack uses `slackx` when those CLIs are on your `PATH`.
 - Agent runs go through a durable queue, so the API only enqueues and a worker executes.
 
@@ -21,15 +21,15 @@ The cost is explicit. There is no hosted deployment, no shared team workspace, a
 
 ## What it does not do
 
-- No multi-user access, authentication, or tenancy isolation.
-- No OAuth flows, webhooks, or continuous two-way sync with external systems.
+- No multi-user access or tenancy isolation; single Google accounts come from an allowlist.
+- No OAuth integrations with external systems (sign-in only), no continuous two-way sync, and no outbound webhooks; inbound webhooks are one-way.
 - No hosted or cloud deployment.
 - No interactive agent permission approval; requests are auto-approved.
 
 ## Security consequence
 
-Because there is no authentication, anyone who can reach the port can read and change everything and can trigger agent runs.
-Run Agentic only on a trusted network, or over a private VPN such as Tailscale.
+Because authentication is opt-in and off by default, anyone who can reach the port can read and change everything and can trigger agent runs unless Google OAuth sign-in is enabled.
+Run Agentic only on a trusted network, over a private VPN such as Tailscale, or with `AGENTIC_AUTH_ENABLED=true`.
 
 ## Related
 

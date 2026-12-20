@@ -61,6 +61,7 @@ def _launcher(
     api_url: str = DEFAULT_API_URL,
     format: Literal["auto", "json", "text"] = "auto",
     timeout: float = 60.0,
+    token: str = "",
 ) -> Any:
     """Agentic CLI.
 
@@ -72,8 +73,12 @@ def _launcher(
         Output format. `auto` uses json when stdout is not a terminal.
     timeout
         Per-request timeout in seconds.
+    token
+        Bearer token for a server with authentication enabled (default: $AGENTIC_AUTH_TOKEN).
     """
     CONTEXT.update(api_url=api_url, format=format, timeout=timeout)
+    if token:
+        CONTEXT["token"] = token
     # Nested dispatch returns the command's value; return it so the meta app
     # prints it (and turns int results into exit codes).
     return app(tokens)

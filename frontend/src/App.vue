@@ -14,6 +14,7 @@ import StatusSelect from './components/StatusSelect.vue'
 import StatusIcon from './components/StatusIcon.vue'
 import PriorityIcon from './components/PriorityIcon.vue'
 import Icon from './components/Icon.vue'
+import LoginScreen from './components/LoginScreen.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import StatusBar from './components/StatusBar.vue'
 import { useFocusHints } from './composables/useFocusHints'
@@ -26,6 +27,33 @@ import { debugBarVisible } from './debugBar'
 const { hintBadges, handleHintKey, hasHintTargets, stopHints } = useFocusHints()
 
 const route = useRoute()
+// Authentication is opt-in on the server. The app asks for its status once on
+// load; an enabled server shows the sign-in screen until the session is valid.
+const authReady = ref(false)
+const authRequired = ref(false)
+const authAuthenticated = ref(true)
+const authUser = ref(null)
+const authConfigured = ref(true)
+const authMissing = ref([])
+const AUTH_ERROR_MESSAGES = {
+  state: 'Sign-in expired or started in another browser. Try again.',
+  denied: 'Google sign-in was cancelled.',
+  oauth: 'Could not complete Google sign-in. Try again.',
+  email_unverified: 'Your Google account email is not verified.',
+  not_allowed: 'That Google account is not allowed to use this app.'
+}
+const authError = computed(() => AUTH_ERROR_MESSAGES[String((route.query && route.query.auth_error) || '')] || '')
+const loginNext = computed(() => {
+  const full = route.fullPath || '/'
+  if (typeof window === 'undefined' || !window.location) return full
+  try {
+    const url = new URL(full, window.location.origin)
+    url.searchParams.delete('auth_error')
+    return `${url.pathname}${url.search}${url.hash}`
+  } catch {
+    return '/'
+  }
+})
 // The page's own nav icon, shown before the title. A detail route keeps the
 // icon of the list it belongs to (a task page shows the Tasks icon).
 const pageIcon = computed(() => SIDEBAR_NAV_ITEMS.find((item) => item.routeNames.includes(route.name))?.icon ?? '')
@@ -400,8 +428,40 @@ async function createTask() {
   }
 }
 
-onMounted(async () => {
-  window.addEventListener('keydown', onGlobalKeydown)
+async function checkAuth() {
+  try {
+    const status = await api.auth.status()
+    authRequired.value = Boolean(status.auth_enabled)
+    authAuthenticated.value = status.authenticated !== false
+    authUser.value = status.user || null
+    authConfigured.value = status.configured !== false
+    authMissing.value = status.missing || []
+  } catch (e) {
+    authRequired.value = false
+    authAuthenticated.value = true
+    store.notify(e.message, true)
+  } finally {
+    authReady.value = true
+  }
+}
+
+async function signOut() {
+  try {
+    await api.auth.logout()
+  } catch (e) {
+    store.notify(e.message, true)
+  }
+  authAuthenticated.value = false
+  authUser.value = null
+}
+
+function onUnauthorized() {
+  if (!authRequired.value) return
+  authAuthenticated.value = false
+  authUser.value = null
+}
+
+async function loadAppData() {
   await refresh()
   await store.loadGroups().catch(() => {})
   await store.loadRepositories().catch(() => {})
@@ -409,15 +469,33 @@ onMounted(async () => {
   await store.loadItems().catch(() => {})
   await store.loadHarnesses().catch(() => {})
   await store.loadSettings().catch(() => {})
+}
+
+onMounted(async () => {
+  window.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('agentic:unauthorized', onUnauthorized)
+  await checkAuth()
+  if (authRequired.value && !authAuthenticated.value) return
+  await loadAppData()
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('agentic:unauthorized', onUnauthorized)
   stopHints()
 })
 </script>
 
 <template>
+  <div v-if="!authReady" class="auth-boot"><span class="spinner"></span></div>
+  <LoginScreen
+    v-else-if="authRequired && !authAuthenticated"
+    :next="loginNext"
+    :error="authError"
+    :configured="authConfigured"
+    :missing="authMissing"
+  />
   <div
+    v-else
     class="app"
     :class="{
       'sidebar-open': sidebarOpen,
@@ -515,6 +593,40 @@ onUnmounted(() => {
           </router-link>
         </div>
       </nav>
+      <div v-if="authRequired" class="sidebar-account">
+        <img
+          v-if="authUser && authUser.picture_url"
+          class="sidebar-account-avatar"
+          :src="authUser.picture_url"
+          :alt="authUser.name || authUser.email"
+          referrerpolicy="no-referrer"
+        />
+        <span v-else class="sidebar-account-avatar sidebar-account-initial" aria-hidden="true">{{
+          ((authUser && (authUser.name || authUser.email)) || '?').slice(0, 1).toUpperCase()
+        }}</span>
+        <span class="sidebar-account-name" :title="(authUser && authUser.email) || ''">{{
+          (authUser && (authUser.name || authUser.email)) || 'Signed in'
+        }}</span>
+        <button
+          type="button"
+          class="btn sm ghost sidebar-signout"
+          title="Sign out"
+          aria-label="Sign out"
+          @click="signOut"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path
+              d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span class="sidebar-signout-label">Sign out</span>
+        </button>
+      </div>
       <div
         class="sidebar-resizer"
         role="separator"

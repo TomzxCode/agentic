@@ -79,7 +79,7 @@ The documentation follows the [Divio](https://docs.divio.com/documentation-syste
 ## Status
 
 Agentic is a single-user, local-first tool under active development.
-It has no authentication and no multi-tenant isolation, so run it on a trusted network only.
+Authentication is opt-in (Google OAuth sign-in or a bearer token); it has no multi-tenant isolation, so without auth enabled run it on a trusted network only.
 See [Why Agentic is local-first](explanation/local-first.md) for the constraints this implies.
 
 Source code lives at [TomzxCode/agentic](https://github.com/TomzxCode/agentic).

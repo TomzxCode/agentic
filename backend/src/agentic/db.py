@@ -39,6 +39,7 @@ def create_db_and_tables() -> None:
     # before create_all.
     from .models import (  # noqa: F401
         agents,
+        auth,
         base,
         changes,
         checklists,

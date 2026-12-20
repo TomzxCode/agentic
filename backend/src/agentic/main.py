@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .agents.harnesses import backfill_task_executors, seed_harnesses
 from .agents.pool import pool
+from .auth import AuthMiddleware
 from .config import settings
 from .db import create_db_and_tables, engine
 from .debug import DebugMiddleware, recent_cli_calls, recent_requests
@@ -33,6 +34,7 @@ from .review_queue import load_metadata_cache, save_metadata_cache
 from .routers import (
     agent_runs,
     agent_streams,
+    auth,
     changes,
     checklists,
     decisions,
@@ -275,6 +277,9 @@ def redoc_removed() -> None:
     raise HTTPException(status_code=404, detail="ReDoc is not served; see /docs")
 
 
+# Authentication wraps the router and sits inside CORS, so preflights are
+# answered and 401/503 responses still carry CORS headers.
+app.add_middleware(AuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -311,6 +316,7 @@ def debug_cli_calls() -> list[dict]:
 for module in (
     repositories,
     groups,
+    auth,
     items,
     tasks,
     task_items,

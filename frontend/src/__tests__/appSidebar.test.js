@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   tasksUpdate: vi.fn(),
   tasksCreate: vi.fn(),
   githubIssues: vi.fn(),
-  githubIssue: vi.fn()
+  githubIssue: vi.fn(),
+  authStatus: vi.fn(),
+  authLogout: vi.fn()
 }))
 
 const route = reactive({ fullPath: '/', name: 'tasks', params: {}, query: {} })
@@ -21,6 +23,7 @@ vi.mock('vue-router', () => ({
 
 vi.mock('../api', () => ({
   api: {
+    auth: { status: mocks.authStatus, logout: mocks.authLogout, loginUrl: (next) => `/api/auth/login?next=${next}` },
     tasks: { update: mocks.tasksUpdate, create: mocks.tasksCreate },
     github: { issues: mocks.githubIssues, issue: mocks.githubIssue }
   }
@@ -62,6 +65,14 @@ function mountAppWithPalette() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.authStatus.mockResolvedValue({
+    auth_enabled: false,
+    configured: true,
+    authenticated: true,
+    user: null,
+    missing: []
+  })
+  mocks.authLogout.mockResolvedValue(null)
   route.fullPath = '/'
   route.name = 'tasks'
   route.params = {}

@@ -79,6 +79,28 @@ def test_error_raises_with_detail():
     assert excinfo.value.detail == "Task not found"
 
 
+def test_bearer_token_is_sent_from_argument_or_environment(monkeypatch):
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        return httpx.Response(200, json=[])
+
+    monkeypatch.delenv("AGENTIC_AUTH_TOKEN", raising=False)
+    _client(handler).list_tasks()
+    assert seen[-1] is None
+
+    AgenticClient("http://test.local", transport=httpx.MockTransport(handler), token="arg-token").list_tasks()
+    assert seen[-1] == "Bearer arg-token"
+
+    monkeypatch.setenv("AGENTIC_AUTH_TOKEN", "env-token")
+    _client(handler).list_tasks()
+    assert seen[-1] == "Bearer env-token"
+
+    AgenticClient("http://test.local", transport=httpx.MockTransport(handler), token="").list_tasks()
+    assert seen[-1] is None
+
+
 def test_change_methods():
     seen: dict = {}
 

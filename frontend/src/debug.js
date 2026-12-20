@@ -102,7 +102,7 @@ export function clearRpcRequests() {
 
 export async function refreshDebugRequests() {
   try {
-    const res = await fetch('/api/debug/requests')
+    const res = await fetch('/api/debug/requests', { credentials: 'include' })
     if (!res.ok) return
     const data = await res.json()
     if (!Array.isArray(data)) return

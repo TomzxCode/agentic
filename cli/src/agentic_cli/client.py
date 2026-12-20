@@ -35,14 +35,19 @@ class AgenticClient:
         timeout: float = 60.0,
         transport: httpx.BaseTransport | None = None,
         actor: str | None = None,
+        token: str | None = None,
     ) -> None:
         self.base_url = (base_url or DEFAULT_API_URL).rstrip("/")
         self.actor = actor or os.environ.get("AGENTIC_ACTOR", "human")
+        self.token = token if token is not None else os.environ.get("AGENTIC_AUTH_TOKEN", "")
+        headers = {CLIENT_HEADER: "cli", ACTOR_HEADER: self.actor}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
         self._client = httpx.Client(
             base_url=self.base_url,
             timeout=timeout,
             transport=transport,
-            headers={CLIENT_HEADER: "cli", ACTOR_HEADER: self.actor},
+            headers=headers,
         )
 
     def close(self) -> None:

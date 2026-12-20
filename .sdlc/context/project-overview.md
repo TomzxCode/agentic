@@ -59,18 +59,19 @@ It solves the problem of scattered context: the threads, issues, and checkouts r
 - Execution graphs: an editor for graph definitions and durable executions that can pause for form answers and resume.
 - An operations audit log of every mutating request, with the client it came from and whether a human or an agent performed it.
 - A scriptable HTTP client CLI (`agentic`) and a backend CLI (`agentic-server`).
+- Opt-in Google OAuth sign-in for the web app, with an allowed-email list and an optional static bearer token for the CLI and launcher.
 - An installable Vue 3 PWA served by the API, designed with mobile in mind.
 
 **Out of scope:**
-- Multi-user access, authentication, or tenancy isolation.
-- OAuth flows, webhooks, or continuous two-way sync with external systems.
+- Multi-user access or tenancy isolation.
+- OAuth integrations with external systems beyond sign-in, outbound webhooks, or continuous two-way sync.
 - A hosted or cloud deployment.
 - Interactive agent permission approval (requests are auto-approved).
 
 ## Key Constraints
 
 - Single-user and local-first: the default database and worktrees live under `~/.agentic`.
-- No authentication; the app is only safe to expose on a trusted network.
+- Authentication is opt-in: with `AGENTIC_AUTH_ENABLED=true` and Google OAuth credentials, protected routes require an allowed Google account session or a bearer token; without it, the app is only safe to expose on a trusted network.
 - Persistence is SQLite via SQLModel; the schema is created and migrated in place, not by a migration tool.
 - External integrations are lightweight and metadata-only; GitHub uses `ghx` and Slack uses `slackx` when those CLIs are on `PATH`.
 - Requires Python 3.12+, uv, Node 22.12+, and pnpm, and at least one ACP harness on `PATH`.

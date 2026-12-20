@@ -14,6 +14,8 @@ CONTEXT: dict[str, Any] = {
     "api_url": os.environ.get("AGENTIC_API_URL", DEFAULT_API_URL),
     "format": os.environ.get("AGENTIC_FORMAT", "auto"),
     "timeout": float(os.environ.get("AGENTIC_TIMEOUT", "60")),
+    # Static bearer token for a server with authentication enabled.
+    "token": os.environ.get("AGENTIC_AUTH_TOKEN", ""),
     # Who is driving the CLI. The harness sets AGENTIC_ACTOR=agent for the agent
     # process it spawns, so the server can tell agent work from human work.
     "actor": os.environ.get("AGENTIC_ACTOR", "human"),
@@ -46,7 +48,12 @@ def emit(data: Any, text: str | None = None) -> str:
 
 
 def _client() -> AgenticClient:
-    return AgenticClient(CONTEXT["api_url"], timeout=CONTEXT["timeout"], actor=CONTEXT["actor"])
+    return AgenticClient(
+        CONTEXT["api_url"],
+        timeout=CONTEXT["timeout"],
+        actor=CONTEXT["actor"],
+        token=CONTEXT.get("token", ""),
+    )
 
 
 def safe(fn):

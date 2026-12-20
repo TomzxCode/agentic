@@ -15,6 +15,7 @@ async function executeRequest(path, method, body, bodyString) {
   const res = await fetch(API + path, {
     method,
     headers,
+    credentials: 'include',
     body: bodyString
   })
   const duration =
@@ -34,7 +35,14 @@ async function executeRequest(path, method, body, bodyString) {
   if (res.status === 204) return null
   const text = await res.text()
   const data = text ? JSON.parse(text) : null
-  if (!res.ok) throw new Error((data && data.detail) || res.statusText)
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('agentic:unauthorized'))
+      }
+    }
+    throw new Error((data && data.detail) || res.statusText)
+  }
   return data
 }
 
@@ -70,6 +78,12 @@ async function request(path, { method = 'GET', body } = {}) {
 
 export const api = {
   health: () => request('/health'),
+
+  auth: {
+    status: () => request('/auth/status'),
+    loginUrl: (next = '/') => `${API}/auth/login?next=${encodeURIComponent(next || '/')}`,
+    logout: () => request('/auth/logout', { method: 'POST' })
+  },
 
   tasks: {
     list: (params = {}) => {
@@ -551,6 +565,7 @@ export const api = {
 
 export function openRunStream(runId, onEvent, onClose) {
   const es = new EventSource(`${API}/runs/${runId}/stream`)
+  es.withCredentials = true
   es.onmessage = (e) => {
     try {
       const data = JSON.parse(e.data)
@@ -572,6 +587,7 @@ export function openRunStream(runId, onEvent, onClose) {
 
 export function openTaskStream(taskId, onEvent) {
   const es = new EventSource(`${API}/tasks/${taskId}/stream`)
+  es.withCredentials = true
   es.onmessage = (e) => {
     try {
       onEvent(JSON.parse(e.data))
@@ -587,6 +603,7 @@ export function openTaskStream(taskId, onEvent) {
 // manual refresh to see a change made elsewhere.
 export function openStackStream(onEvent) {
   const es = new EventSource(`${API}/stack/stream`)
+  es.withCredentials = true
   es.onmessage = (e) => {
     try {
       onEvent(JSON.parse(e.data))

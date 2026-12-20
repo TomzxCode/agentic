@@ -1,6 +1,15 @@
 """Parsing the stack stream the tray follows."""
 
-from agentic_launcher.client import sse_entries
+from agentic_launcher.client import StackClient, sse_entries
+
+
+def test_stack_client_sends_the_static_token_from_the_environment(monkeypatch):
+    monkeypatch.setenv("AGENTIC_AUTH_TOKEN", "launcher-token")
+    client = StackClient("http://test.local")
+    try:
+        assert client._client.headers["authorization"] == "Bearer launcher-token"
+    finally:
+        client.close()
 
 
 def test_reads_a_snapshot_split_over_several_data_lines():

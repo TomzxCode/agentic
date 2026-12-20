@@ -47,6 +47,7 @@ import './styles/process.css'
 import './styles/events.css'
 import './styles/time.css'
 import './styles/responsive.css'
+import './styles/auth.css'
 
 // Every route names its page, so the tab title and the Time page's visits read
 // "Task" or "Review queue" rather than a route name.

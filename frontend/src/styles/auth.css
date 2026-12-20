@@ -1,0 +1,147 @@
+/* Sign-in screen and the sidebar account row. */
+
+.auth-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  height: 100dvh;
+}
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  padding-top: max(24px, env(safe-area-inset-top));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.auth-card {
+  width: min(100%, 380px);
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-1);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.auth-brand svg {
+  width: 24px;
+  height: 24px;
+}
+.auth-card h1 {
+  margin-bottom: 6px;
+}
+.auth-card .faint {
+  margin: 0 0 18px;
+}
+.auth-google {
+  width: 100%;
+  height: 44px;
+  margin-top: 6px;
+  background: #ffffff;
+  color: #1f2937;
+  border-color: #d1d5db;
+  font-weight: 600;
+}
+.auth-google:hover {
+  background: #f3f4f6;
+  filter: none;
+  text-decoration: none;
+}
+.auth-google svg {
+  flex: none;
+}
+.auth-error,
+.auth-config {
+  margin: 0 0 14px;
+  padding: 9px 11px;
+  border: 1px solid #5b2a2a;
+  border-radius: 8px;
+  background: #2a1a1a;
+  color: var(--danger);
+  font-size: 13px;
+}
+.auth-config p {
+  margin: 0 0 6px;
+}
+.auth-config ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.auth-config code,
+.auth-note code {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.auth-note {
+  margin: 16px 0 0 !important;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 8px 2px 2px;
+  border-top: 1px solid var(--border);
+}
+.sidebar-account-avatar {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+.sidebar-account-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sidebar-account-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sidebar-signout {
+  flex: none;
+  gap: 5px;
+}
+.app.sidebar-rail .sidebar-account {
+  flex-direction: column;
+  padding-top: 8px;
+}
+.app.sidebar-rail .sidebar-account-name,
+.app.sidebar-rail .sidebar-signout-label {
+  display: none;
+}
+.app.sidebar-rail .sidebar-signout {
+  padding: 4px;
+}
+@media (max-width: 760px) {
+  .auth-card {
+    padding: 24px 18px;
+  }
+}

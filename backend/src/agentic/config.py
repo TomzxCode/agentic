@@ -52,6 +52,26 @@ class Settings(BaseSettings):
     # Static frontend build output (frontend/dist). Served when it exists.
     static_dir: Path = Path(__file__).resolve().parents[2] / "static"
 
+    # Authentication (opt-in). When enabled, every route outside health, the
+    # OAuth endpoints, and inbound webhook hooks requires a signed-in Google
+    # account session cookie or a static bearer token. Local-first installs
+    # leave it off and keep the trusted-network assumption.
+    auth_enabled: bool = False
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    # Comma-separated Google account emails allowed to sign in.
+    auth_allowed_emails: str = ""
+    # Static bearer token for the CLI, launcher, and scripts. Empty disables it.
+    # Accepts AGENTIC_AUTH_TOKEN as well as AGENTIC_AUTH_API_TOKEN.
+    auth_api_token: str = Field(
+        default="", validation_alias=AliasChoices("AGENTIC_AUTH_TOKEN", "AGENTIC_AUTH_API_TOKEN")
+    )
+    # Where Google sends the browser after consent. Empty uses this server's
+    # /api/auth/callback URL derived from the request.
+    auth_redirect_url: str = ""
+    auth_session_ttl_days: int = 30
+    auth_http_timeout: float = 10.0
+
     # CORS origins for the Vite dev server.
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

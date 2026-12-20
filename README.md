@@ -156,8 +156,10 @@ same network (or over a VPN such as Tailscale):
 - Backend / built app: `http://<host>:8600`.
 
 Vite only accepts Host headers listed in `server.allowedHosts` (add your
-hostname there); IP addresses are always allowed. There is no authentication, so
-only expose this on a trusted network.
+hostname there); IP addresses are always allowed. Without authentication, only
+expose this on a trusted network; to expose it beyond one, enable Google OAuth
+sign-in (`AGENTIC_AUTH_ENABLED=true`, see [Configuration](#configuration)) and
+allow only the Google accounts you expect.
 
 ## Using it
 
@@ -552,6 +554,13 @@ Environment variables (prefix `AGENTIC_`; the Slack credentials keep slackx's na
 | `AGENTIC_FS_ROOT` | `~` | Root the repository picker may browse (`/` for anywhere). |
 | `AGENTIC_STATIC_DIR` | `backend/static` | Built SPA to serve. |
 | `AGENTIC_DEFAULT_HARNESS` | `opencode` | Fallback harness (by name) when no harness is marked default. |
+| `AGENTIC_AUTH_ENABLED` | `false` | Require Google OAuth sign-in (session cookie) or a bearer token on protected routes. |
+| `AGENTIC_GOOGLE_CLIENT_ID` | (empty) | Google OAuth 2.0 Web client ID. |
+| `AGENTIC_GOOGLE_CLIENT_SECRET` | (empty) | Google OAuth 2.0 Web client secret. |
+| `AGENTIC_AUTH_ALLOWED_EMAILS` | (empty) | Comma-separated Google account emails allowed to sign in. |
+| `AGENTIC_AUTH_TOKEN` | (empty) | Static bearer token for the CLI, launcher, and scripts (`Authorization: Bearer <token>`). Also read as `AGENTIC_AUTH_API_TOKEN`. |
+| `AGENTIC_AUTH_REDIRECT_URL` | (derived) | OAuth callback URL Google redirects to. Empty uses the server's `/api/auth/callback` URL. |
+| `AGENTIC_AUTH_SESSION_TTL_DAYS` | `30` | Days a sign-in session remains valid. |
 | `AGENTIC_GITHUB_LOGIN` | (empty) | The GitHub login that counts as you, for change-record suggestions. Empty auto-detects the authenticated `gh` account. |
 | `SLACK_TOKEN` | (empty) | Slack token the item view's poke action sends with (also `AGENTIC_SLACK_TOKEN`). A `xoxc-` web token needs `SLACK_COOKIE`; empty disables poking. |
 | `SLACK_COOKIE` | (empty) | The `xoxd-` cookie for a `xoxc-` token (also `AGENTIC_SLACK_COOKIE`). |
@@ -804,7 +813,7 @@ To run the tray on its own, use `make dev-tray` (or `uv run agentic-stack`). On 
 
 ## Limitations (v1)
 
-- Single-user, no auth, no multi-tenant isolation.
+- Single-user, no multi-tenant isolation; authentication is opt-in and covers one or more allowed Google accounts.
 - Integrations are lightweight: metadata/content pulled on demand, no OAuth
   webhooks or continuous sync.
 - Agent runs go through a durable queue: the API only enqueues, and a worker

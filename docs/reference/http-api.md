@@ -2,7 +2,16 @@
 
 The backend serves a JSON HTTP API under `/api`.
 The web app and the `agentic` CLI both drive it.
-There is no authentication, so expose it only on a trusted network.
+Authentication is opt-in: with `AGENTIC_AUTH_ENABLED=true`, requests need a signed-in session cookie or a bearer token, except health, the auth endpoints, and inbound webhook hooks. Otherwise expose it only on a trusted network.
+
+## Auth
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/auth/status` | Whether auth is enabled/configured and whether this request is authenticated. |
+| `GET` | `/api/auth/login` | Start Google OAuth sign-in (`?next=/path` returns there afterward). |
+| `GET` | `/api/auth/callback` | Google OAuth redirect target; creates the session cookie. |
+| `POST` | `/api/auth/logout` | Revoke the current session and clear its cookie. |
 
 ## Health
 

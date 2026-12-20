@@ -30,10 +30,11 @@ The built app installs as a PWA from the same URL.
 
 ## Keep it on a trusted network
 
-Agentic has no authentication and no multi-tenant isolation.
+Agentic has no authentication by default and no multi-tenant isolation.
 Anyone who can reach the port can read and change everything, and can trigger agent runs.
-The same applies to a managed tool's web UI: it has no login either, so anyone who can reach its port can read what it cached (its JSON-RPC endpoint does require the token the server generates).
-Expose it only on a trusted network, or over a private VPN such as Tailscale.
+Enable Google OAuth sign-in under [Configuration](../reference/configuration.md#authentication) (`AGENTIC_AUTH_ENABLED=true`) to require an allowed Google account, and set `AGENTIC_AUTH_TOKEN` for the CLI and launcher.
+The managed tools' web UIs have no login of their own, so anyone who can reach their ports can read what they cached (their JSON-RPC endpoints do require the token the server generates).
+Otherwise expose it only on a trusted network or over a private VPN such as Tailscale.
 
 ## Related
 
