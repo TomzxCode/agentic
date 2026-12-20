@@ -146,8 +146,8 @@ onMounted(() => loadHarnesses().catch((e) => store.notify(e.message, true)))
     <p class="faint" style="margin-top: 0">
       Any ACP-compatible coding agent. OpenCode v2 (<code>opencode2 acp</code>), v1 (<code>opencode acp</code>), and pi
       (<code>pi-acp</code>) are preconfigured. The default harness runs when a task does not pick one; the resume
-      command is what "open in terminal" copies. Text fields save when you leave them, and the model saves when you
-      pick one.
+      command is what "open in terminal" copies. Text fields save when you leave them, and the model saves when you pick
+      one.
     </p>
     <EntityCard v-for="h in fullHarnesses" :key="h.id">
       <template #title>

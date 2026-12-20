@@ -914,7 +914,7 @@ def write_reports(
         marker = {"step": step, "sha": sha, "verdict": verdict, "score": score, "reviewed_at": reviewed_at, **extra}
         body = [f"<!-- {json.dumps(marker)} -->", "", f"# {step.replace('-', ' ').title()}", ""]
         if step == "assess-pr-risk":
-            body += [f"Risk: {extra['risk'].title()}", "", f"Confidence: {extra['confidence'].title()}", ""]
+            body += [f"Risk: {str(extra['risk']).title()}", "", f"Confidence: {str(extra['confidence']).title()}", ""]
         body += ["The change is small and the tests cover the paths it touches.", ""]
         write(directory / f"{step}.{sha}.md", "\n".join(body))
 
