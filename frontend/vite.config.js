@@ -38,6 +38,9 @@ export default defineConfig({
         ]
       },
       workbox: {
+        // The ag-grid 37 main chunk exceeds workbox's 2 MiB default, which
+        // fails precaching; the app is local-first, so it must stay precached.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // /api, /saq, /docs and the OpenAPI schema are served by the backend,
         // not the SPA, so the service worker must not answer their navigations
         // with the precached index.
