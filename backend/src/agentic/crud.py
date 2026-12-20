@@ -40,6 +40,7 @@ def normalize_tags(tags: Iterable[str]) -> list[str]:
 # Human-readable names for fields that hold a foreign key.
 FIELD_LABELS = {
     "group_id": "group",
+    "project_id": "project",
     "harness_id": "harness",
     "waiting_on_person_id": "waiting on",
     "follow_up_at": "follow up",

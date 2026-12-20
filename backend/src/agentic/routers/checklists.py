@@ -41,7 +41,7 @@ from ..schemas.checklists import (
     ChecklistTemplateUpdate,
 )
 from ..schemas.tasks import TaskRead
-from ..task_statuses import default_status_value, get_task_statuses
+from ..task_statuses import default_status_value, get_statuses_for_project_id
 from .task_service import _task_read
 
 router = APIRouter(prefix="/api", tags=["checklists"])
@@ -234,7 +234,8 @@ async def convert_checklist_item(task_id: str, item_id: str, session: Session = 
 
     child = Task(
         title=item.text,
-        status=default_status_value(get_task_statuses(session)),
+        status=default_status_value(get_statuses_for_project_id(session, task.project_id)),
+        project_id=task.project_id,
         group_id=task.group_id,
         harness_id=task.harness_id,
         model=task.model,

@@ -41,6 +41,7 @@ one virtualenv.
 | **Association** | A link between an item and a task (many-to-many), with a note. |
 | **Person** | An individual a task or an item involves: a name plus optional email, handle, and notes. Linked to tasks and items many-to-many. |
 | **Worktree** | An isolated `git worktree` created for a task from a registered repository. |
+| **Project** | A mandatory grouping every task belongs to, with optional default executor and model and its own task statuses. A project can only be deleted once its tasks are moved or deleted. |
 | **Repository group** | A named set of repositories. Picking one on a task tells the agent those checkouts may hold information relevant to it. |
 | **Agent run** | One prompt sent to a harness in a working directory, delivered to the worker through the run queue. Events stream live to the UI. |
 | **Agent session** | An agent session recorded against a task: its session id, harness, working directory, and a label. A run records the session it produced; this records one you attach by hand (for example one opened in OpenChamber), and both build the links that reopen it. |
@@ -170,8 +171,9 @@ allow only the Google accounts you expect.
    summarize the discussion (if that run fails, use **Name & summarize** in the
    task's Context panel to retry). You can also expand "or pick from a repository",
    choose a registered repo, and pick an issue (filterable, newest first).
-   Optionally pick a **repository group** so the agent knows which checkouts to
-   consider, add **tags** to label the task, and set a **deadline** (a date; the
+   Optionally assign the task to a **project** and pick a **repository group**
+   so the agent knows which checkouts to consider, add **tags** to label the
+   task, and set a **deadline** (a date; the
    time defaults to 17:00, so you usually only pick the date). Tags show as pills
    on the task and in the sidebar; pick one in the sidebar or on the Tasks page
    to see only the tasks that carry it. A task with a deadline shows a Due badge
@@ -237,7 +239,7 @@ configured status, from Open through Archived) are filters: click one to show
 only the tasks in that status, including the closed ones, which the in-flight
 list otherwise hides; click it again to go back. The status list, its order,
 labels, and emoji are yours to set under **Settings → Task statuses**. The
-**Filters** pop-up collects search plus multi-select filters for tag, person,
+**Filters** pop-up collects search plus multi-select filters for project, tag, person,
 status, priority, repository, group, harness, requester, deadline, and deferral
 state, and shows how many values are selected. The **Display** pop-up holds
 **Group by**, **Sub group by**, **Sort by**, and the task table columns:
@@ -706,7 +708,7 @@ human-readable text otherwise (`--format text`). Point it elsewhere with
 AGENTIC_API_URL=http://box:8600 agentic task list | jq '.[].id'
 ```
 
-Resources: `task`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`,
+Resources: `task`, `project`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`,
 `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, plus `health`.
 
 ### Backend
@@ -742,6 +744,7 @@ GET                 /api/github/issues                   (issue picker for impor
 POST                /api/github/issues                   (create an issue)
 GET                 /api/github/issue                    (single issue by URL)
 GET/POST/PATCH/DELETE /api/groups                        (repository groups)
+GET/POST/PATCH/DELETE /api/projects                      (projects tasks belong to)
 GET                 /api/operations                      (provenance audit log)
 GET/POST            /api/stack                           (focus queue: list, push)
 POST                /api/stack/pop                       (complete current, promote next)

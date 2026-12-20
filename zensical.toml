@@ -51,6 +51,7 @@ nav = [
     { "Execution graphs" = "views/execution-graphs.md" },
     { "On call" = "views/on-call.md" },
     { "Webhooks" = "views/webhooks.md" },
+    { "Projects" = "views/projects.md" },
     { "Settings" = "views/settings.md" },
   ] },
   { "Reference" = [

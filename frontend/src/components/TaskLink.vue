@@ -12,7 +12,11 @@ defineProps({
 
 <template>
   <router-link :to="`/task/${task.id}`" class="btn sm ghost">
-    <StatusIcon :status="task.status" :label="statusLabel(task.status)" />
+    <StatusIcon
+      :status="task.status"
+      :label="statusLabel(task.status, task.project_id)"
+      :project-id="task.project_id || ''"
+    />
     <span class="task-link-title">{{ task.title }}</span>
   </router-link>
 </template>

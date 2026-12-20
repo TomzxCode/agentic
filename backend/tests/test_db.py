@@ -181,6 +181,7 @@ def test_ensure_columns_adds_missing_post_init_columns(monkeypatch, tmp_path):
     item_columns = {column["name"] for column in sqlalchemy.inspect(engine).get_columns("sourceitem")}
     assert "resume_command" in harness_columns
     assert "group_id" in task_columns
+    assert "project_id" in task_columns
     assert "client" in timeline_columns and "actor" in timeline_columns
     assert "title_custom" in item_columns
 
@@ -193,6 +194,33 @@ def test_ensure_columns_adds_missing_post_init_columns(monkeypatch, tmp_path):
 
     # A second pass is a no-op now that the columns exist.
     db._ensure_columns()
+
+
+def test_migrate_task_model_nullable_rebuilds_old_table(monkeypatch, tmp_path):
+    engine = _engine(tmp_path, "m.db")
+    with engine.begin() as conn:
+        conn.execute(
+            sqlalchemy.text(
+                "CREATE TABLE task (id VARCHAR PRIMARY KEY, title VARCHAR NOT NULL, "
+                "model VARCHAR NOT NULL DEFAULT '', project_id VARCHAR)"
+            )
+        )
+        conn.execute(sqlalchemy.text("CREATE INDEX ix_task_project_id ON task (project_id)"))
+        conn.execute(sqlalchemy.text("INSERT INTO task (id, title, model, project_id) VALUES ('t1', 'T', 'm', 'p1')"))
+    monkeypatch.setattr(db, "engine", engine)
+
+    db._migrate_task_model_nullable()
+
+    inspector = sqlalchemy.inspect(engine)
+    model_column = next(column for column in inspector.get_columns("task") if column["name"] == "model")
+    assert model_column["nullable"] is True
+    assert "ix_task_project_id" in {index["name"] for index in inspector.get_indexes("task")}
+    with engine.connect() as conn:
+        assert conn.execute(sqlalchemy.text("SELECT model FROM task WHERE id='t1'")).scalar() == "m"
+    with engine.begin() as conn:
+        conn.execute(sqlalchemy.text("UPDATE task SET model = NULL WHERE id='t1'"))
+    # A second pass leaves the already-nullable table alone.
+    db._migrate_task_model_nullable()
 
 
 def test_migrate_graph_schedules_to_triggers(monkeypatch, tmp_path):

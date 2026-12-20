@@ -1,3 +1,4 @@
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic import provenance
@@ -30,9 +31,9 @@ def test_harness_env_marks_the_process_as_an_agent():
 
 def test_declared_provenance_reaches_the_timeline_and_the_audit_log():
     with TestClient(app) as client:
-        created = client.post(
-            "/api/tasks",
-            json={"title": "Provenance"},
+        created = create_task(
+            client,
+            {"title": "Provenance"},
             headers={"X-Agentic-Client": "cli", "X-Agentic-Actor": "agent"},
         )
         task_id = created.json()["id"]
@@ -58,7 +59,7 @@ def test_declared_provenance_reaches_the_timeline_and_the_audit_log():
 
 def test_undeclared_provenance_defaults_to_api_and_human():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Defaults"}).json()["id"]
+        task_id = create_task(client, {"title": "Defaults"}).json()["id"]
         timeline = client.get(f"/api/tasks/{task_id}/timeline").json()
         assert all(event["client"] == "api" and event["actor"] == "human" for event in timeline)
         client.delete(f"/api/tasks/{task_id}")

@@ -8,19 +8,25 @@ import SearchSelect from './SearchSelect.vue'
 const props = defineProps({
   modelValue: { type: String, default: '' },
   variant: { type: String, default: 'inline' },
-  placeholder: { type: String, default: 'Executor' }
+  placeholder: { type: String, default: 'Executor' },
+  // Offer an empty value so a project task can go back to inheriting its
+  // executor from the project.
+  allowEmpty: { type: Boolean, default: false },
+  emptyLabel: { type: String, default: 'Inherit from project' }
 })
 defineEmits(['update:modelValue'])
 
 const select = ref(null)
 defineExpose({ activate: () => select.value?.activate?.() })
 
-const options = computed(() =>
-  store.harnesses.map((harness) => ({
+const options = computed(() => {
+  const list = store.harnesses.map((harness) => ({
     value: harness.id,
     label: `${harness.name}${harness.available === false ? ' (unavailable)' : ''}`
   }))
-)
+  if (props.allowEmpty) list.unshift({ value: '', label: props.emptyLabel })
+  return list
+})
 </script>
 
 <template>

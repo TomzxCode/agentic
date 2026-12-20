@@ -28,7 +28,7 @@ from .models.changes import Change
 from .models.items import Association, SourceItem
 from .models.tasks import Task
 from .settings_store import resolve_github_login
-from .task_statuses import closed_status_values, get_task_statuses
+from .task_statuses import closed_status_values, get_statuses_for_project_id
 
 log = structlog.get_logger(__name__)
 
@@ -84,8 +84,11 @@ def record_merged_pr_changes(
     if not candidates:
         return []
 
-    change_ignored = closed_status_values(get_task_statuses(session)) - {"done"}
     tasks = {task.id: task for task in session.exec(select(Task)).all()}
+    ignored_by_task = {
+        task.id: closed_status_values(get_statuses_for_project_id(session, task.project_id)) - {"done"}
+        for task in tasks.values()
+    }
     task_ids_by_item: dict[str, list[str]] = {}
     for assoc in session.exec(select(Association)).all():
         task_ids_by_item.setdefault(assoc.item_id, []).append(assoc.task_id)
@@ -97,7 +100,7 @@ def record_merged_pr_changes(
     for item in candidates:
         for task_id in task_ids_by_item.get(item.id, []):
             task = tasks.get(task_id)
-            if task is None or task.status in change_ignored:
+            if task is None or task.status in ignored_by_task.get(task.id, set()):
                 continue
             recorded = changes_by_task.setdefault(task_id, [])
             if change_references(recorded, item):

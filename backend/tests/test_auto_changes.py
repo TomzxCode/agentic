@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlalchemy import delete as sa_delete
 from sqlmodel import Session, col, select
@@ -199,7 +200,7 @@ def test_linking_a_merged_pr_records_a_change(monkeypatch):
     with TestClient(app) as client:
         client.patch("/api/settings", json={"github_login": "me"})
         try:
-            task = client.post("/api/tasks", json={"title": "Auto record"}).json()
+            task = create_task(client, {"title": "Auto record"}).json()
             url = "https://github.com/auto-test/repo/pull/7001"
             associated = client.post(
                 f"/api/tasks/{task['id']}/items",

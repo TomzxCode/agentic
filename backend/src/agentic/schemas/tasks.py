@@ -27,6 +27,7 @@ class TaskCreate(BaseModel):
     follow_up_at: UtcDateTime | None = None
     snoozed_until: UtcDateTime | None = None
     repository_ids: list[str] = []
+    project_id: str
     group_id: str | None = None
     harness_id: str | None = None
     model: str | None = None
@@ -49,6 +50,7 @@ class TaskUpdate(BaseModel):
     follow_up_at: UtcDateTime | None = None
     snoozed_until: UtcDateTime | None = None
     repository_ids: list[str] | None = None
+    project_id: str | None = None
     group_id: str | None = None
     harness_id: str | None = None
     model: str | None = None
@@ -95,9 +97,16 @@ class TaskRead(ORMModel):
     repository_ids: list[str] = []
     person_ids: list[str] = []
     requester_ids: list[str] = []
+    project_id: str | None = None
+    project_name: str | None = None
     group_id: str | None = None
     harness_id: str | None = None
-    model: str = ""
+    # Null means inherit: the project's default executor/model when the task is
+    # in a project, else the app default.
+    model: str | None = None
+    # The executor and model the task actually resolves to after inheritance.
+    effective_harness_id: str = ""
+    effective_model: str = ""
     summary: str
     # Open checklist items, and the first one, so list views can show progress
     # without loading every task's full checklist.

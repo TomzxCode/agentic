@@ -16,7 +16,7 @@ from ..schemas.tasks import (
     TaskRead,
     TimelineRead,
 )
-from ..task_statuses import closed_status_values, get_task_statuses
+from ..task_statuses import closed_status_values, get_statuses_for_project_id
 from .task_service import _detail, _task_reads
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -27,11 +27,14 @@ def list_tasks(
     status: str | None = None,
     q: str | None = None,
     tag: list[str] = Query(default=[]),
+    project_id: str | None = None,
     session: Session = Depends(get_session),
 ) -> list[TaskRead]:
     query = select(Task).order_by(col(Task.updated_at).desc())
     if status:
         query = query.where(Task.status == status)
+    if project_id:
+        query = query.where(Task.project_id == project_id)
     tasks = list(session.exec(query).all())
     # A task matches only when it carries every requested tag (AND).
     wanted = set(normalize_tags(tag))
@@ -64,8 +67,16 @@ def list_deadlines(within_days: int = 7, session: Session = Depends(get_session)
         .where(col(Task.deadline) <= cutoff)
         .order_by(col(Task.deadline))
     ).all()
-    closed = closed_status_values(get_task_statuses(session))
-    filtered = [task for task in tasks if task.status not in closed]
+    closed_by_project: dict[str | None, set[str]] = {}
+
+    def is_closed(task: Task) -> bool:
+        if task.project_id not in closed_by_project:
+            closed_by_project[task.project_id] = closed_status_values(
+                get_statuses_for_project_id(session, task.project_id)
+            )
+        return task.status in closed_by_project[task.project_id]
+
+    filtered = [task for task in tasks if not is_closed(task)]
     return _task_reads(session, filtered)
 
 

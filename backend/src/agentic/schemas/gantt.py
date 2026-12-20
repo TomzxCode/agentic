@@ -15,6 +15,7 @@ class GanttTask(BaseModel):
     id: str
     title: str
     status: str
+    project_id: str | None = None
     priority: int
     created_at: datetime
     updated_at: datetime

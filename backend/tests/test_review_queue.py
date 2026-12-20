@@ -7,6 +7,7 @@ import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -515,7 +516,7 @@ def test_review_queue_reports_the_tasks_a_tracked_pr_is_associated_to(tmp_path, 
             "/api/items",
             json={"url": "https://github.com/TomzxCode/agentic/pull/42", "fetch": False},
         ).json()
-        task = client.post("/api/tasks", json={"title": "Land the PR"}).json()
+        task = create_task(client, {"title": "Land the PR"}).json()
         # Link the item to the task directly: the associate endpoint would fetch
         # the item from GitHub, which a unit test must not do.
         with Session(engine) as session:
@@ -555,7 +556,7 @@ def test_task_review_queue_is_scoped_to_the_tasks_own_prs(tmp_path, monkeypatch)
             "/api/items",
             json={"url": "https://github.com/TomzxCode/agentic/pull/42", "fetch": False},
         ).json()
-        task = client.post("/api/tasks", json={"title": "Land the PR"}).json()
+        task = create_task(client, {"title": "Land the PR"}).json()
         with Session(engine) as session:
             session.add(Association(task_id=task["id"], item_id=item["id"], note=""))
             session.commit()
@@ -578,7 +579,7 @@ def test_task_review_queue_is_empty_when_the_task_links_no_pr(tmp_path, monkeypa
     _write_pr(tmp_path, "TomzxCode", "agentic", 42, sha="abc1234", steps=ALL_STEPS)
 
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "No PR"}).json()
+        task = create_task(client, {"title": "No PR"}).json()
         queue = client.get(f"/api/reviews/task/{task['id']}").json()
         assert queue["counts"]["total"] == 0 and queue["prs"] == []
         client.delete(f"/api/tasks/{task['id']}")

@@ -10,7 +10,10 @@ const props = defineProps({
   harnessId: { type: String, default: '' },
   modelValue: { type: String, default: '' },
   variant: { type: String, default: 'inline' },
-  placeholder: { type: String, default: 'Model' }
+  placeholder: { type: String, default: 'Model' },
+  // Offer an empty value so a project task can go back to inheriting its model.
+  allowEmpty: { type: Boolean, default: false },
+  emptyLabel: { type: String, default: 'Inherit from project' }
 })
 defineEmits(['update:modelValue'])
 
@@ -45,6 +48,7 @@ const options = computed(() => {
   const list = choices.value.map((choice) => ({ value: choice.value, label: choice.name }))
   const value = String(props.modelValue || '')
   if (value && !list.some((option) => option.value === value)) list.unshift({ value, label: value })
+  if (props.allowEmpty) list.unshift({ value: '', label: props.emptyLabel })
   return list
 })
 </script>

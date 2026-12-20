@@ -3,6 +3,7 @@
 import threading
 import time
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -83,7 +84,7 @@ def test_harness_crud_and_delete_detaches_task():
         assert created.status_code == 201
         harness_id = created.json()["id"]
 
-        task = client.post("/api/tasks", json={"title": "T", "harness_id": harness_id}).json()
+        task = create_task(client, {"title": "T", "harness_id": harness_id}).json()
         assert task["harness_id"] == harness_id
 
         updated = client.patch(f"/api/harnesses/{harness_id}", json={"model": "gpt-x"})
@@ -125,7 +126,7 @@ def test_harness_models_returns_what_the_harness_offers(monkeypatch):
 def test_create_run_records_the_requested_model(monkeypatch):
     monkeypatch.setattr(agents_router, "enqueue_run", _no_enqueue)
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "M"}).json()
+        task = create_task(client, {"title": "M"}).json()
 
         run = client.post(f"/api/tasks/{task['id']}/runs", json={"prompt": "x", "model": "zai/glm"}).json()
         assert run["requested_model"] == "zai/glm"
@@ -133,9 +134,9 @@ def test_create_run_records_the_requested_model(monkeypatch):
         assert run["model_name"] is None
         assert client.get(f"/api/runs/{run['id']}").json()["requested_model"] == "zai/glm"
 
-        # A blank model uses the task's own model, not an explicit "" override.
+        # A blank model uses the task's effective model, not an explicit "" override.
         plain = client.post(f"/api/tasks/{task['id']}/runs", json={"prompt": "x", "model": "  "}).json()
-        assert plain["requested_model"] == (task.get("model") or None)
+        assert plain["requested_model"] == (task.get("effective_model") or None)
 
         client.delete(f"/api/tasks/{task['id']}")
 
@@ -149,29 +150,35 @@ def test_task_defaults_and_updates_its_executor_and_model():
         try:
             defaults = next(h for h in client.get("/api/harnesses").json() if h["is_default"])
 
-            # A task created without naming either gets the default executor
-            # and a model, like its status and priority.
-            task = client.post("/api/tasks", json={"title": "T"}).json()
-            assert task["harness_id"] == defaults["id"]
-            assert isinstance(task["model"], str)
-            assert "model" in task
+            # A task in a project inherits the project's executor and model by
+            # keeping its own null until explicitly set.
+            task = create_task(client, {"title": "T"}).json()
+            assert task["harness_id"] is None
+            assert task["model"] is None
+            assert task["effective_harness_id"] == defaults["id"]
+            assert isinstance(task["effective_model"], str)
 
-            # Naming an executor brings its model along.
-            custom = client.post("/api/tasks", json={"title": "C", "harness_id": harness_id}).json()
+            # Naming an executor stores an override; without an explicit model
+            # the task still inherits the project's model.
+            custom = create_task(client, {"title": "C", "harness_id": harness_id}).json()
             assert custom["harness_id"] == harness_id
-            assert custom["model"] == "custom/model"
+            assert custom["model"] is None
+            assert custom["effective_model"] == "custom/model"
 
-            # Changing executor without naming a model switches to the new one;
+            # Changing executor resets the model override to inherited;
             # naming a model overrides it.
             moved = client.patch(f"/api/tasks/{task['id']}", json={"harness_id": harness_id}).json()
             assert moved["harness_id"] == harness_id
-            assert moved["model"] == "custom/model"
+            assert moved["model"] is None
+            assert moved["effective_model"] == "custom/model"
 
             changed = client.patch(f"/api/tasks/{task['id']}", json={"model": "other/model"}).json()
             assert changed["model"] == "other/model"
+            assert changed["effective_model"] == "other/model"
 
-            restored = client.patch(f"/api/tasks/{task['id']}", json={"model": ""}).json()
-            assert restored["model"] == "custom/model"
+            restored = client.patch(f"/api/tasks/{task['id']}", json={"model": None}).json()
+            assert restored["model"] is None
+            assert restored["effective_model"] == "custom/model"
 
             client.delete(f"/api/tasks/{task['id']}")
             client.delete(f"/api/tasks/{custom['id']}")
@@ -190,7 +197,7 @@ def test_create_run_dispatches_and_records_timeline(monkeypatch, tmp_path):
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        task = client.post("/api/tasks", json={"title": "R", "repository_ids": [repo["id"]]}).json()
+        task = create_task(client, {"title": "R", "repository_ids": [repo["id"]]}).json()
 
         assert client.post(f"/api/tasks/{task['id']}/runs", json={"prompt": "   "}).status_code == 400
 
@@ -219,7 +226,7 @@ def test_create_run_dispatches_and_records_timeline(monkeypatch, tmp_path):
 def test_create_run_resolves_cwd_variants(monkeypatch, tmp_path):
     monkeypatch.setattr(agents_router, "enqueue_run", _no_enqueue)
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "C"}).json()
+        task = create_task(client, {"title": "C"}).json()
 
         # An explicit cwd wins.
         run = client.post(f"/api/tasks/{task['id']}/runs", json={"prompt": "x", "cwd": str(tmp_path)}).json()
@@ -244,7 +251,7 @@ def test_create_run_uses_a_worktree(monkeypatch, tmp_path):
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        task = client.post("/api/tasks", json={"title": "W", "repository_ids": [repo["id"]]}).json()
+        task = create_task(client, {"title": "W", "repository_ids": [repo["id"]]}).json()
         worktree = client.post(f"/api/tasks/{task['id']}/worktrees", json={}).json()
 
         explicit = client.post(
@@ -267,9 +274,9 @@ def test_refresh_context_builds_a_prompt_and_dispatches(monkeypatch, tmp_path):
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
         group = client.post("/api/groups", json={"name": "G", "repository_ids": [repo["id"]]}).json()
-        task = client.post(
-            "/api/tasks",
-            json={"title": "Ctx", "description": "desc", "group_id": group["id"], "repository_ids": [repo["id"]]},
+        task = create_task(
+            client,
+            {"title": "Ctx", "description": "desc", "group_id": group["id"], "repository_ids": [repo["id"]]},
         ).json()
         client.post(f"/api/tasks/{task['id']}/items", json={"item": {"content": "a note", "fetch": False}})
 
@@ -351,7 +358,7 @@ def test_stored_events_carry_the_payload_under_the_streams_key():
 def test_stream_run_delivers_events_written_after_subscribe():
     """A worker runs in another process, so its persisted events must be polled."""
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "worker stream"}).json()
+        task = create_task(client, {"title": "worker stream"}).json()
         # Create the run after startup, so the startup reconcile does not touch it.
         with Session(engine) as session:
             run = AgentRun(task_id=task["id"], prompt="p", status=RunStatus.running)

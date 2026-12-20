@@ -24,8 +24,9 @@ It is also the page that drives the agent, so the prompt, the worktree, and the 
 
 | Field | What you can do |
 | --- | --- |
-| Status, Priority | Pick a new value; it saves at once. The statuses are the configured list. |
-| Executor, Model | Pick the ACP harness that runs the task and its model. Every task has both, defaulting to the configured default harness and its own model; changing the executor switches to that executor's default model. |
+| Status, Priority | Pick a new value; it saves at once. The statuses are the configured list: a task in a project uses the project's own task statuses, otherwise the app-level list in Settings. |
+| Project | The project the task belongs to. Every task has one; there is no `No project` state. A project with tasks cannot be deleted until they move elsewhere. |
+| Executor, Model | Pick the ACP harness that runs the task and its model. In a project, both show `Inherit from project` when the task keeps them null; choosing `Inherit from project` clears the task override so the project default applies again. Changing the executor clears the task model back to inherited. |
 | Deadline | Pick a date and time. `Enter` confirms, `Esc` cancels, clicking away without a change cancels. |
 | Waiting on | Name the person you are waiting on and an optional check-back date. The task becomes `Blocked on human` and leaves the stack until the date passes or you clear the person. |
 | Snooze | Park the task until a date without changing its status. It returns to the stack when the date passes. |
@@ -67,7 +68,7 @@ Drag an item's `⠿` handle to move it, or focus the handle and press `↑` / `�
 A converted item shows its task's status in front of the item, and choosing a new status there changes the task.
 Moving the task to `done` also marks the item done; moving it back out of `done` leaves the item alone, so its own state stays the record of the step.
 The converted item's text shows the task title, so editing it renames the task.
-The new task inherits the parent's group, harness, and repositories, and picks up any checklist templates it matches.
+The new task inherits the parent's project, group, harness, and repositories, and picks up any checklist templates it matches.
 
 ### The agent panel
 

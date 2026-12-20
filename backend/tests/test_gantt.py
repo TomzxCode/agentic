@@ -1,3 +1,4 @@
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -5,7 +6,7 @@ from agentic.main import app
 
 def test_gantt_lists_active_tasks_with_markers():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Ship the Gantt page"}).json()["id"]
+        task_id = create_task(client, {"title": "Ship the Gantt page"}).json()["id"]
         client.patch(f"/api/tasks/{task_id}", json={"status": "in_progress"})
 
         rows = client.get("/api/gantt").json()
@@ -23,7 +24,7 @@ def test_gantt_lists_active_tasks_with_markers():
 
 def test_gantt_hides_done_unless_asked():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Finished work"}).json()["id"]
+        task_id = create_task(client, {"title": "Finished work"}).json()["id"]
         client.patch(f"/api/tasks/{task_id}", json={"status": "done"})
 
         assert all(r["id"] != task_id for r in client.get("/api/gantt").json())

@@ -23,8 +23,15 @@ from sqlmodel import Session, col, select
 from .checklists import apply_task_templates, complete_items_for_converted_task
 from .crud import add_timeline
 from .models.base import TaskStatus, utcnow
+from .models.projects import Project
 from .models.tasks import StackEntry, Task, TaskSession
-from .task_statuses import default_status_value, get_task_statuses, in_flight_status_values
+from .services.projects import default_project
+from .task_statuses import (
+    default_status_value,
+    get_project_statuses,
+    get_statuses_for_project_id,
+    in_flight_status_values,
+)
 
 
 class EntryStats(TypedDict):
@@ -196,15 +203,23 @@ def sync_stack(session: Session, now: datetime | None = None) -> list[StackEntry
     now = now or utcnow()
     tasks = session.exec(select(Task).order_by(col(Task.created_at).desc())).all()
     by_id = {task.id: task for task in tasks}
-    in_flight = set(in_flight_status_values(get_task_statuses(session)))
-    inflight = [task for task in tasks if task.status in in_flight]
+    in_flight_cache: dict[str | None, set[str]] = {}
+
+    def in_flight_for(task: Task) -> set[str]:
+        if task.project_id not in in_flight_cache:
+            in_flight_cache[task.project_id] = set(
+                in_flight_status_values(get_statuses_for_project_id(session, task.project_id))
+            )
+        return in_flight_cache[task.project_id]
+
+    inflight = [task for task in tasks if task.status in in_flight_for(task)]
 
     entries = active_entries(session)
     kept: list[StackEntry] = []
     dropped: list[tuple[StackEntry, str | None]] = []
     for entry in entries:
         task = by_id.get(entry.task_id)
-        if task is None or task.status not in in_flight:
+        if task is None or task.status not in in_flight_for(task):
             dropped.append((entry, None))
         elif is_parked(task, now):
             dropped.append((entry, "parked"))
@@ -255,16 +270,21 @@ def push(
     description: str = "",
     position: str = "top",
     task: Task | None = None,
+    project_id: str | None = None,
     now: datetime | None = None,
 ) -> list[StackEntry]:
     """Add a task to the stack. ``position`` is top, next (after current), or last."""
     now = now or utcnow()
     entries = active_entries(session)
     if task is None:
+        project = session.get(Project, project_id) if project_id else default_project(session)
+        if project is None:
+            raise ValueError("Project not found")
         task = Task(
             title=title.strip(),
             description=description.strip(),
-            status=default_status_value(get_task_statuses(session)),
+            status=default_status_value(get_project_statuses(session, project)),
+            project_id=project.id,
         )
         session.add(task)
         session.commit()
@@ -279,7 +299,7 @@ def push(
         task.waiting_on_person_id = None
         task.follow_up_at = None
         if was_waiting and task.status == TaskStatus.blocked_on_human:
-            task.status = default_status_value(get_task_statuses(session))
+            task.status = default_status_value(get_statuses_for_project_id(session, task.project_id))
         task.updated_at = now
         session.add(task)
 
@@ -416,11 +436,18 @@ def seconds_until_change(session: Session, *, now: datetime | None = None, cap: 
     """
     now = now or utcnow()
     dates: list[datetime] = []
-    in_flight = in_flight_status_values(get_task_statuses(session))
-    for snoozed_until, follow_up_at in session.exec(
-        select(Task.snoozed_until, Task.follow_up_at).where(col(Task.status).in_(in_flight))
-    ).all():
-        for value in (snoozed_until, follow_up_at):
+    in_flight_cache: dict[str | None, set[str]] = {}
+    tasks = session.exec(
+        select(Task).where(or_(col(Task.snoozed_until).is_not(None), col(Task.follow_up_at).is_not(None)))
+    ).all()
+    for task in tasks:
+        if task.project_id not in in_flight_cache:
+            in_flight_cache[task.project_id] = set(
+                in_flight_status_values(get_statuses_for_project_id(session, task.project_id))
+            )
+        if task.status not in in_flight_cache[task.project_id]:
+            continue
+        for value in (task.snoozed_until, task.follow_up_at):
             moment = _as_utc(value)
             if moment is not None and moment > now:
                 dates.append(moment)

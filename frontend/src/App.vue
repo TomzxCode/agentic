@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from './api'
-import { defaultStatusValue, isClosedStatus, store, timeAgo } from './store'
+import { defaultStatusValue, isClosedStatus, statusesForProject, store, timeAgo } from './store'
 import SearchSelect from './components/SearchSelect.vue'
 import RepositorySelect from './components/RepositorySelect.vue'
 import ExecutorSelect from './components/ExecutorSelect.vue'
@@ -95,27 +95,33 @@ const {
 // back to the full sidebar restores the size the user chose.
 const sidebarColumnWidth = computed(() => (sidebarIsRail.value ? SIDEBAR_RAIL_PX : sidebarWidth.value))
 const defaultHarnessId = () => (store.harnesses.find((h) => h.is_default) || store.harnesses[0])?.id || ''
+const firstProjectId = () => store.projects[0]?.id || ''
 const draft = ref({
   title: '',
   description: '',
   status: defaultStatusValue(),
   priority: 2,
-  harness_id: defaultHarnessId(),
+  harness_id: '',
   model: '',
   tags: [],
   deadline: null,
   repository_ids: [],
+  project_id: firstProjectId(),
   group_id: '',
   github_url: '',
   slack_url: ''
 })
 
 watch(
-  () => store.harnesses,
-  (harnesses) => {
-    if (!draft.value.harness_id && harnesses.length) draft.value.harness_id = defaultHarnessId()
-  }
+  () => store.projects,
+  (projects) => {
+    if (!draft.value.project_id || !projects.some((project) => project.id === draft.value.project_id)) {
+      draft.value.project_id = projects[0]?.id || ''
+    }
+  },
+  { deep: true }
 )
+
 watch(
   () => draft.value.harness_id,
   (id, previous) => {
@@ -135,13 +141,15 @@ const loadingIssue = ref(false)
 // What a GitHub preview auto-filled, so switching source can undo it.
 let importPrefill = { title: '', description: '' }
 
+const draftStatuses = computed(() => statusesForProject(draft.value.project_id))
 watch(
-  () => store.statuses,
-  (statuses) => {
-    if (!statuses.some((status) => status.value === draft.value.status)) {
-      draft.value.status = defaultStatusValue()
+  () => [draft.value.project_id, store.statuses, store.projects],
+  () => {
+    if (!draftStatuses.value.some((status) => status.value === draft.value.status)) {
+      draft.value.status = defaultStatusValue(draft.value.project_id)
     }
-  }
+  },
+  { deep: true }
 )
 
 watch(
@@ -164,11 +172,11 @@ const priorityOptions = [
   { value: 3, label: 'Urgent', icon: PriorityIcon, iconProps: { priority: 3, label: 'Urgent' } }
 ]
 const statusOptions = computed(() =>
-  store.statuses.map((status) => ({
+  draftStatuses.value.map((status) => ({
     value: status.value,
     label: status.label,
     icon: StatusIcon,
-    iconProps: { status: status.value, label: status.label }
+    iconProps: { status: status.value, label: status.label, projectId: draft.value.project_id || '' }
   }))
 )
 // Repositories of the most recently created task, offered as quick picks.
@@ -185,6 +193,24 @@ const groupOptions = computed(() => [
   { value: '', label: 'None' },
   ...store.groups.map((g) => ({ value: g.id, label: g.name }))
 ])
+const projectOptions = computed(() => store.projects.map((project) => ({ value: project.id, label: project.name })))
+const draftProject = computed(() => store.projects.find((project) => project.id === draft.value.project_id) || null)
+const draftEffectiveHarnessId = computed(() => {
+  if (draft.value.harness_id) return draft.value.harness_id
+  if (draftProject.value?.harness_id) return draftProject.value.harness_id
+  return defaultHarnessId()
+})
+const draftExecutorLabel = computed(() => {
+  const project = draftProject.value
+  if (!project) return 'Default executor'
+  const harness = store.harnesses.find((entry) => entry.id === project.harness_id)
+  return project.harness_id ? `Inherit from project (${harness?.name || project.harness_id})` : 'Inherit from project'
+})
+const draftModelLabel = computed(() => {
+  const project = draftProject.value
+  if (!project) return 'Executor default model'
+  return project.model ? `Inherit from project (${project.model})` : 'Inherit from project'
+})
 // Picking a group fills the repository list with that group's repositories.
 watch(
   () => draft.value.group_id,
@@ -284,11 +310,12 @@ function resetDraft() {
     description: '',
     status: defaultStatusValue(),
     priority: 2,
-    harness_id: defaultHarnessId(),
+    harness_id: '',
     model: '',
     tags: [],
     deadline: null,
     repository_ids: [],
+    project_id: firstProjectId(),
     group_id: '',
     github_url: '',
     slack_url: ''
@@ -408,12 +435,19 @@ function clearImport() {
 }
 
 async function createTask() {
-  if (!draft.value.title.trim() && !draft.value.github_url && !draft.value.slack_url.trim()) return
+  if (
+    !draft.value.project_id ||
+    (!draft.value.title.trim() && !draft.value.github_url && !draft.value.slack_url.trim())
+  )
+    return
   try {
     const task = await api.tasks.create({
       ...draft.value,
       priority: Number(draft.value.priority),
       repository_ids: [...draft.value.repository_ids],
+      project_id: draft.value.project_id,
+      harness_id: draft.value.harness_id || (draft.value.project_id ? null : defaultHarnessId() || null),
+      model: draft.value.model || (draft.value.project_id ? null : ''),
       group_id: draft.value.group_id || null,
       github_url: draft.value.github_url || null,
       slack_url: draft.value.slack_url.trim() || null
@@ -464,6 +498,7 @@ function onUnauthorized() {
 async function loadAppData() {
   await refresh()
   await store.loadGroups().catch(() => {})
+  await store.loadProjects().catch(() => {})
   await store.loadRepositories().catch(() => {})
   await store.loadPeople().catch(() => {})
   await store.loadItems().catch(() => {})
@@ -537,7 +572,11 @@ onUnmounted(() => {
           {{ store.tasks.length ? 'All caught up.' : 'No tasks yet.' }}
         </div>
         <div v-for="p in sidebarTasks" :key="p.id" class="task-card" :class="{ active: route.params.id === p.id }">
-          <StatusSelect :model-value="p.status" @update:model-value="(value) => changeStatus(p, value)" />
+          <StatusSelect
+            :model-value="p.status"
+            :project-id="p.project_id || ''"
+            @update:model-value="(value) => changeStatus(p, value)"
+          />
           <router-link :to="`/task/${p.id}`" class="task-link" @click="sidebarOpen = false">
             <span class="t">{{ p.title }}</span>
             <span v-if="p.checklist_open" class="badge checklist" :title="`${p.checklist_open} open checklist items`">{{
@@ -742,12 +781,25 @@ onUnmounted(() => {
           <SearchSelect v-model="draft.priority" :options="priorityOptions" :sort="false" placeholder="Priority" />
         </div>
         <div class="field">
+          <label>Project</label>
+          <SearchSelect v-model="draft.project_id" :options="projectOptions" placeholder="Choose a project" />
+          <p v-if="!store.projects.length" class="faint" style="margin: 6px 0 0">
+            Create a project first on the <router-link to="/projects">Projects</router-link> page.
+          </p>
+        </div>
+        <div class="field">
           <label>Executor</label>
-          <ExecutorSelect v-model="draft.harness_id" variant="field" />
+          <ExecutorSelect v-model="draft.harness_id" variant="field" allow-empty :empty-label="draftExecutorLabel" />
         </div>
         <div class="field">
           <label>Model</label>
-          <ModelSelect v-model="draft.model" :harness-id="draft.harness_id" variant="field" />
+          <ModelSelect
+            v-model="draft.model"
+            :harness-id="draftEffectiveHarnessId"
+            variant="field"
+            allow-empty
+            :empty-label="draftModelLabel"
+          />
         </div>
         <div class="field">
           <label>Deadline (optional)</label>
@@ -786,7 +838,7 @@ onUnmounted(() => {
           <button class="btn ghost" @click="showNew = false">Cancel</button>
           <button
             class="btn primary"
-            :disabled="!draft.title.trim() && !draft.github_url && !draft.slack_url.trim()"
+            :disabled="!draft.project_id || (!draft.title.trim() && !draft.github_url && !draft.slack_url.trim())"
             @click="createTask"
           >
             Create

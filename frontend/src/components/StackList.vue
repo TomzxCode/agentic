@@ -240,6 +240,7 @@ onUnmounted(() => {
           <td class="stack-status-cell" @click.stop @keydown.stop>
             <StatusSelect
               :model-value="entry.task?.status"
+              :project-id="entry.task?.project_id || ''"
               @update:model-value="(value) => changeStatus(entry, value)"
             />
           </td>

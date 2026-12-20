@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, col, select
 
-from ..agents.harnesses import get_harness
+from ..agents.harnesses import get_harness, resolve_task_execution
 from ..checklists import checklist_items
 from ..config import settings
 from ..crud import add_timeline, get_or_404, get_task_or_404
@@ -22,6 +22,7 @@ from ..links import run_read
 from ..models.agents import AgentEvent, AgentRun
 from ..models.base import RunStatus, utcnow
 from ..models.items import Association, SourceItem
+from ..models.projects import Project
 from ..models.repositories import Repository, TaskRepository, Worktree
 from ..models.tasks import Task
 from ..schemas.runs import AgentEventRead, ContextPreview, RunCreate, RunRead
@@ -79,12 +80,14 @@ def _spawn(
     worktree_id: str | None,
     model: str | None = None,
 ) -> AgentRun:
-    harness = get_harness(session, harness_id or task.harness_id)
+    task_harness, task_model = resolve_task_execution(session, task)
+    harness = get_harness(session, harness_id) if harness_id else task_harness
     selected_model = (model or "").strip()
-    # A run on the task's own executor inherits its model unless this run picks
-    # one; switching executors for one run otherwise uses the new one's default.
-    if not selected_model and (not harness_id or harness.id == task.harness_id):
-        selected_model = (task.model or "").strip()
+    # A run on the task's effective executor inherits its effective model
+    # unless this run picks one; switching executors for one run otherwise uses
+    # the new one's default.
+    if not selected_model and harness.id == task_harness.id:
+        selected_model = task_model
     run = AgentRun(
         task_id=task.id,
         harness_id=harness.id,
@@ -173,11 +176,13 @@ async def refresh_context(task_id: str, session: Session = Depends(get_session))
                 "repositories": paths,
             }
 
+    project = session.get(Project, task.project_id) if task.project_id else None
     task_ctx = {
         "title": task.title,
         "description": task.description,
         "status": task.status,
         "priority": task.priority,
+        "project": {"name": project.name, "description": project.description} if project is not None else None,
         "repositories": repositories,
         "group": group,
         "worktrees": worktrees,

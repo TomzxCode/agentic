@@ -1,5 +1,6 @@
 """Worktrees: creating one resolves the repository from the task when not given."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -17,7 +18,7 @@ def test_create_worktree_falls_back_to_task_repository(monkeypatch, tmp_path):
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        task = client.post("/api/tasks", json={"title": "T", "repository_ids": [repo["id"]]}).json()
+        task = create_task(client, {"title": "T", "repository_ids": [repo["id"]]}).json()
 
         # No repository_id in the payload: it resolves to the task's repository.
         response = client.post(f"/api/tasks/{task['id']}/worktrees", json={})
@@ -32,7 +33,7 @@ def test_create_worktree_falls_back_to_task_repository(monkeypatch, tmp_path):
 def test_create_worktree_without_repository_is_rejected(monkeypatch):
     monkeypatch.setattr(worktrees_router, "create_worktree", lambda *args, **kwargs: None)
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "T"}).json()
+        task = create_task(client, {"title": "T"}).json()
         response = client.post(f"/api/tasks/{task['id']}/worktrees", json={})
         assert response.status_code == 400
         client.delete(f"/api/tasks/{task['id']}")
@@ -44,7 +45,7 @@ def test_create_worktree_with_explicit_repository_and_list(monkeypatch, tmp_path
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        task = client.post("/api/tasks", json={"title": "T"}).json()
+        task = create_task(client, {"title": "T"}).json()
 
         response = client.post(
             f"/api/tasks/{task['id']}/worktrees",
@@ -67,7 +68,7 @@ def test_create_worktree_with_explicit_repository_and_list(monkeypatch, tmp_path
 def test_create_worktree_unknown_repository_is_404(monkeypatch):
     monkeypatch.setattr(worktrees_router, "create_worktree", lambda *args, **kwargs: None)
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "T"}).json()
+        task = create_task(client, {"title": "T"}).json()
         response = client.post(f"/api/tasks/{task['id']}/worktrees", json={"repository_id": "nope"})
         assert response.status_code == 404
         client.delete(f"/api/tasks/{task['id']}")
@@ -82,7 +83,7 @@ def test_create_worktree_git_failure_is_a_400(monkeypatch, tmp_path):
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        task = client.post("/api/tasks", json={"title": "T", "repository_ids": [repo["id"]]}).json()
+        task = create_task(client, {"title": "T", "repository_ids": [repo["id"]]}).json()
 
         response = client.post(f"/api/tasks/{task['id']}/worktrees", json={})
         assert response.status_code == 400
@@ -104,7 +105,7 @@ def test_delete_worktree_removes_it_from_disk_and_marks_removed(monkeypatch, tmp
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        task = client.post("/api/tasks", json={"title": "T", "repository_ids": [repo["id"]]}).json()
+        task = create_task(client, {"title": "T", "repository_ids": [repo["id"]]}).json()
         worktree = client.post(f"/api/tasks/{task['id']}/worktrees", json={}).json()
 
         assert client.delete(f"/api/tasks/{task['id']}/worktrees/{worktree['id']}").status_code == 204

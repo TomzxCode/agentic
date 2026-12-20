@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, col, select
 
+from ..agents.harnesses import resolve_task_execution
 from ..crud import add_timeline, get_task_or_404
 from ..db import get_session
 from ..events import bus
@@ -32,9 +33,9 @@ lookup_router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
 
 def _resolve_harness_id(session: Session, task: Task, harness_id: str | None) -> str | None:
-    """Pick the harness a session runs on: the explicit one, else the task's."""
+    """Pick the harness a session runs on: the explicit one, else the task's effective one."""
     if not harness_id:
-        return task.harness_id
+        return resolve_task_execution(session, task)[0].id
     if session.get(Harness, harness_id) is None:
         raise HTTPException(status_code=404, detail="Harness not found")
     return harness_id

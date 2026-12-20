@@ -6,13 +6,15 @@ from sqlalchemy import case
 from sqlalchemy import delete as sa_delete
 from sqlmodel import Session, col, select
 
+from ..agents.harnesses import resolve_task_execution
 from ..checklists import checklist_items
 from ..links import run_read, session_read
-from ..models.agents import AgentRun, AgentSession
+from ..models.agents import AgentRun, AgentSession, Harness
 from ..models.base import WorktreeStatus
 from ..models.changes import Change
 from ..models.checklists import ChecklistItem
 from ..models.items import Association, ItemPerson, Person, SourceItem, TaskPerson, TaskRequester
+from ..models.projects import Project
 from ..models.repositories import Repository, TaskRepository, Worktree
 from ..models.tasks import Task, TimelineEvent
 from ..schemas.changes import ChangeRead
@@ -97,6 +99,12 @@ def _task_read(session: Session, task: Task) -> TaskRead:
     if task.waiting_on_person_id:
         person = session.get(Person, task.waiting_on_person_id)
         data.waiting_on_name = person.name if person is not None else None
+    project = session.get(Project, task.project_id) if task.project_id else None
+    if project is not None:
+        data.project_name = project.name
+    harness, effective_model = resolve_task_execution(session, task, project=project)
+    data.effective_harness_id = harness.id
+    data.effective_model = effective_model
     open_items = session.exec(
         select(ChecklistItem)
         .where(ChecklistItem.task_id == task.id, ChecklistItem.done == False)  # noqa: E712
@@ -145,6 +153,14 @@ def _task_reads(session: Session, tasks: list[Task]) -> list[TaskRead]:
     ).all():
         open_items_by_task.setdefault(item.task_id, []).append(item.text)
 
+    project_ids = {task.project_id for task in tasks if task.project_id}
+    projects = {}
+    if project_ids:
+        for project in session.exec(select(Project).where(col(Project.id).in_(project_ids))).all():
+            projects[project.id] = project
+
+    harness_cache: dict[str, Harness] = {}
+    model_cache: dict[str, str] = {}
     reads: list[TaskRead] = []
     for task in tasks:
         data = TaskRead.model_validate(task)
@@ -154,6 +170,18 @@ def _task_reads(session: Session, tasks: list[Task]) -> list[TaskRead]:
         if task.waiting_on_person_id:
             person = waiting_people.get(task.waiting_on_person_id)
             data.waiting_on_name = person.name if person is not None else None
+        project = projects.get(task.project_id) if task.project_id else None
+        if project is not None:
+            data.project_name = project.name
+        harness, effective_model = resolve_task_execution(
+            session,
+            task,
+            project=project,
+            harness_cache=harness_cache,
+            model_cache=model_cache,
+        )
+        data.effective_harness_id = harness.id
+        data.effective_model = effective_model
         open_items = open_items_by_task.get(task.id, [])
         data.checklist_open = len(open_items)
         data.next_checklist_item = open_items[0] if open_items else None

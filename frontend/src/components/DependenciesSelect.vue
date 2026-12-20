@@ -161,7 +161,11 @@ defineExpose({ activate: () => beforeSelect.value?.activate?.() })
       <span class="dep-label">before</span>
       <div class="dep-chips">
         <span v-for="linked in deps.before" :key="`b-${linked.id}`" class="chip">
-          <StatusIcon :status="linked.status" :label="statusLabel(linked.status)" />
+          <StatusIcon
+            :status="linked.status"
+            :label="statusLabel(linked.status, linked.project_id)"
+            :project-id="linked.project_id || ''"
+          />
           <RouterLink v-if="linkToDetail" :to="`/task/${linked.id}`">{{ linked.title }}</RouterLink>
           <template v-else>{{ linked.title }}</template>
           <button type="button" class="chip-x" title="Unlink" :disabled="busy" @click="unlink(linked.id, 'before')">
@@ -187,7 +191,11 @@ defineExpose({ activate: () => beforeSelect.value?.activate?.() })
       <span class="dep-label">after</span>
       <div class="dep-chips">
         <span v-for="linked in deps.after" :key="`a-${linked.id}`" class="chip">
-          <StatusIcon :status="linked.status" :label="statusLabel(linked.status)" />
+          <StatusIcon
+            :status="linked.status"
+            :label="statusLabel(linked.status, linked.project_id)"
+            :project-id="linked.project_id || ''"
+          />
           <RouterLink v-if="linkToDetail" :to="`/task/${linked.id}`">{{ linked.title }}</RouterLink>
           <template v-else>{{ linked.title }}</template>
           <button type="button" class="chip-x" title="Unlink" :disabled="busy" @click="unlink(linked.id, 'after')">
@@ -212,7 +220,11 @@ defineExpose({ activate: () => beforeSelect.value?.activate?.() })
       <span class="dep-label">related</span>
       <div class="dep-chips">
         <span v-for="linked in deps.related" :key="`r-${linked.id}`" class="chip">
-          <StatusIcon :status="linked.status" :label="statusLabel(linked.status)" />
+          <StatusIcon
+            :status="linked.status"
+            :label="statusLabel(linked.status, linked.project_id)"
+            :project-id="linked.project_id || ''"
+          />
           <RouterLink v-if="linkToDetail" :to="`/task/${linked.id}`">{{ linked.title }}</RouterLink>
           <template v-else>{{ linked.title }}</template>
           <button type="button" class="chip-x" title="Unlink" :disabled="busy" @click="unlink(linked.id, 'related')">
@@ -237,7 +249,11 @@ defineExpose({ activate: () => beforeSelect.value?.activate?.() })
       <span class="dep-label">parents</span>
       <div class="dep-chips">
         <span v-for="linked in deps.parents" :key="`p-${linked.id}`" class="chip">
-          <StatusIcon :status="linked.status" :label="statusLabel(linked.status)" />
+          <StatusIcon
+            :status="linked.status"
+            :label="statusLabel(linked.status, linked.project_id)"
+            :project-id="linked.project_id || ''"
+          />
           <RouterLink v-if="linkToDetail" :to="`/task/${linked.id}`">{{ linked.title }}</RouterLink>
           <template v-else>{{ linked.title }}</template>
           <button type="button" class="chip-x" title="Unlink" :disabled="busy" @click="unlink(linked.id, 'parent')">
@@ -262,7 +278,11 @@ defineExpose({ activate: () => beforeSelect.value?.activate?.() })
       <span class="dep-label">children</span>
       <div class="dep-chips">
         <span v-for="linked in deps.children" :key="`c-${linked.id}`" class="chip">
-          <StatusIcon :status="linked.status" :label="statusLabel(linked.status)" />
+          <StatusIcon
+            :status="linked.status"
+            :label="statusLabel(linked.status, linked.project_id)"
+            :project-id="linked.project_id || ''"
+          />
           <RouterLink v-if="linkToDetail" :to="`/task/${linked.id}`">{{ linked.title }}</RouterLink>
           <template v-else>{{ linked.title }}</template>
           <button type="button" class="chip-x" title="Unlink" :disabled="busy" @click="unlink(linked.id, 'child')">

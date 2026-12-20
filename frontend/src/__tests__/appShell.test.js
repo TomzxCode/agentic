@@ -84,6 +84,7 @@ beforeEach(() => {
   store.tagFilter = []
   store.repositories = []
   store.groups = []
+  store.projects = [{ id: 'proj1', name: 'Default' }]
   store.harnesses = []
   store.settings = {}
   store.hintMode = false
@@ -186,6 +187,27 @@ describe('App', () => {
 
     expect(mocks.tasksCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Tagged', tags: ['bug'] }))
     expect(mocks.push).toHaveBeenCalledWith('/task/new3')
+  })
+
+  it('creates a task in a project without copying its executor defaults', async () => {
+    mocks.tasksCreate.mockResolvedValue({ id: 'newp' })
+    store.projects = [{ id: 'p1', name: 'Atlas', harness_id: 'h1', model: 'project/model' }]
+    store.harnesses = [{ id: 'h1', name: 'opencode', is_default: true }]
+    const wrapper = mountApp()
+    await flushPromises()
+
+    await wrapper.get('.new-task').trigger('click')
+    await wrapper
+      .findAll('.ss-opt')
+      .find((o) => o.text() === 'Atlas')
+      .trigger('click')
+    await wrapper.get('input[placeholder="What needs to be solved?"]').setValue('Inherited task')
+    await wrapper.get('.modal .btn.primary').trigger('click')
+    await flushPromises()
+
+    expect(mocks.tasksCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Inherited task', project_id: 'p1', harness_id: null, model: null })
+    )
   })
 
   it('shows a caught-up message when every task is done', async () => {

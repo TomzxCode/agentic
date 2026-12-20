@@ -32,6 +32,7 @@ const row = computed(() => {
     id: props.task?.id || 'task',
     title: props.task?.title || '',
     status: props.task?.status || 'open',
+    project_id: props.task?.project_id || null,
     created_at: props.task?.created_at || (first === null ? undefined : new Date(first).toISOString()),
     updated_at: props.task?.updated_at || (last === null ? undefined : new Date(last).toISOString()),
     markers: events
@@ -129,7 +130,11 @@ function changes(event) {
       <div v-if="statusSpans.length" class="status-spans">
         <span class="status-spans-label faint">Time in status</span>
         <span v-for="span in statusSpans" :key="span.status" class="status-span">
-          <StatusIcon :status="span.status" :label="statusLabel(span.status)" />
+          <StatusIcon
+            :status="span.status"
+            :label="statusLabel(span.status, props.task?.project_id)"
+            :project-id="props.task?.project_id || ''"
+          />
           <span class="status-span-time">{{ formatDuration(span.ms) }} · {{ span.pct }}%</span>
         </span>
       </div>

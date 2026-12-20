@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -115,27 +116,28 @@ def test_custom_status_round_trip_and_removal_guard():
             statuses = _custom_statuses()
             _save_statuses(client, statuses)
 
-            created = client.post("/api/tasks", json={"title": "Deploy the release", "status": "deployed"})
+            created = create_task(client, {"title": "Deploy the release", "status": "deployed"})
             assert created.status_code == 201, created.text
             task_id = created.json()["id"]
             assert created.json()["status"] == "deployed"
             assert client.get("/api/tasks", params={"status": "deployed"}).json()[0]["id"] == task_id
 
+            project_id = created.json()["project_id"]
             rejected = client.patch(
-                "/api/settings",
-                json={"task_statuses": json.dumps([s for s in statuses if s["value"] != "deployed"])},
+                f"/api/projects/{project_id}",
+                json={"task_statuses": [s for s in statuses if s["value"] != "deployed"]},
             )
             assert rejected.status_code == 422
             assert "still in use" in rejected.json()["detail"]
 
-            unknown = client.post("/api/tasks", json={"title": "Nope", "status": "not_a_status"})
+            unknown = create_task(client, {"title": "Nope", "status": "not_a_status"})
             assert unknown.status_code == 422
 
             assert client.delete(f"/api/tasks/{task_id}").status_code == 204
             task_id = None
             removed = client.patch(
-                "/api/settings",
-                json={"task_statuses": json.dumps([s for s in statuses if s["value"] != "deployed"])},
+                f"/api/projects/{project_id}",
+                json={"task_statuses": [s for s in statuses if s["value"] != "deployed"]},
             )
             assert removed.status_code == 200, removed.text
     finally:
@@ -154,7 +156,7 @@ def test_waiting_on_a_custom_status_marks_blocked_on_human():
             _save_statuses(client, _custom_statuses())
             person = client.post("/api/people", json={"name": "Ada"}).json()
             person_id = person["id"]
-            task = client.post("/api/tasks", json={"title": "Waiting", "status": "deployed"}).json()
+            task = create_task(client, {"title": "Waiting", "status": "deployed"}).json()
             task_id = task["id"]
             updated = client.patch(f"/api/tasks/{task_id}", json={"waiting_on_person_id": person["id"]}).json()
             assert updated["status"] == "blocked_on_human"
@@ -174,13 +176,14 @@ def test_custom_closed_status_leaves_the_stack():
         with TestClient(app) as client:
             statuses = _custom_statuses()
             _save_statuses(client, statuses)
-            created = client.post("/api/tasks", json={"title": "Ship it", "status": "deployed"}).json()
+            created = create_task(client, {"title": "Ship it", "status": "deployed"}).json()
             task_id = created["id"]
             titles = {entry["task"]["title"] for entry in client.get("/api/stack").json()}
             assert "Ship it" in titles
 
             closed = [{**status, "closed": True} if status["value"] == "deployed" else status for status in statuses]
-            _save_statuses(client, closed)
+            closed_project = client.patch(f"/api/projects/{created['project_id']}", json={"task_statuses": closed})
+            assert closed_project.status_code == 200, closed_project.text
             titles = {entry["task"]["title"] for entry in client.get("/api/stack").json()}
             assert "Ship it" not in titles
     finally:
@@ -227,15 +230,13 @@ def test_tasks_keep_their_status_when_the_label_changes():
         with TestClient(app) as client:
             statuses = _custom_statuses()
             _save_statuses(client, statuses)
-            task = client.post("/api/tasks", json={"title": "Rename me", "status": "deployed"}).json()
+            task = create_task(client, {"title": "Rename me", "status": "deployed"}).json()
 
             renamed = [{**s, "label": "Shipped"} if s["value"] == "deployed" else s for s in statuses]
-            _save_statuses(client, renamed)
+            updated = client.patch(f"/api/projects/{task['project_id']}", json={"task_statuses": renamed})
+            assert updated.status_code == 200, updated.text
             assert client.get(f"/api/tasks/{task['id']}").json()["status"] == "deployed"
-            labels = {
-                s["value"]: s["label"]
-                for s in json.loads(client.get("/api/settings").json()["effective"]["task_statuses"])
-            }
+            labels = {s["value"]: s["label"] for s in updated.json()["task_statuses"]}
             assert labels["deployed"] == "Shipped"
             client.delete(f"/api/tasks/{task['id']}")
     finally:

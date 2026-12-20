@@ -42,6 +42,7 @@ export const SIDEBAR_NAV_ITEMS = [
   { id: 'graphs', label: 'Execution graphs', to: '/graphs', icon: 'graphs', routeNames: ['graphs'] },
   { id: 'on-call', label: 'On call', to: '/on-call', icon: 'oncall', routeNames: ['on-call', 'oncall'] },
   { id: 'webhooks', label: 'Webhooks', to: '/webhooks', icon: 'events', routeNames: ['webhooks'] },
+  { id: 'projects', label: 'Projects', to: '/projects', icon: 'projects', routeNames: ['projects'] },
   { id: 'settings', label: 'Settings', to: '/settings', icon: 'settings', routeNames: ['settings'] }
 ]
 

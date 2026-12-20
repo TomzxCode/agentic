@@ -1,5 +1,6 @@
 """Agent sessions recorded against a task, with their session links."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -10,7 +11,7 @@ from agentic.settings_store import update_settings
 
 def test_session_crud_records_timeline_and_task_detail():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "S"}).json()
+        task = create_task(client, {"title": "S"}).json()
 
         created = client.post(
             f"/api/tasks/{task['id']}/sessions",
@@ -49,9 +50,9 @@ def test_session_crud_records_timeline_and_task_detail():
 
 def test_a_session_reads_back_the_tasks_it_is_recorded_against():
     with TestClient(app) as client:
-        first = client.post("/api/tasks", json={"title": "Reverse A"}).json()
-        second = client.post("/api/tasks", json={"title": "Reverse B", "priority": 3}).json()
-        elsewhere = client.post("/api/tasks", json={"title": "Unrelated"}).json()
+        first = create_task(client, {"title": "Reverse A"}).json()
+        second = create_task(client, {"title": "Reverse B", "priority": 3}).json()
+        elsewhere = create_task(client, {"title": "Unrelated"}).json()
         row_a = client.post(f"/api/tasks/{first['id']}/sessions", json={"session_id": "ses_rev"}).json()
         row_b = client.post(f"/api/tasks/{second['id']}/sessions", json={"session_id": "ses_rev"}).json()
         client.post(f"/api/tasks/{elsewhere['id']}/sessions", json={"session_id": "ses_other"})
@@ -73,7 +74,7 @@ def test_a_session_reads_back_the_tasks_it_is_recorded_against():
 
 def test_session_requires_an_id_and_valid_harness():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "S"}).json()
+        task = create_task(client, {"title": "S"}).json()
         assert client.post(f"/api/tasks/{task['id']}/sessions", json={"session_id": "  "}).status_code == 400
         assert (
             client.post(
@@ -91,7 +92,7 @@ def test_session_harness_defaults_to_the_task_and_builds_links():
             "/api/harnesses",
             json={"name": "Custom", "command": "custom-acp", "resume_command": "custom --session {session}"},
         ).json()
-        task = client.post("/api/tasks", json={"title": "S", "harness_id": harness["id"]}).json()
+        task = create_task(client, {"title": "S", "harness_id": harness["id"]}).json()
         client.patch("/api/settings", json={"openchamber_url": "http://box:3001"})
 
         session = client.post(f"/api/tasks/{task['id']}/sessions", json={"session_id": "ses_42", "cwd": "/work"}).json()
@@ -109,8 +110,8 @@ def test_session_harness_defaults_to_the_task_and_builds_links():
 def test_session_belongs_to_one_task_and_survives_harness_deletion():
     with TestClient(app) as client:
         harness = client.post("/api/harnesses", json={"name": "H", "command": "h"}).json()
-        first = client.post("/api/tasks", json={"title": "A"}).json()
-        second = client.post("/api/tasks", json={"title": "B"}).json()
+        first = create_task(client, {"title": "A"}).json()
+        second = create_task(client, {"title": "B"}).json()
         session = client.post(
             f"/api/tasks/{first['id']}/sessions", json={"session_id": "ses_1", "harness_id": harness["id"]}
         ).json()
@@ -130,7 +131,7 @@ def test_session_belongs_to_one_task_and_survives_harness_deletion():
 def test_deleting_a_task_removes_its_sessions():
     create_db_and_tables()
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Gone"}).json()
+        task = create_task(client, {"title": "Gone"}).json()
         session = client.post(f"/api/tasks/{task['id']}/sessions", json={"session_id": "ses_gone"}).json()
         client.delete(f"/api/tasks/{task['id']}")
         assert client.get(f"/api/tasks/{task['id']}/sessions/{session['id']}").status_code == 404
@@ -146,7 +147,7 @@ def test_session_links_only_resume_without_configured_targets():
     with TestClient(app) as client:
         with Session(engine) as db:
             update_settings(db, {"openchamber_url": "", "terminal_url_template": ""})
-        task = client.post("/api/tasks", json={"title": "Bare"}).json()
+        task = create_task(client, {"title": "Bare"}).json()
         session = client.post(f"/api/tasks/{task['id']}/sessions", json={"session_id": "ses_bare"}).json()
         # The task's executor still supplies its resume command; only the
         # configured URL links are absent.

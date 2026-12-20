@@ -13,7 +13,8 @@ export const TASK_GROUPINGS = [
   { value: 'priority', label: 'Priority' },
   { value: 'person', label: 'Person' },
   { value: 'tag', label: 'Tag' },
-  { value: 'repository', label: 'Repository' }
+  { value: 'repository', label: 'Repository' },
+  { value: 'project', label: 'Project' }
 ]
 
 // Most urgent first, so the work that matters leads.
@@ -43,7 +44,11 @@ function capitalize(value) {
 // The tasks grouped by one facet, each group preserving the input order. A task
 // with several values (people, tags) appears under each of them; with none it
 // falls into the facet's "No …" group. Only non-empty groups are returned.
-export function groupTasks(tasks, groupBy, { people = [], repositories = [], statuses = defaultTaskStatuses() } = {}) {
+export function groupTasks(
+  tasks,
+  groupBy,
+  { people = [], repositories = [], projects = [], statuses = defaultTaskStatuses() } = {}
+) {
   const list = [...(tasks || [])]
   if (!groupBy) return [{ key: '', label: null, tasks: list }]
 
@@ -95,6 +100,16 @@ export function groupTasks(tasks, groupBy, { people = [], repositories = [], sta
       const main = (task.repository_ids || [])[0]
       if (!main || !names.has(main)) addTask(buckets, '', 'No repository', task)
       else addTask(buckets, main, names.get(main), task)
+    }
+    return byName(buckets)
+  }
+
+  if (groupBy === 'project') {
+    const names = new Map(projects.map((project) => [project.id, project.name]))
+    for (const task of list) {
+      const projectId = task.project_id
+      if (!projectId) addTask(buckets, '', 'No project', task)
+      else addTask(buckets, projectId, names.get(projectId) || task.project_name || projectId, task)
     }
     return byName(buckets)
   }

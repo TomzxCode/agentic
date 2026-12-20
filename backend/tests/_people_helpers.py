@@ -1,10 +1,11 @@
 """Shared helpers for the split people API tests."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 
 def _task(client: TestClient, title: str = "Task") -> str:
-    return client.post("/api/tasks", json={"title": title}).json()["id"]
+    return create_task(client, {"title": title}).json()["id"]
 
 
 def _item(client: TestClient, title: str = "Item") -> str:

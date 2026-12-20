@@ -12,6 +12,7 @@ import PersonView from './views/PersonView.vue'
 import PersonCreateView from './views/PersonCreateView.vue'
 import RepositoriesView from './views/RepositoriesView.vue'
 import RepositoryDetailView from './views/RepositoryDetailView.vue'
+import ProjectsView from './views/ProjectsView.vue'
 import GanttView from './views/GanttView.vue'
 import DependencyGraphView from './views/DependencyGraphView.vue'
 import EventsView from './views/EventsView.vue'
@@ -95,6 +96,7 @@ const router = createRouter({
     { path: '/items', name: 'items', component: ItemsView, meta: { title: 'Items' } },
     { path: '/items/:id', name: 'item', component: ItemDetailView, props: true, meta: { title: 'Item' } },
     { path: '/people', name: 'people', component: PeopleView, meta: { title: 'People' } },
+    { path: '/projects', name: 'projects', component: ProjectsView, meta: { title: 'Projects' } },
     { path: '/person/new', name: 'person-new', component: PersonCreateView, meta: { title: 'New person' } },
     { path: '/person/:id', name: 'person', component: PersonView, props: true, meta: { title: 'Person' } },
     { path: '/repositories', name: 'repositories', component: RepositoriesView, meta: { title: 'Repositories' } },

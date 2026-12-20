@@ -412,6 +412,8 @@ def build_suggestions(
     viewer_login: str | None = None,
     closed_statuses: set[str] | None = None,
     change_ignored_statuses: set[str] | None = None,
+    closed_by_task: dict[str, set[str]] | None = None,
+    change_ignored_by_task: dict[str, set[str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Turn the current rows into an ordered list of actionable suggestions.
 
@@ -431,17 +433,23 @@ def build_suggestions(
     change_ignored = change_ignored_statuses or (closed - {"done"})
     suggestions: list[dict[str, Any]] = []
     for task in tasks:
+        task_closed = closed_by_task.get(task.id, closed) if closed_by_task is not None else closed
+        task_ignored = (
+            change_ignored_by_task.get(task.id, change_ignored)
+            if change_ignored_by_task is not None
+            else change_ignored
+        )
         items = [items_by_id[item_id] for item_id in task_item_ids.get(task.id, []) if item_id in items_by_id]
         pulls = [item for item in items if is_pull_request(item)]
         merged = [item for item in pulls if is_merged_pr(item)]
         links = [item for item in items if is_github_item(item)]
         changes = task_changes.get(task.id, [])
-        is_closed = task.status in closed
+        is_closed = task.status in task_closed
 
         if not is_closed and links and all(is_finished_item(item) for item in links):
             suggestions.append(_close_suggestion(task, links))
 
-        if task.status not in change_ignored:
+        if task.status not in task_ignored:
             for item in merged:
                 if viewer_login and not is_authored_by(item, viewer_login):
                     continue

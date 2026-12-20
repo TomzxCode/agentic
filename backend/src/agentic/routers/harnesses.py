@@ -15,6 +15,7 @@ from ..agents.pool import forget_session, pool
 from ..crud import get_or_404
 from ..db import get_session
 from ..models.agents import AgentRun, AgentSession, Harness
+from ..models.projects import Project
 from ..models.tasks import Task
 from ..schemas.harnesses import (
     HarnessCreate,
@@ -112,6 +113,7 @@ def update_harness(harness_id: str, payload: HarnessUpdate, session: Session = D
 def delete_harness(harness_id: str, session: Session = Depends(get_session)) -> None:
     harness = get_or_404(session, Harness, harness_id, "Harness not found")
     session.exec(sa_update(Task).where(col(Task.harness_id) == harness.id).values(harness_id=None))
+    session.exec(sa_update(Project).where(col(Project.harness_id) == harness.id).values(harness_id=None))
     session.exec(sa_update(AgentRun).where(col(AgentRun.harness_id) == harness.id).values(harness_id=None))
     session.exec(sa_update(AgentSession).where(col(AgentSession.harness_id) == harness.id).values(harness_id=None))
     session.exec(sa_delete(Harness).where(col(Harness.id) == harness.id))

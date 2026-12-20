@@ -272,6 +272,7 @@ function onAddKeydown(event) {
           v-if="item.converted_task_id"
           class="checklist-status"
           :model-value="item.converted_task_status || 'open'"
+          :project-id="item.converted_task_project_id || ''"
           :title="`Change the status of the task: ${itemText(item)}`"
           @update:model-value="(value) => changeStatus(item, value)"
         />

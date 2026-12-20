@@ -22,14 +22,21 @@ const columnLabel = (id) => labels[id] || id
 
 const peopleById = computed(() => Object.fromEntries(props.people.map((person) => [person.id, person])))
 const linkedPeople = computed(() => (props.task.person_ids || []).map((id) => peopleById.value[id]).filter(Boolean))
-const executorName = computed(
-  () => store.harnesses.find((harness) => harness.id === props.task.harness_id)?.name || props.task.harness_id || ''
-)
+const executorName = computed(() => {
+  const id = props.task.effective_harness_id || props.task.harness_id
+  return store.harnesses.find((harness) => harness.id === id)?.name || id || ''
+})
+const modelName = computed(() => props.task.effective_model || props.task.model || '')
 const deadline = computed(() => deadlineInfo(props.task.deadline))
 const snooze = computed(() => snoozeInfo(props.task))
 const waiting = computed(() => waitingInfo(props.task))
 const waitingName = computed(() => waiting.value?.name || peopleById.value[waiting.value?.personId]?.name || 'someone')
 const nextItem = computed(() => props.task.next_checklist_item)
+const projectName = computed(() => {
+  const id = props.task.project_id
+  if (!id) return ''
+  return props.task.project_name || store.projects.find((project) => project.id === id)?.name || id
+})
 const age = computed(() => {
   const created = timeAgo(props.task.created_at)
   const updated = timeAgo(props.task.updated_at)
@@ -52,7 +59,11 @@ const age = computed(() => {
     </td>
     <td v-for="column in columns" :key="column" :class="`task-col-${column}`" :data-label="columnLabel(column)">
       <template v-if="column === 'status'">
-        <StatusSelect :model-value="task.status" @update:model-value="(value) => $emit('change-status', task, value)" />
+        <StatusSelect
+          :model-value="task.status"
+          :project-id="task.project_id || ''"
+          @update:model-value="(value) => $emit('change-status', task, value)"
+        />
       </template>
       <template v-else-if="column === 'priority'">
         <PrioritySelect
@@ -64,11 +75,23 @@ const age = computed(() => {
       <template v-else-if="column === 'title'">
         <router-link :to="`/task/${task.id}`" class="title">{{ task.title }}</router-link>
       </template>
+      <template v-else-if="column === 'project'">
+        <button
+          v-if="projectName"
+          type="button"
+          class="tag-chip project-chip"
+          :class="{ active: store.projectFilter.includes(task.project_id) }"
+          :title="`Filter by ${projectName}`"
+          @click="store.toggleProjectFilter(task.project_id)"
+        >
+          {{ projectName }}
+        </button>
+      </template>
       <template v-else-if="column === 'executor'">
         <span v-if="executorName" class="faint">{{ executorName }}</span>
       </template>
       <template v-else-if="column === 'model'">
-        <span v-if="task.model" class="faint mono">{{ task.model }}</span>
+        <span v-if="modelName" class="faint mono">{{ modelName }}</span>
       </template>
       <template v-else-if="column === 'people'">
         <span v-if="linkedPeople.length" class="task-people">

@@ -63,6 +63,11 @@ def build_context_prompt(task: dict[str, Any], items: list[dict[str, Any]]) -> s
     if task.get("description"):
         lines += ["## Description", task["description"], ""]
     lines.append(f"## Status\n{task.get('status')}  (priority {task.get('priority')})")
+    project = task.get("project")
+    if project:
+        lines += ["", f"## Project: {project['name']}"]
+        if project.get("description"):
+            lines.append(project["description"])
     if task.get("repositories"):
         lines += ["", "## Repositories"]
         lines += [f"- {path}" for path in task["repositories"]]

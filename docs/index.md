@@ -10,7 +10,7 @@ The goal is that resuming a task takes under a minute: the context you need sits
 
 ## What it does
 
-- Tracks tasks with a status, priority, tags, a deadline, and a timeline of every change.
+- Tracks tasks with projects, a status, priority, tags, a deadline, and a timeline of every change.
 - Attaches external items (Slack, GitHub, Drive, URLs, notes) to tasks, and links the people involved.
 - Keeps a focus stack: an ordered queue of in-flight tasks with the current one on top.
 - Creates git worktrees per task and runs any ACP harness against them.
@@ -56,6 +56,7 @@ The web app is organized into these pages:
 | [Execution graphs](views/execution-graphs.md) (`/graphs`) | Workflows of agent runs, Agentic commands, shell scripts, and forms, fired by hand, on a schedule, or by an event. |
 | [On call](views/on-call.md) (`/on-call`) | A Slack channel watched during a rotation, with a reply box per thread and a resolved state. |
 | [Webhooks](views/webhooks.md) (`/webhooks`) | Inbound endpoints, the workflows they trigger, and every stored event. |
+| [Projects](views/projects.md) (`/projects`) | The projects tasks can belong to, with their task counts. |
 | [Settings](views/settings.md) (`/settings`) | Harnesses, repository groups, refresh policies, link templates, the sidebar layout, and dependency and cache diagnostics. |
 
 The order matches the sidebar's default order, with each detail route listed under the page that owns it.

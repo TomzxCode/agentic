@@ -1,5 +1,6 @@
 """Creating a task from a Slack thread, delegated to an agent for its title and summary."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
@@ -72,7 +73,7 @@ def test_create_task_from_slack_enqueues_a_summary_run(monkeypatch):
     monkeypatch.setattr(tasks_router, "_upsert_item", _fake_upsert())
 
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"slack_url": SLACK_URL}).json()
+        task = create_task(client, {"slack_url": SLACK_URL}).json()
         # The agent names it, so a placeholder holds its place until the run ends.
         assert task["title"] == "Slack thread"
 
@@ -97,7 +98,7 @@ def test_create_task_from_slack_keeps_a_given_title(monkeypatch):
     monkeypatch.setattr(tasks_router, "_upsert_item", _fake_upsert())
 
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"slack_url": SLACK_URL, "title": "My title"}).json()
+        task = create_task(client, {"slack_url": SLACK_URL, "title": "My title"}).json()
         assert task["title"] == "My title"
         client.delete(f"/api/tasks/{task['id']}")
 
@@ -108,7 +109,7 @@ def test_create_task_from_slack_records_a_fetch_failure(monkeypatch):
     monkeypatch.setattr(tasks_router, "_upsert_item", _fake_upsert(content=""))
 
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"slack_url": SLACK_URL}).json()
+        task = create_task(client, {"slack_url": SLACK_URL}).json()
         assert task["title"] == "Slack thread"
 
         detail = client.get(f"/api/tasks/{task['id']}").json()
@@ -122,7 +123,7 @@ def test_create_task_from_slack_records_a_fetch_failure(monkeypatch):
 
 def test_create_task_requires_a_title_url_or_slack_url():
     with TestClient(app) as client:
-        assert client.post("/api/tasks", json={}).status_code == 400
+        assert create_task(client, {}).status_code == 400
 
 
 def test_refresh_summary_enqueues_another_run(monkeypatch):
@@ -131,7 +132,7 @@ def test_refresh_summary_enqueues_another_run(monkeypatch):
     monkeypatch.setattr(tasks_router, "_upsert_item", _fake_upsert())
 
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"slack_url": SLACK_URL}).json()
+        task = create_task(client, {"slack_url": SLACK_URL}).json()
         run = client.post(f"/api/tasks/{task['id']}/summary/refresh").json()
         assert run["kind"] == "summarize_slack"
         assert "Ada: fix the flaky ingest" in run["prompt"]
@@ -143,6 +144,6 @@ def test_refresh_summary_enqueues_another_run(monkeypatch):
 
 def test_refresh_summary_without_a_slack_thread_is_rejected():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "No slack thread"}).json()
+        task = create_task(client, {"title": "No slack thread"}).json()
         assert client.post(f"/api/tasks/{task['id']}/summary/refresh").status_code == 400
         client.delete(f"/api/tasks/{task['id']}")

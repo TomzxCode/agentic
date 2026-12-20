@@ -23,11 +23,14 @@ class Task(SQLModel, table=True):
     status: str = "open"
     priority: int = 2  # 0 = low, 1 = medium, 2 = high, 3 = urgent
     tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    # The project the task belongs to; None means it is not assigned to one.
+    project_id: str | None = Field(default=None, foreign_key="project.id", index=True)
     group_id: str | None = Field(default=None, foreign_key="repositorygroup.id")
     harness_id: str | None = Field(default=None, foreign_key="harness.id")
-    # The model the task's runs use by default. New tasks store the executor's
-    # own default; empty means the executor still decides.
-    model: str = ""
+    # The model the task's runs use by default. None inherits the project's
+    # default model (else the effective executor's own default); empty string
+    # is kept for pre-existing rows created before inherited values existed.
+    model: str | None = None
     # When the task should be done by; None means no deadline is set.
     deadline: datetime | None = None
     # Who the task is waiting on, and when to check back. A task with a waiting

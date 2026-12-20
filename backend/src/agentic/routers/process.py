@@ -31,12 +31,14 @@ from ..schemas.process import (
     TouchStats,
     WipItem,
 )
-from ..task_statuses import get_task_statuses
+from ..task_statuses import get_statuses_for_project_id
 
 router = APIRouter(prefix="/api/process", tags=["process"])
 
 
-def _transitions_from_timeline(session: Session, statuses: list[dict[str, object]]) -> list[process_flow.Transition]:
+def _transitions_from_timeline(
+    session: Session, statuses_by_task: dict[str, list[dict[str, object]]]
+) -> list[process_flow.Transition]:
     """Every recorded status change, mapped onto stations.
 
     An ``updated`` timeline event lists the field diffs it applied under
@@ -51,8 +53,8 @@ def _transitions_from_timeline(session: Session, statuses: list[dict[str, object
         status_change = changes.get("status") if isinstance(changes, dict) else None
         if not isinstance(status_change, dict):
             continue
-        from_stage = process_flow.stage_for_status(str(status_change.get("from")), statuses)
-        to_stage = process_flow.stage_for_status(str(status_change.get("to")), statuses)
+        from_stage = process_flow.stage_for_status(str(status_change.get("from")), statuses_by_task.get(event.task_id))
+        to_stage = process_flow.stage_for_status(str(status_change.get("to")), statuses_by_task.get(event.task_id))
         if from_stage == to_stage:
             continue
         transitions.append(
@@ -85,20 +87,27 @@ def get_process(
 ) -> ProcessReport:
     """The production-line report: station inventory, flows, and cycle times."""
     now = utcnow()
-    statuses = get_task_statuses(session)
-    tasks = [
-        process_flow.TaskRecord(
-            id=task.id,
-            created_at=task.created_at,
-            status=str(task.status),
-            title=task.title,
-            stage=process_flow.stage_for_status(str(task.status), statuses),
+    statuses_cache: dict[str | None, list[dict[str, object]]] = {}
+    rows = session.exec(select(Task)).all()
+    statuses_by_task: dict[str, list[dict[str, object]]] = {}
+    tasks: list[process_flow.TaskRecord] = []
+    for task in rows:
+        if task.project_id not in statuses_cache:
+            statuses_cache[task.project_id] = get_statuses_for_project_id(session, task.project_id)
+        statuses = statuses_cache[task.project_id]
+        statuses_by_task[task.id] = statuses
+        tasks.append(
+            process_flow.TaskRecord(
+                id=task.id,
+                created_at=task.created_at,
+                status=str(task.status),
+                title=task.title,
+                stage=process_flow.stage_for_status(str(task.status), statuses),
+            )
         )
-        for task in session.exec(select(Task)).all()
-    ]
     sessions = _touch_records(session)
     report = process_flow.build_report(
-        tasks, _transitions_from_timeline(session, statuses), now, window_days=days, sessions=sessions
+        tasks, _transitions_from_timeline(session, statuses_by_task), now, window_days=days, sessions=sessions
     )
     return ProcessReport(
         generated_at=report.generated_at,

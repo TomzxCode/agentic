@@ -15,6 +15,7 @@ class StackPush(BaseModel):
     title: str = ""
     description: str = ""
     task_id: str | None = None
+    project_id: str | None = None
     position: str = "top"
 
 

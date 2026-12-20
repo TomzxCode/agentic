@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -90,7 +91,7 @@ def test_compute_metrics_is_deterministic():
 
 def test_change_lifecycle_and_metrics_api():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Metrics API"}).json()["id"]
+        task_id = create_task(client, {"title": "Metrics API"}).json()["id"]
 
         created = client.post("/api/changes", json={"task_id": task_id, "title": "Fix bug", "change_class": "bugfix"})
         assert created.status_code == 201
@@ -154,7 +155,7 @@ def test_change_lifecycle_and_metrics_api():
 
 def test_change_can_be_created_already_accepted():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Imported PR"}).json()["id"]
+        task_id = create_task(client, {"title": "Imported PR"}).json()["id"]
         merged_at = (utcnow() - timedelta(days=2)).isoformat()
 
         created = client.post(
@@ -185,7 +186,7 @@ def test_change_can_be_created_already_accepted():
 
 def test_task_delete_removes_changes_and_interventions():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Cascade"}).json()["id"]
+        task_id = create_task(client, {"title": "Cascade"}).json()["id"]
         change_id = client.post("/api/changes", json={"task_id": task_id}).json()["id"]
         client.post(f"/api/changes/{change_id}/interventions", json={"kind": "rerun"})
 
@@ -201,7 +202,7 @@ def test_repository_delete_clears_change_reference(tmp_path):
     repo_path.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=repo_path, check=True)
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Repo ref"}).json()["id"]
+        task_id = create_task(client, {"title": "Repo ref"}).json()["id"]
         repo_id = client.post("/api/repositories", json={"path": str(repo_path)}).json()["id"]
         change_id = client.post("/api/changes", json={"task_id": task_id, "repository_id": repo_id}).json()["id"]
 

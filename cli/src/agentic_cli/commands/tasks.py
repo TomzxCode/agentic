@@ -30,10 +30,18 @@ def register(app: App) -> None:
 
 @task_app.command(name="list")
 @safe
-def task_list(status: TaskStatus | None = None, q: str | None = None, tag: list[str] | None = None) -> str:
-    """List tasks, newest first (optionally filtered by --tag, repeatable)."""
+def task_list(
+    status: TaskStatus | None = None,
+    q: str | None = None,
+    tag: list[str] | None = None,
+    project: str | None = None,
+) -> str:
+    """List tasks, newest first (optionally filtered by --tag, repeatable, or --project)."""
     with runtime._client() as client:
-        tasks = client.list_tasks(status=status, q=q, tags=tag)
+        if project:
+            tasks = client.list_tasks(status=status, q=q, tags=tag, project_id=project)
+        else:
+            tasks = client.list_tasks(status=status, q=q, tags=tag)
     return emit(tasks, _join(tasks, _task_line))
 
 
@@ -68,6 +76,7 @@ def task_create(
     follow_up: str | None = None,
     snooze: str | None = None,
     repository_ids: list[str] | None = None,
+    project: str | None = None,
     group_id: str | None = None,
     harness_id: str | None = None,
     model: str | None = None,
@@ -80,7 +89,7 @@ def task_create(
     with --slack-url (an agent then names it and summarizes the discussion).
     Set a deadline with --deadline (an ISO 8601 date or date-time). Park the
     task off the stack with --snooze <when>, or with --waiting-on <person id>
-    plus an optional --follow-up <when>.
+    plus an optional --follow-up <when>. Assign it to a project with --project.
     """
     with runtime._client() as client:
         task = client.create_task(
@@ -94,6 +103,7 @@ def task_create(
             follow_up_at=follow_up,
             snoozed_until=snooze,
             repository_ids=repository_ids,
+            project_id=project,
             group_id=group_id,
             harness_id=harness_id,
             model=model,
@@ -120,6 +130,8 @@ def task_update(
     snooze: str | None = None,
     clear_snooze: bool = False,
     repository_ids: list[str] | None = None,
+    project: str | None = None,
+    clear_project: bool = False,
     harness_id: str | None = None,
     model: str | None = None,
     summary: str | None = None,
@@ -129,7 +141,8 @@ def task_update(
     Set a deadline with --deadline (an ISO 8601 date or date-time), or remove it
     with --clear-deadline. Park the task with --snooze <when> (--clear-snooze to
     bring it back now), or with --waiting-on <person id> and an optional
-    --follow-up <when> (--clear-waiting to stop waiting).
+    --follow-up <when> (--clear-waiting to stop waiting). Set a project with
+    --project or remove it with --clear-project.
     """
     with runtime._client() as client:
         task = client.update_task(
@@ -144,6 +157,7 @@ def task_update(
             follow_up_at=follow_up,
             snoozed_until=snooze,
             repository_ids=repository_ids,
+            project_id=project,
             harness_id=harness_id,
             model=model,
             summary=summary,
@@ -154,6 +168,8 @@ def task_update(
             task = client.set_task_waiting(task_id, None)
         if clear_snooze:
             task = client.set_task_snooze(task_id, None)
+        if clear_project:
+            task = client.set_task_project(task_id, None)
     return emit(task, f"updated {task['id']}  {_task_line(task)}")
 
 

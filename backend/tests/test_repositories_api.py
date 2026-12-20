@@ -2,6 +2,7 @@
 
 import subprocess
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -155,7 +156,7 @@ def test_associating_github_item_links_its_repository(tmp_path):
             "/api/repositories",
             json={"path": str(_git_dir(tmp_path, "repo")), "remote_url": "git@github.com:o/r.git"},
         ).json()
-        task = client.post("/api/tasks", json={"title": "T"}).json()
+        task = create_task(client, {"title": "T"}).json()
 
         client.post(
             f"/api/tasks/{task['id']}/items",
@@ -173,7 +174,7 @@ def test_delete_repository_removes_worktrees_and_memberships(monkeypatch, tmp_pa
     monkeypatch.setattr(repositories_router, "remove_worktree", lambda repo_path, path: removed.append(path))
     with TestClient(app) as client:
         repo = client.post("/api/repositories", json={"path": str(_git_dir(tmp_path, "repo"))}).json()
-        task = client.post("/api/tasks", json={"title": "T", "repository_ids": [repo["id"]]}).json()
+        task = create_task(client, {"title": "T", "repository_ids": [repo["id"]]}).json()
         worktree = client.post(f"/api/tasks/{task['id']}/worktrees", json={"repository_id": repo["id"]}).json()
 
         assert client.delete(f"/api/repositories/{repo['id']}").status_code == 204

@@ -47,9 +47,16 @@ const snooze = computed(() => snoozeInfo(props.task))
 const waiting = computed(() => waitingInfo(props.task))
 const waitingName = computed(() => waiting.value?.name || peopleById.value[waiting.value?.personId]?.name || 'someone')
 const nextItem = computed(() => props.task.next_checklist_item)
-const executorName = computed(
-  () => store.harnesses.find((harness) => harness.id === props.task.harness_id)?.name || props.task.harness_id || ''
-)
+const projectName = computed(() => {
+  const id = props.task.project_id
+  if (!id) return ''
+  return props.task.project_name || store.projects.find((project) => project.id === id)?.name || id
+})
+const executorName = computed(() => {
+  const id = props.task.effective_harness_id || props.task.harness_id
+  return store.harnesses.find((harness) => harness.id === id)?.name || id || ''
+})
+const modelName = computed(() => props.task.effective_model || props.task.model || '')
 
 // Which columns the caller allows. A column omitted from `columns` is hidden;
 // the show* flags are the older per-field switches for the deadline panel.
@@ -57,6 +64,7 @@ const allowed = computed(() => ({
   status: props.showStatus,
   priority: props.showPriority,
   title: true,
+  project: true,
   executor: true,
   model: true,
   people: props.showPeople,
@@ -100,6 +108,7 @@ const age = computed(() => {
         <span v-if="column === 'status'" class="task-field task-field-status">
           <StatusSelect
             :model-value="task.status"
+            :project-id="task.project_id || ''"
             @update:model-value="(value) => $emit('change-status', task, value)"
           />
         </span>
@@ -113,11 +122,22 @@ const age = computed(() => {
         <span v-else-if="column === 'title'" class="task-field task-field-title">
           <router-link :to="`/task/${task.id}`" class="title">{{ task.title }}</router-link>
         </span>
+        <span v-else-if="column === 'project' && projectName" class="task-field task-field-project">
+          <button
+            type="button"
+            class="tag-chip project-chip"
+            :class="{ active: store.projectFilter.includes(task.project_id) }"
+            :title="`Filter by ${projectName}`"
+            @click="store.toggleProjectFilter(task.project_id)"
+          >
+            {{ projectName }}
+          </button>
+        </span>
         <span v-else-if="column === 'executor' && executorName" class="task-field task-field-executor faint">
           {{ executorName }}
         </span>
-        <span v-else-if="column === 'model' && task.model" class="task-field task-field-model faint mono">
-          {{ task.model }}
+        <span v-else-if="column === 'model' && modelName" class="task-field task-field-model faint mono">
+          {{ modelName }}
         </span>
         <span v-else-if="column === 'people' && linkedPeople.length" class="task-field task-field-people">
           <button

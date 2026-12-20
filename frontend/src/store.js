@@ -53,6 +53,7 @@ export const store = reactive({
   repositories: [],
   items: [],
   groups: [],
+  projects: [],
   settings: {},
   // The configured task statuses, in display order. The defaults keep the
   // first render working before the settings load answers.
@@ -70,6 +71,7 @@ export const store = reactive({
   statusFilter: [],
   priorityFilter: [],
   repositoryFilter: [],
+  projectFilter: [],
   groupFilter: [],
   harnessFilter: [],
   modelFilter: [],
@@ -116,6 +118,9 @@ export const store = reactive({
   async loadGroups() {
     this.groups = await api.groups.list()
   },
+  async loadProjects() {
+    this.projects = await api.projects.list()
+  },
   async loadSettings() {
     this.settings = (await api.settings.get()).effective
     this.statuses = parseTaskStatuses(this.settings.task_statuses)
@@ -143,6 +148,9 @@ export const store = reactive({
   },
   toggleRepositoryFilter(id) {
     this.repositoryFilter = toggleFilterValue(this.repositoryFilter, id)
+  },
+  toggleProjectFilter(id) {
+    this.projectFilter = toggleFilterValue(this.projectFilter, id)
   },
   toggleGroupFilter(id) {
     this.groupFilter = toggleFilterValue(this.groupFilter, id)
@@ -275,18 +283,29 @@ export function sourceLabel(source) {
   return SOURCE_LABELS[source] || source
 }
 
-// Task status labels and emoji come from the configured list. A status the
-// configuration dropped still renders (tasks in it are not silently lost):
-// its raw value is the label and the natural status icon is the fallback.
-export function statusLabel(status) {
-  return statusEntry(store.statuses, status)?.label || status
+export function statusesForProject(projectId) {
+  if (!projectId) return store.statuses
+  const project = store.projects.find((entry) => entry.id === projectId)
+  if (project?.task_statuses && project.task_statuses.length) return project.task_statuses
+  return store.statuses
 }
 
-export function statusEmoji(status) {
-  return statusEntry(store.statuses, status)?.emoji || ''
+export function statusesForTask(task) {
+  return statusesForProject(task?.project_id)
 }
 
-export function statusClass(status) {
+// Task status labels and emoji come from the configured list (the task's
+// project list when it has one). A status the configuration dropped still
+// renders (tasks in it are not silently lost): its raw value is the label.
+export function statusLabel(status, projectId) {
+  return statusEntry(statusesForProject(projectId), status)?.label || status
+}
+
+export function statusEmoji(status, projectId) {
+  return statusEntry(statusesForProject(projectId), status)?.emoji || ''
+}
+
+export function statusClass(status, projectId) {
   const known = {
     open: 'badge',
     in_progress: 'badge run',
@@ -300,24 +319,29 @@ export function statusClass(status) {
     archived: 'badge'
   }
   if (known[status]) return known[status]
-  const entry = statusEntry(store.statuses, status)
+  const entry = statusEntry(statusesForProject(projectId), status)
   return entry && !entry.closed ? 'badge run' : 'badge'
 }
 
-export function isClosedStatus(status) {
-  return Boolean(statusEntry(store.statuses, status)?.closed)
+export function isClosedStatus(status, projectId) {
+  return Boolean(statusEntry(statusesForProject(projectId), status)?.closed)
 }
 
-export function statusValues() {
-  return store.statuses.map((status) => status.value)
+export function statusValues(projectId) {
+  return statusesForProject(projectId).map((status) => status.value)
 }
 
-export function defaultStatusValue() {
-  return store.statuses.find((status) => !status.closed)?.value || store.statuses[0]?.value || 'open'
+export function defaultStatusValue(projectId) {
+  const statuses = statusesForProject(projectId)
+  return statuses.find((status) => !status.closed)?.value || statuses[0]?.value || 'open'
 }
 
-export function closedStatusValues() {
-  return new Set(store.statuses.filter((status) => status.closed).map((status) => status.value))
+export function closedStatusValues(projectId) {
+  return new Set(
+    statusesForProject(projectId)
+      .filter((status) => status.closed)
+      .map((status) => status.value)
+  )
 }
 
 // Task priority levels, 0 = low, 1 = medium, 2 = high, 3 = urgent. The store

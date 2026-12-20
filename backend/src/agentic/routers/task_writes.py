@@ -27,6 +27,7 @@ from ..models.changes import Change, ChangeIntervention
 from ..models.checklists import ChecklistItem
 from ..models.graphs import GraphExecution
 from ..models.items import Association, Person, SourceItem, TaskPerson, TaskRequester
+from ..models.projects import Project
 from ..models.repositories import Repository, RepositoryGroup, TaskRepository, Worktree
 from ..models.tasks import (
     StackEntry,
@@ -51,7 +52,7 @@ from ..services.git import remove_worktree
 from ..services.prompts import SLACK_PLACEHOLDER_TITLE
 from ..task_statuses import (
     default_status_value,
-    get_task_statuses,
+    get_statuses_for_project_id,
     in_flight_status_values,
     status_values,
     validate_status_value,
@@ -80,6 +81,22 @@ def _waiting_person_id(value: str | None) -> str | None:
 def _check_waiting_person(session: Session, person_id: str | None) -> None:
     if person_id is not None and session.get(Person, person_id) is None:
         raise HTTPException(status_code=404, detail="Person not found")
+
+
+def _normalize_project(session: Session, data: dict[str, Any], *, required: bool = False) -> None:
+    """Normalize a project selection and require an existing project."""
+    if "project_id" not in data:
+        return
+    project_id = data["project_id"]
+    if project_id is not None:
+        project_id = str(project_id).strip() or None
+    data["project_id"] = project_id
+    if project_id is None:
+        if required:
+            raise HTTPException(status_code=422, detail="Project is required")
+        return
+    if session.get(Project, project_id) is None:
+        raise HTTPException(status_code=404, detail="Project not found")
 
 
 def _prepare_waiting(
@@ -124,7 +141,8 @@ def _prepare_waiting(
 async def create_task(payload: TaskCreate, session: Session = Depends(get_session)) -> TaskRead:
     data = payload.model_dump(exclude={"github_url", "slack_url", "repository_ids"})
     data["tags"] = normalize_tags(data.get("tags") or [])
-    statuses = get_task_statuses(session)
+    _normalize_project(session, data, required=True)
+    statuses = get_statuses_for_project_id(session, data.get("project_id"))
     if not data.get("status"):
         data["status"] = default_status_value(statuses)
     try:
@@ -133,11 +151,25 @@ async def create_task(payload: TaskCreate, session: Session = Depends(get_sessio
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     _prepare_waiting(data, statuses, explicit_status="status" in payload.model_fields_set)
     _check_waiting_person(session, data.get("waiting_on_person_id"))
-    # Every task carries its executor and model, like its status and priority.
-    # A request that names neither gets the default harness and its own model.
-    harness = get_harness(session, data.get("harness_id"))
-    data["harness_id"] = harness.id
-    data["model"] = str(data.get("model") or "").strip() or default_model_for(harness)
+    # A task in a project keeps its executor and model null unless this request
+    # names them, so it inherits the project's defaults. Tasks outside a
+    # project keep their own resolved defaults.
+    if data.get("project_id"):
+        if "harness_id" in payload.model_fields_set:
+            harness_id = str(data.get("harness_id") or "").strip() or None
+            if harness_id is not None and session.get(Harness, harness_id) is None:
+                raise HTTPException(status_code=404, detail="Harness not found")
+            data["harness_id"] = harness_id
+        else:
+            data["harness_id"] = None
+        if "model" in payload.model_fields_set:
+            data["model"] = str(data.get("model") or "").strip() or None
+        else:
+            data["model"] = None
+    else:
+        harness = get_harness(session, data.get("harness_id"))
+        data["harness_id"] = harness.id
+        data["model"] = str(data.get("model") or "").strip() or default_model_for(harness)
 
     # Import: fetch the source, use it to fill the task, and link it. A Slack
     # import also asks an agent to name the task and summarize the thread.
@@ -214,26 +246,44 @@ async def _apply_task_update(
     Shared by the single-task PATCH and the bulk endpoint so both record the
     same timeline event and SSE notification.
     """
-    statuses = get_task_statuses(session) if "status" in data else None
-    if statuses is not None:
+    target_project_id = data.get("project_id", task.project_id)
+    statuses = get_statuses_for_project_id(session, target_project_id)
+    if "status" in data:
         try:
             validate_status_value(str(data["status"]), statuses)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+    elif "project_id" in data and task.status not in status_values(statuses):
+        # A status the target project does not define falls back to its first
+        # in-flight status.
+        data["status"] = default_status_value(statuses)
     if "harness_id" in data or "model" in data:
-        harness = None
-        if "harness_id" in data:
-            harness = get_harness(session, data["harness_id"])
-            data["harness_id"] = harness.id
-        if "model" in data:
-            requested = str(data["model"] or "").strip()
-            if not requested:
-                harness = harness or get_harness(session, task.harness_id)
-                requested = default_model_for(harness)
-            data["model"] = requested
-        elif harness is not None:
-            # A new executor brings its own model unless this edit names one.
-            data["model"] = default_model_for(harness)
+        target_project_id = data.get("project_id", task.project_id)
+        if target_project_id:
+            if "harness_id" in data:
+                harness_id = str(data["harness_id"] or "").strip() or None
+                if harness_id is not None and session.get(Harness, harness_id) is None:
+                    raise HTTPException(status_code=404, detail="Harness not found")
+                data["harness_id"] = harness_id
+            if "model" in data:
+                data["model"] = str(data["model"] or "").strip() or None
+            if "harness_id" in data and "model" not in data:
+                # A new executor resets the model to inherit again.
+                data["model"] = None
+        else:
+            harness = None
+            if "harness_id" in data:
+                harness = get_harness(session, data["harness_id"])
+                data["harness_id"] = harness.id
+            if "model" in data:
+                requested = str(data["model"] or "").strip()
+                if not requested:
+                    harness = harness or get_harness(session, task.harness_id)
+                    requested = default_model_for(harness)
+                data["model"] = requested
+            elif harness is not None:
+                # A new executor brings its own model unless this edit names one.
+                data["model"] = default_model_for(harness)
     before = {key: jsonable(getattr(task, key)) for key in data}
     for key, value in data.items():
         setattr(task, key, value)
@@ -245,7 +295,12 @@ async def _apply_task_update(
     # Record the actual before/after for each field that changed (skip no-ops).
     # Relationship fields also carry a resolved label so the timeline reads in
     # names, not ids, for the UI, the CLI, and agents alike.
-    relation_models = {"group_id": RepositoryGroup, "harness_id": Harness, "waiting_on_person_id": Person}
+    relation_models = {
+        "project_id": Project,
+        "group_id": RepositoryGroup,
+        "harness_id": Harness,
+        "waiting_on_person_id": Person,
+    }
 
     def relation_label(field: str, value: object) -> str | None:
         model = relation_models.get(field)
@@ -313,7 +368,8 @@ async def update_task(task_id: str, payload: TaskUpdate, session: Session = Depe
     data = payload.model_dump(exclude_unset=True)
     if "tags" in data:
         data["tags"] = normalize_tags(data["tags"] or [])
-    statuses = get_task_statuses(session)
+    _normalize_project(session, data, required=True)
+    statuses = get_statuses_for_project_id(session, data.get("project_id", task.project_id))
     _prepare_waiting(data, statuses, task, explicit_status="status" in data)
     _check_waiting_person(session, data.get("waiting_on_person_id"))
     repository_ids = data.pop("repository_ids", None)
@@ -332,10 +388,18 @@ async def bulk_update_tasks(payload: TaskBulkUpdate, session: Session = Depends(
     if payload.status is None and payload.priority is None and not payload.add_tags and not payload.remove_tags:
         raise HTTPException(status_code=400, detail="Provide a status, priority, or tag change")
     if payload.status is not None:
-        try:
-            validate_status_value(payload.status, get_task_statuses(session))
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        statuses_by_project: dict[str | None, list[dict[str, object]]] = {}
+        for task_id in dict.fromkeys(payload.ids):
+            task = session.get(Task, task_id)
+            if task is None:
+                continue
+            project_id = task.project_id
+            if project_id not in statuses_by_project:
+                statuses_by_project[project_id] = get_statuses_for_project_id(session, project_id)
+            try:
+                validate_status_value(payload.status, statuses_by_project[project_id])
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     remove = set(normalize_tags(payload.remove_tags))
     add = normalize_tags(payload.add_tags)

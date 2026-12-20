@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from collections.abc import Iterator
 from datetime import datetime
@@ -45,6 +46,7 @@ def create_db_and_tables() -> None:
         checklists,
         graphs,
         items,
+        projects,
         repositories,
         reviews,
         schedules,
@@ -63,9 +65,71 @@ def create_db_and_tables() -> None:
     _migrate_person_notes()
     _migrate_graph_schedules_to_triggers()
     _ensure_columns()
+    _migrate_task_model_nullable()
     _migrate_next_steps_to_checklist()
     _migrate_graph_triggers_to_nodes()
     _initialized = True
+
+
+def _migrate_task_model_nullable() -> None:
+    """Make task.model nullable so null can mean "inherit from project".
+
+    SQLite cannot drop NOT NULL with ALTER COLUMN, so rebuild the table from its
+    stored CREATE TABLE SQL with the column's NOT NULL removed, copying every
+    existing column and recreating its indexes.
+    """
+    inspector = inspect(engine)
+    if "task" not in inspector.get_table_names():
+        return
+    model_column = next((column for column in inspector.get_columns("task") if column["name"] == "model"), None)
+    if model_column is None or model_column["nullable"]:
+        return
+    columns = [column["name"] for column in inspector.get_columns("task")]
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        schema = connection.execute(
+            text("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'task'")
+        ).scalar()
+        if not isinstance(schema, str) or not schema:
+            return
+        new_schema = re.sub(
+            r'(["\']?model["\']?\s+VARCHAR\s+)NOT\s+NULL(?:\s+DEFAULT\s+\'\')?',
+            r"\1NULL",
+            schema,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        if new_schema == schema:
+            return
+        new_schema = re.sub(
+            r'^CREATE TABLE\s+"?task"?\s',
+            "CREATE TABLE task__new ",
+            new_schema,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        index_sql = [
+            row[0]
+            for row in connection.execute(
+                text("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'task' AND sql IS NOT NULL")
+            ).all()
+            if row[0]
+        ]
+        quoted_columns = ", ".join(f'"{name}"' for name in columns)
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        try:
+            connection.exec_driver_sql("BEGIN")
+            connection.exec_driver_sql(new_schema)
+            connection.exec_driver_sql(f"INSERT INTO task__new ({quoted_columns}) SELECT {quoted_columns} FROM task")
+            connection.exec_driver_sql("DROP TABLE task")
+            connection.exec_driver_sql("ALTER TABLE task__new RENAME TO task")
+            for statement in index_sql:
+                connection.exec_driver_sql(statement)
+            connection.exec_driver_sql("COMMIT")
+        except Exception:
+            connection.exec_driver_sql("ROLLBACK")
+            raise
+        finally:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 def _migrate_next_steps_to_checklist() -> None:
@@ -466,6 +530,10 @@ def _ensure_columns() -> None:
         if "group_id" not in task_columns:
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE task ADD COLUMN group_id VARCHAR"))
+        if "project_id" not in task_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE task ADD COLUMN project_id VARCHAR"))
+                connection.execute(text("CREATE INDEX ix_task_project_id ON task (project_id)"))
         if "deadline" not in task_columns:
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE task ADD COLUMN deadline DATETIME"))
@@ -480,7 +548,18 @@ def _ensure_columns() -> None:
                 connection.execute(text("ALTER TABLE task ADD COLUMN snoozed_until DATETIME"))
         if "model" not in task_columns:
             with engine.begin() as connection:
-                connection.execute(text("ALTER TABLE task ADD COLUMN model VARCHAR NOT NULL DEFAULT ''"))
+                connection.execute(text("ALTER TABLE task ADD COLUMN model VARCHAR"))
+    if "project" in inspector.get_table_names():
+        project_columns = {column["name"] for column in inspector.get_columns("project")}
+        if "harness_id" not in project_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE project ADD COLUMN harness_id VARCHAR"))
+        if "model" not in project_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE project ADD COLUMN model VARCHAR"))
+        if "task_statuses" not in project_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE project ADD COLUMN task_statuses JSON"))
     if "checklistitem" in inspector.get_table_names():
         item_columns = {column["name"] for column in inspector.get_columns("checklistitem")}
         if "converted_task_id" not in item_columns:

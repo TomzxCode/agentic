@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -12,10 +13,10 @@ def test_deadline_lifecycle_and_upcoming_view():
     far = (now + timedelta(days=30)).isoformat()
 
     with TestClient(app) as client:
-        overdue_task = client.post("/api/tasks", json={"title": "Overdue", "deadline": overdue}).json()
-        soon_task = client.post("/api/tasks", json={"title": "Soon", "deadline": soon}).json()
-        far_task = client.post("/api/tasks", json={"title": "Far", "deadline": far}).json()
-        plain_task = client.post("/api/tasks", json={"title": "No deadline"}).json()
+        overdue_task = create_task(client, {"title": "Overdue", "deadline": overdue}).json()
+        soon_task = create_task(client, {"title": "Soon", "deadline": soon}).json()
+        far_task = create_task(client, {"title": "Far", "deadline": far}).json()
+        plain_task = create_task(client, {"title": "No deadline"}).json()
 
         # A deadline is stored and returned on create.
         assert overdue_task["deadline"] is not None
@@ -51,7 +52,7 @@ def test_deadline_lifecycle_and_upcoming_view():
 
 def test_naive_deadline_is_treated_as_utc():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Naive", "deadline": "2026-02-01T09:00:00"}).json()
+        task = create_task(client, {"title": "Naive", "deadline": "2026-02-01T09:00:00"}).json()
         assert task["deadline"].startswith("2026-02-01T09:00:00")
         # An explicit null clears it; the naive form is normalized, not stored raw.
         assert client.patch(f"/api/tasks/{task['id']}", json={"deadline": None}).json()["deadline"] is None
@@ -61,12 +62,8 @@ def test_naive_deadline_is_treated_as_utc():
 def test_deadlines_window_zero_keeps_only_overdue():
     now = datetime.now(UTC)
     with TestClient(app) as client:
-        overdue = client.post(
-            "/api/tasks", json={"title": "Overdue", "deadline": (now - timedelta(hours=1)).isoformat()}
-        ).json()
-        upcoming = client.post(
-            "/api/tasks", json={"title": "Upcoming", "deadline": (now + timedelta(days=3)).isoformat()}
-        ).json()
+        overdue = create_task(client, {"title": "Overdue", "deadline": (now - timedelta(hours=1)).isoformat()}).json()
+        upcoming = create_task(client, {"title": "Upcoming", "deadline": (now + timedelta(days=3)).isoformat()}).json()
 
         ids = [task["id"] for task in client.get("/api/tasks/deadlines?within_days=0").json()]
         assert overdue["id"] in ids

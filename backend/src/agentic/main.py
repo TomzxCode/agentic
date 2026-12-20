@@ -55,6 +55,7 @@ from .routers import (
     page_visits,
     people,
     process,
+    projects,
     repositories,
     reviews,
     schedules,
@@ -76,6 +77,7 @@ from .routers import tags as tags_router
 from .rpc.server import add_rpc_routes
 from .schedules import reconcile_scheduled_runs, scheduler_loop
 from .services.managed_tools import managed_tools
+from .services.projects import ensure_tasks_have_project
 
 log = structlog.get_logger(__name__)
 configure_logging()
@@ -203,7 +205,10 @@ async def lifespan(app: FastAPI):
         log.info("restored review metadata cache", entries=restored)
     with Session(engine) as session:
         seed_harnesses(session)
+        assigned = ensure_tasks_have_project(session)
         backfill_task_executors(session)
+    if assigned:
+        log.info("assigned unassigned tasks to the Default project", count=assigned)
     # Connect the run queue and fail any run left behind by a previous process.
     await get_queue()
     await reconcile_runs()
@@ -316,6 +321,7 @@ def debug_cli_calls() -> list[dict]:
 for module in (
     repositories,
     groups,
+    projects,
     auth,
     items,
     tasks,

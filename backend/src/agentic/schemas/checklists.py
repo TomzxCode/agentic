@@ -84,6 +84,7 @@ class ChecklistItemRead(ORMModel):
     converted_task_id: str | None = None
     converted_task_title: str | None = None
     converted_task_status: str | None = None
+    converted_task_project_id: str | None = None
     # False when the item came from a template whose rules no longer match the
     # task. The item stays, shown disabled, so a completed step is not lost.
     applicable: bool = True

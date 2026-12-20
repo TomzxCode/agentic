@@ -3,6 +3,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlalchemy import delete as sa_delete
 from sqlmodel import Session
@@ -168,7 +169,7 @@ def test_remove_soft_deletes_without_status_change():
 
 def test_push_existing_task_is_already_on_the_stack():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "existing"}).json()
+        task = create_task(client, {"title": "existing"}).json()
         # It is materialized onto the stack automatically.
         assert _titles(client.get("/api/stack").json()) == ["existing"]
 
@@ -181,16 +182,16 @@ def test_push_existing_task_is_already_on_the_stack():
 
 def test_inflight_tasks_join_the_stack_automatically():
     with TestClient(app) as client:
-        client.post("/api/tasks", json={"title": "Open task"})
-        client.post("/api/tasks", json={"title": "In progress", "status": "in_progress"})
-        client.post("/api/tasks", json={"title": "In review", "status": "in_review"})
-        client.post("/api/tasks", json={"title": "Blocked on human", "status": "blocked_on_human"})
-        client.post("/api/tasks", json={"title": "Blocked on dependencies", "status": "blocked_on_dependencies"})
-        client.post("/api/tasks", json={"title": "Rework", "status": "rework"})
-        client.post("/api/tasks", json={"title": "Merging", "status": "merging"})
-        client.post("/api/tasks", json={"title": "Done task", "status": "done"})
-        client.post("/api/tasks", json={"title": "Cancelled task", "status": "cancelled"})
-        client.post("/api/tasks", json={"title": "Archived task", "status": "archived"})
+        create_task(client, {"title": "Open task"})
+        create_task(client, {"title": "In progress", "status": "in_progress"})
+        create_task(client, {"title": "In review", "status": "in_review"})
+        create_task(client, {"title": "Blocked on human", "status": "blocked_on_human"})
+        create_task(client, {"title": "Blocked on dependencies", "status": "blocked_on_dependencies"})
+        create_task(client, {"title": "Rework", "status": "rework"})
+        create_task(client, {"title": "Merging", "status": "merging"})
+        create_task(client, {"title": "Done task", "status": "done"})
+        create_task(client, {"title": "Cancelled task", "status": "cancelled"})
+        create_task(client, {"title": "Archived task", "status": "archived"})
 
         stack = client.get("/api/stack").json()
         titles = {entry["task"]["title"] for entry in stack}
@@ -223,20 +224,20 @@ def test_inflight_tasks_join_the_stack_automatically():
 
 def test_new_inflight_task_joins_at_the_bottom():
     with TestClient(app) as client:
-        client.post("/api/tasks", json={"title": "First"})
+        create_task(client, {"title": "First"})
         assert _titles(client.get("/api/stack").json()) == ["First"]
 
-        client.post("/api/tasks", json={"title": "Second"})
+        create_task(client, {"title": "Second"})
         # The existing order is kept; the new task lands at the bottom.
         assert _titles(client.get("/api/stack").json()) == ["First", "Second"]
 
-        client.post("/api/tasks", json={"title": "Third"})
+        create_task(client, {"title": "Third"})
         assert _titles(client.get("/api/stack").json()) == ["First", "Second", "Third"]
 
 
 def test_removed_task_stays_off_the_stack_until_pushed():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Keep me off"}).json()
+        task = create_task(client, {"title": "Keep me off"}).json()
         entry = next(entry for entry in client.get("/api/stack").json() if entry["task_id"] == task["id"])
 
         assert client.delete(f"/api/stack/{entry['id']}").status_code == 204

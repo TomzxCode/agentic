@@ -1,5 +1,6 @@
 """Checklist templates: rule matching, application, and task item editing."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -11,7 +12,7 @@ from agentic.models.tasks import Task
 
 
 def _task(client: TestClient, title: str = "Task", **fields) -> dict:
-    return client.post("/api/tasks", json={"title": title, **fields}).json()
+    return create_task(client, {"title": title, **fields}).json()
 
 
 def _template(client: TestClient, **fields) -> dict:

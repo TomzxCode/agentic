@@ -246,11 +246,63 @@ def default_model_for(harness: Harness) -> str:
     return str(harness.model or config_model or "").strip()
 
 
+def _resolve_harness(
+    session: Session,
+    harness_id: str | None,
+    harness_cache: dict[str, Harness] | None,
+) -> Harness:
+    key = harness_id or ""
+    if harness_cache is not None and key in harness_cache:
+        return harness_cache[key]
+    harness = get_harness(session, harness_id)
+    if harness_cache is not None:
+        harness_cache[key] = harness
+    return harness
+
+
+def resolve_task_execution(
+    session: Session,
+    task: object,
+    *,
+    project: object | None = None,
+    harness_cache: dict[str, Harness] | None = None,
+    model_cache: dict[str, str] | None = None,
+) -> tuple[Harness, str]:
+    """The executor and model a task actually runs with.
+
+    A null task executor or model inherits the task's project default for that
+    field; a missing project default falls back to the app default executor and
+    the effective executor's own default model.
+    """
+    from ..models.projects import Project
+
+    project_id = getattr(task, "project_id", None)
+    if project is None and project_id:
+        project = session.get(Project, project_id)
+    project_harness_id = getattr(project, "harness_id", None) if project is not None else None
+    project_model = getattr(project, "model", None) if project is not None else None
+    harness = _resolve_harness(
+        session,
+        getattr(task, "harness_id", None) or project_harness_id,
+        harness_cache,
+    )
+    model = str(getattr(task, "model", None) or "").strip() or str(project_model or "").strip()
+    if not model:
+        if model_cache is not None and harness.id in model_cache:
+            model = model_cache[harness.id]
+        else:
+            model = default_model_for(harness)
+            if model_cache is not None:
+                model_cache[harness.id] = model
+    return harness, model
+
+
 def backfill_task_executors(session: Session) -> int:
-    """Give every pre-existing task an executor and model.
+    """Give every pre-existing non-project task an executor and model.
 
     Tasks created before the fields existed fall back to the default harness and
     its configured/default model, so every task reads the same as a new one.
+    Tasks in a project keep null to inherit the project's defaults.
     """
     from ..models.tasks import Task
 
@@ -260,6 +312,8 @@ def backfill_task_executors(session: Session) -> int:
     model_by_harness: dict[str, str] = {}
     changed = 0
     for task in tasks:
+        if task.project_id is not None:
+            continue
         harness = session.get(Harness, task.harness_id) if task.harness_id else None
         if harness is None:
             harness = get_harness(session, None)

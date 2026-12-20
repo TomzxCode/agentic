@@ -6,6 +6,7 @@ import {
   priorityLabel,
   snoozeInfo,
   statusLabel,
+  statusesForProject,
   store,
   taskHasPerson,
   taskHasTag,
@@ -51,9 +52,10 @@ const FILTER_TESTS = {
   priority: (p) => !store.priorityFilter.length || store.priorityFilter.includes(priorityValue(p)),
   repository: (p) =>
     !store.repositoryFilter.length || store.repositoryFilter.some((id) => (p.repository_ids || []).includes(id)),
+  project: (p) => !store.projectFilter.length || store.projectFilter.includes(p.project_id),
   group: (p) => !store.groupFilter.length || store.groupFilter.includes(p.group_id),
-  harness: (p) => !store.harnessFilter.length || store.harnessFilter.includes(p.harness_id),
-  model: (p) => !store.modelFilter.length || store.modelFilter.includes(p.model || ''),
+  harness: (p) => !store.harnessFilter.length || store.harnessFilter.includes(p.effective_harness_id || p.harness_id),
+  model: (p) => !store.modelFilter.length || store.modelFilter.includes(p.effective_model || p.model || ''),
   requester: (p) =>
     !store.requesterFilter.length || store.requesterFilter.some((id) => (p.requester_ids || []).includes(id)),
   deadline: (p) => !store.deadlineFilter.length || store.deadlineFilter.some((value) => matchesDeadlineValue(p, value)),
@@ -63,12 +65,31 @@ const FILTER_TESTS = {
 const matchesFilters = (p, except = '') =>
   Object.entries(FILTER_TESTS).every(([key, test]) => key === except || test(p))
 
-const byStatus = (p) => (store.statusFilter.length ? store.statusFilter.includes(p.status) : !isClosedStatus(p.status))
+const byStatus = (p) =>
+  store.statusFilter.length ? store.statusFilter.includes(p.status) : !isClosedStatus(p.status, p.project_id)
+
+// The statuses the page shows: the selected project's list, or the union of
+// the app-level statuses and every project's statuses when viewing them all.
+const pageStatuses = computed(() => {
+  if (store.projectFilter.length === 1) return statusesForProject(store.projectFilter[0])
+  const byValue = new Map()
+  for (const status of store.statuses) byValue.set(status.value, status)
+  for (const project of store.projects) {
+    if (!project.task_statuses?.length) continue
+    for (const status of project.task_statuses) {
+      if (!byValue.has(status.value)) byValue.set(status.value, status)
+    }
+  }
+  return [...byValue.values()]
+})
+const pageStatusLabel = (value) =>
+  pageStatuses.value.find((status) => status.value === value)?.label || statusLabel(value)
+const statusProjectId = computed(() => (store.projectFilter.length === 1 ? store.projectFilter[0] : ''))
 
 const countFor = (test, except) => store.tasks.filter((p) => byStatus(p) && matchesFilters(p, except) && test(p)).length
 
 const counts = computed(() => {
-  const c = Object.fromEntries(store.statuses.map((status) => [status.value, 0]))
+  const c = Object.fromEntries(pageStatuses.value.map((status) => [status.value, 0]))
   for (const p of store.tasks.filter((p) => matchesFilters(p))) c[p.status] = (c[p.status] || 0) + 1
   return c
 })
@@ -102,6 +123,22 @@ const repositoryFilters = computed(() =>
   }))
 )
 
+const projectFilters = computed(() => {
+  const ids = new Set(
+    store.tasks
+      .filter(byStatus)
+      .map((p) => p.project_id)
+      .filter(Boolean)
+  )
+  return store.projects
+    .filter((project) => ids.has(project.id))
+    .map((project) => ({
+      value: project.id,
+      label: project.name,
+      count: countFor((p) => p.project_id === project.id, 'project')
+    }))
+})
+
 const groupFilters = computed(() => {
   const ids = new Set(
     store.tasks
@@ -122,7 +159,7 @@ const harnessFilters = computed(() => {
   const ids = new Set(
     store.tasks
       .filter(byStatus)
-      .map((p) => p.harness_id)
+      .map((p) => p.effective_harness_id || p.harness_id)
       .filter(Boolean)
   )
   return store.harnesses
@@ -130,7 +167,7 @@ const harnessFilters = computed(() => {
     .map((harness) => ({
       value: harness.id,
       label: harness.name,
-      count: countFor((p) => p.harness_id === harness.id, 'harness')
+      count: countFor((p) => (p.effective_harness_id || p.harness_id) === harness.id, 'harness')
     }))
 })
 
@@ -138,7 +175,7 @@ const modelFilters = computed(() => {
   const models = new Set(
     store.tasks
       .filter(byStatus)
-      .map((p) => String(p.model || '').trim())
+      .map((p) => String(p.effective_model || p.model || '').trim())
       .filter(Boolean)
   )
   return [...models]
@@ -146,7 +183,7 @@ const modelFilters = computed(() => {
     .map((model) => ({
       value: model,
       label: model,
-      count: countFor((p) => String(p.model || '').trim() === model, 'model')
+      count: countFor((p) => String(p.effective_model || p.model || '').trim() === model, 'model')
     }))
 })
 
@@ -191,6 +228,7 @@ const hasExtraFilter = computed(() =>
     store.searchFilter ||
     store.priorityFilter.length ||
     store.repositoryFilter.length ||
+    store.projectFilter.length ||
     store.groupFilter.length ||
     store.harnessFilter.length ||
     store.modelFilter.length ||
@@ -208,6 +246,7 @@ const activeFilterCount = computed(
     store.statusFilter.length +
     store.priorityFilter.length +
     store.repositoryFilter.length +
+    store.projectFilter.length +
     store.groupFilter.length +
     store.harnessFilter.length +
     store.modelFilter.length +
@@ -224,6 +263,7 @@ const emptyFilterSearch = () => ({
   status: '',
   priority: '',
   repository: '',
+  project: '',
   group: '',
   harness: '',
   model: '',
@@ -252,6 +292,7 @@ function clearTaskFilters() {
   store.statusFilter = []
   store.priorityFilter = []
   store.repositoryFilter = []
+  store.projectFilter = []
   store.groupFilter = []
   store.harnessFilter = []
   store.modelFilter = []
@@ -367,7 +408,7 @@ function startColumnDrag(column, event) {
 // The tasks in the chosen sort order. Sections keep this order within each
 // group.
 const sortedVisible = computed(() =>
-  sortTasks(visible.value, store.taskSortBy, store.taskSortDir, { statuses: store.statuses })
+  sortTasks(visible.value, store.taskSortBy, store.taskSortDir, { statuses: pageStatuses.value })
 )
 
 // The list split into sections for the chosen grouping, or a single unlabeled
@@ -378,7 +419,8 @@ const sections = computed(() => {
   const options = {
     people: store.people,
     repositories: store.repositories,
-    statuses: store.statuses
+    projects: store.projects,
+    statuses: pageStatuses.value
   }
   const groups = store.groupBy
     ? groupTasks(sortedVisible.value, store.groupBy, options)
@@ -438,8 +480,9 @@ const STATUS_TONES = {
   archived: ''
 }
 const STATUS_BADGES = computed(() =>
-  store.statuses.map((status) => ({
+  pageStatuses.value.map((status) => ({
     value: status.value,
+    label: status.label,
     tone: STATUS_TONES[status.value] ?? (status.closed ? '' : 'run')
   }))
 )
@@ -452,13 +495,16 @@ const visiblePeopleFilters = computed(() =>
   peopleFilters.value.filter((person) => matchesOptionSearch(person.name, filterSearch.value.person))
 )
 const visibleStatusBadges = computed(() =>
-  STATUS_BADGES.value.filter((badge) => matchesOptionSearch(statusLabel(badge.value), filterSearch.value.status))
+  STATUS_BADGES.value.filter((badge) => matchesOptionSearch(badge.label, filterSearch.value.status))
 )
 const visiblePriorityFilters = computed(() =>
   priorityFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.priority))
 )
 const visibleRepositoryFilters = computed(() =>
   repositoryFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.repository))
+)
+const visibleProjectFilters = computed(() =>
+  projectFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.project))
 )
 const visibleGroupFilters = computed(() =>
   groupFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.group))
@@ -544,6 +590,7 @@ watch(
     store.statusFilter,
     store.priorityFilter,
     store.repositoryFilter,
+    store.projectFilter,
     store.groupFilter,
     store.harnessFilter,
     store.modelFilter,
@@ -608,6 +655,7 @@ onMounted(() => {
   store.loadTasks()
   store.loadPeople().catch(() => {})
   store.loadRepositories().catch(() => {})
+  store.loadProjects().catch(() => {})
   store.loadGroups().catch(() => {})
   store.loadHarnesses().catch(() => {})
 })
@@ -749,11 +797,11 @@ onBeforeUnmount(() => {
                     class="badge status-badge"
                     :class="[badge.tone, { active: store.statusFilter.includes(badge.value) }]"
                     :aria-pressed="store.statusFilter.includes(badge.value)"
-                    :title="`Show ${statusLabel(badge.value).toLowerCase()} tasks`"
+                    :title="`Show ${pageStatusLabel(badge.value).toLowerCase()} tasks`"
                     @click="store.toggleStatusFilter(badge.value)"
                   >
-                    <StatusIcon :status="badge.value" :label="statusLabel(badge.value)" />
-                    {{ statusLabel(badge.value) }} {{ counts[badge.value] }}
+                    <StatusIcon :status="badge.value" :label="badge.label" :project-id="statusProjectId" />
+                    {{ badge.label }} {{ counts[badge.value] }}
                   </button>
                 </div>
                 <p v-if="!visibleStatusBadges.length" class="faint task-filter-empty">
@@ -836,6 +884,45 @@ onBeforeUnmount(() => {
                 </div>
                 <p v-if="!visibleRepositoryFilters.length" class="faint task-filter-empty">
                   No repositories match "{{ filterSearch.repository }}".
+                </p>
+              </div>
+
+              <div v-if="projectFilters.length" class="task-filter-facet">
+                <label class="task-filter-search">
+                  <span class="filter-label">Project</span>
+                  <input
+                    v-model="filterSearch.project"
+                    type="search"
+                    class="input task-option-search"
+                    placeholder="Find a project…"
+                    aria-label="Search project options"
+                  />
+                </label>
+                <div class="pill-group block" role="group" aria-label="Filter by project">
+                  <button
+                    class="tag-filter"
+                    :class="{ active: !store.projectFilter.length }"
+                    type="button"
+                    title="Show every project"
+                    @click="store.projectFilter = []"
+                  >
+                    Any project
+                  </button>
+                  <button
+                    v-for="option in visibleProjectFilters"
+                    :key="option.value"
+                    class="tag-filter"
+                    :class="{ active: store.projectFilter.includes(option.value) }"
+                    :aria-pressed="store.projectFilter.includes(option.value)"
+                    type="button"
+                    :title="`Show tasks in ${option.label}`"
+                    @click="store.toggleProjectFilter(option.value)"
+                  >
+                    {{ option.label }} <span class="count">{{ option.count }}</span>
+                  </button>
+                </div>
+                <p v-if="!visibleProjectFilters.length" class="faint task-filter-empty">
+                  No projects match "{{ filterSearch.project }}".
                 </p>
               </div>
 
@@ -1347,12 +1434,12 @@ onBeforeUnmount(() => {
     <section v-else class="panel">
       <template v-if="store.statusFilter.length">
         <h2 v-if="store.statusFilter.length === 1" style="margin-bottom: 8px">
-          No {{ statusLabel(store.statusFilter[0]).toLowerCase() }} tasks
+          No {{ pageStatusLabel(store.statusFilter[0]).toLowerCase() }} tasks
         </h2>
         <h2 v-else style="margin-bottom: 8px">No tasks in the selected statuses</h2>
         <p class="muted">
           <template v-if="store.statusFilter.length === 1">
-            No task is currently {{ statusLabel(store.statusFilter[0]).toLowerCase() }}.
+            No task is currently {{ pageStatusLabel(store.statusFilter[0]).toLowerCase() }}.
           </template>
           <template v-else>No task is in any of the selected statuses.</template>
           <button class="btn sm ghost" @click="clearTaskFilters">Clear filter</button>
@@ -1377,6 +1464,16 @@ onBeforeUnmount(() => {
         <p class="muted">
           <template v-if="store.personFilter.length === 1"> No in-flight task is linked to this person. </template>
           <template v-else>No in-flight task is linked to any of the selected people.</template>
+          <button class="btn sm ghost" @click="clearTaskFilters">Clear filter</button>
+        </p>
+      </template>
+      <template v-else-if="store.projectFilter.length">
+        <h2 v-if="store.projectFilter.length === 1" style="margin-bottom: 8px">
+          No tasks in "{{ store.projects.find((p) => p.id === store.projectFilter[0])?.name || 'this project' }}"
+        </h2>
+        <h2 v-else style="margin-bottom: 8px">No tasks in the selected projects</h2>
+        <p class="muted">
+          No in-flight task belongs to this project.
           <button class="btn sm ghost" @click="clearTaskFilters">Clear filter</button>
         </p>
       </template>

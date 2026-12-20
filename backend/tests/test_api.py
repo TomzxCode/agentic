@@ -1,3 +1,4 @@
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -9,7 +10,7 @@ from agentic.models.tasks import Task
 
 def test_task_lifecycle():
     with TestClient(app) as client:
-        created = client.post("/api/tasks", json={"title": "Investigate flakiness", "priority": 2})
+        created = create_task(client, {"title": "Investigate flakiness", "priority": 2})
         assert created.status_code == 201
         task_id = created.json()["id"]
 
@@ -39,7 +40,7 @@ def test_task_lifecycle():
 
 def test_timeline_records_before_and_after():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "T", "priority": 1}).json()["id"]
+        task_id = create_task(client, {"title": "T", "priority": 1}).json()["id"]
 
         client.patch(f"/api/tasks/{task_id}", json={"title": "T2", "priority": 3})
         updated = [e for e in client.get(f"/api/tasks/{task_id}/timeline").json() if e["type"] == "updated"]
@@ -62,7 +63,7 @@ def test_timeline_labels_relationships(tmp_path):
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
 
-        task_id = client.post("/api/tasks", json={"title": "T"}).json()["id"]
+        task_id = create_task(client, {"title": "T"}).json()["id"]
         client.patch(f"/api/tasks/{task_id}", json={"repository_ids": [repo["id"]]})
 
         event = next(e for e in client.get(f"/api/tasks/{task_id}/timeline").json() if e["type"] == "updated")
@@ -88,7 +89,7 @@ def test_task_repositories_many_to_many(tmp_path):
             (path / ".git").mkdir(parents=True)
             repos.append(client.post("/api/repositories", json={"path": str(path)}).json())
 
-        task = client.post("/api/tasks", json={"title": "T", "repository_ids": [repos[0]["id"], repos[1]["id"]]}).json()
+        task = create_task(client, {"title": "T", "repository_ids": [repos[0]["id"], repos[1]["id"]]}).json()
         assert sorted(task["repository_ids"]) == sorted([repos[0]["id"], repos[1]["id"]])
         # unknown ids are ignored
         updated = client.patch(f"/api/tasks/{task['id']}", json={"repository_ids": [repos[0]["id"], "nope"]}).json()
@@ -125,7 +126,7 @@ def test_item_source_is_inferred():
 
 def test_items_list_includes_task_links_and_search():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Linkable"}).json()
+        task = create_task(client, {"title": "Linkable"}).json()
         link = "https://github.com/psf/requests/issues/1"
         client.post(f"/api/tasks/{task['id']}/items", json={"item": {"url": link, "fetch": False}})
 
@@ -151,11 +152,11 @@ def test_items_list_includes_task_links_and_search():
 def test_tags_are_normalized_filtered_and_listed():
     with TestClient(app) as client:
         # Tags are trimmed, emptied out, and de-duplicated on the way in.
-        first = client.post("/api/tasks", json={"title": "Tagged A", "tags": ["bug", " bug ", "", "ui"]}).json()
+        first = create_task(client, {"title": "Tagged A", "tags": ["bug", " bug ", "", "ui"]}).json()
         assert first["tags"] == ["bug", "ui"]
 
-        second = client.post("/api/tasks", json={"title": "Tagged B", "tags": ["bug"]}).json()
-        third = client.post("/api/tasks", json={"title": "Tagged C", "tags": ["infra"]}).json()
+        second = create_task(client, {"title": "Tagged B", "tags": ["bug"]}).json()
+        third = create_task(client, {"title": "Tagged C", "tags": ["infra"]}).json()
 
         bug_tasks = client.get("/api/tasks", params={"tag": "bug"}).json()
         assert {t["id"] for t in bug_tasks} >= {first["id"], second["id"]}
@@ -181,8 +182,8 @@ def test_tags_are_normalized_filtered_and_listed():
 
 def test_bulk_update_tasks_changes_status_tags_and_priority():
     with TestClient(app) as client:
-        first = client.post("/api/tasks", json={"title": "Bulk A", "tags": ["bug"]}).json()
-        second = client.post("/api/tasks", json={"title": "Bulk B", "tags": ["bug", "ui"]}).json()
+        first = create_task(client, {"title": "Bulk A", "tags": ["bug"]}).json()
+        second = create_task(client, {"title": "Bulk B", "tags": ["bug", "ui"]}).json()
 
         result = client.post(
             "/api/tasks/bulk",
@@ -220,9 +221,9 @@ def test_bulk_update_tasks_changes_status_tags_and_priority():
 
 def test_bulk_delete_tasks_removes_tasks_and_skips_missing_ids():
     with TestClient(app) as client:
-        first = client.post("/api/tasks", json={"title": "Delete A"}).json()
-        second = client.post("/api/tasks", json={"title": "Delete B"}).json()
-        kept = client.post("/api/tasks", json={"title": "Keep"}).json()
+        first = create_task(client, {"title": "Delete A"}).json()
+        second = create_task(client, {"title": "Delete B"}).json()
+        kept = create_task(client, {"title": "Keep"}).json()
 
         result = client.request(
             "DELETE",
@@ -294,7 +295,7 @@ def test_saq_monitor_serves_the_queue():
         assert redirect.status_code == 307
         assert redirect.headers["location"] == "/saq/"
 
-        task_id = client.post("/api/tasks", json={"title": "Monitored run"}).json()["id"]
+        task_id = create_task(client, {"title": "Monitored run"}).json()["id"]
         run = client.post(f"/api/tasks/{task_id}/runs", json={"prompt": "hello"}).json()
 
         info = client.get("/saq/api/queues/default").json()["queue"]

@@ -345,6 +345,9 @@ def checklist_items(session: Session, task: Task) -> list[ChecklistItemRead]:
             converted_task_status=(
                 converted[row.converted_task_id].status if row.converted_task_id in converted else None
             ),
+            converted_task_project_id=(
+                converted[row.converted_task_id].project_id if row.converted_task_id in converted else None
+            ),
             # A derived item follows its template; a manual item always applies.
             applicable=applicability.get(row.template_id, True) if row.template_id else True,
             created_at=row.created_at,
@@ -376,6 +379,7 @@ def checklist_item_read(session: Session, task: Task, item: ChecklistItem) -> Ch
         converted_task_id=item.converted_task_id,
         converted_task_title=converted.title if converted is not None else None,
         converted_task_status=converted.status if converted is not None else None,
+        converted_task_project_id=converted.project_id if converted is not None else None,
         applicable=template_matches(context, template) if template is not None else True,
         created_at=item.created_at,
         updated_at=item.updated_at,

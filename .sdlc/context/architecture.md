@@ -80,6 +80,7 @@ erDiagram
     REPOSITORYGROUP ||--o{ TASK : "scopes"
     HARNESS ||--o{ TASK : "default for"
     PERSON ||--o{ TASK : "waited on by"
+    PROJECT ||--o{ TASK : "groups"
     WORKTREE ||--o{ AGENTRUN : "runs in"
     TASK ||--o{ CHANGE : "produces"
     CHANGE ||--o{ CHANGEINTERVENTION : "records"
@@ -104,14 +105,23 @@ erDiagram
         string status
         int priority
         json tags
+        string project_id FK
         string group_id FK
         string harness_id FK
+        string model
         datetime deadline
         string waiting_on_person_id FK
         datetime follow_up_at
         datetime snoozed_until
         string summary
         datetime context_updated_at
+    }
+    PROJECT {
+        string id PK
+        string name
+        string description
+        string harness_id FK
+        string model
     }
     SOURCEITEM {
         string id PK

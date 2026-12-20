@@ -12,6 +12,7 @@ import {
   statusDurations,
   statusEmoji,
   statusLabel,
+  statusesForProject,
   store,
   timeAgo,
   waitingInfo
@@ -66,6 +67,25 @@ describe('statusClass', () => {
     expect(statusClass('done')).toBe('badge ok')
     expect(statusClass('cancelled')).toBe('badge')
     expect(statusClass('archived')).toBe('badge')
+  })
+
+  it('uses a project status vocabulary for its tasks', () => {
+    store.projects = [
+      {
+        id: 'p1',
+        task_statuses: [
+          { value: 'ready', label: 'Ready to go', emoji: '🟢', closed: false },
+          { value: 'shipped', label: 'Shipped', emoji: '🚀', closed: true },
+          { value: 'done', label: 'Done', emoji: '✅', closed: true },
+          { value: 'archived', label: 'Archived', emoji: '📦', closed: true }
+        ]
+      }
+    ]
+    expect(statusesForProject('p1').map((status) => status.value)).toEqual(['ready', 'shipped', 'done', 'archived'])
+    expect(statusLabel('ready', 'p1')).toBe('Ready to go')
+    expect(statusEmoji('shipped', 'p1')).toBe('🚀')
+    expect(statusLabel('ready')).toBe('ready')
+    store.projects = []
   })
 
   it('defaults unknown statuses to the plain badge', () => {

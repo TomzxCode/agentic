@@ -1,5 +1,6 @@
 """The cross-task events feed."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -7,10 +8,10 @@ from agentic.main import app
 
 def test_events_stream_activity_across_tasks_with_the_task_context():
     with TestClient(app) as client:
-        first = client.post("/api/tasks", json={"title": "Events feed alpha"}).json()["id"]
-        second = client.post(
-            "/api/tasks",
-            json={"title": "Events feed beta"},
+        first = create_task(client, {"title": "Events feed alpha"}).json()["id"]
+        second = create_task(
+            client,
+            {"title": "Events feed beta"},
             headers={"X-Agentic-Client": "cli", "X-Agentic-Actor": "agent"},
         ).json()["id"]
         client.patch(f"/api/tasks/{first}", json={"status": "in_progress"})
@@ -30,7 +31,7 @@ def test_events_stream_activity_across_tasks_with_the_task_context():
 
 def test_events_filter_by_task_type_actor_and_client():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Events filters"}).json()["id"]
+        task_id = create_task(client, {"title": "Events filters"}).json()["id"]
         client.patch(
             f"/api/tasks/{task_id}",
             json={"status": "blocked_on_human"},
@@ -55,7 +56,7 @@ def test_events_filter_by_task_type_actor_and_client():
 
 def test_events_page_with_the_before_cursor_without_repeating_rows():
     with TestClient(app) as client:
-        task_id = client.post("/api/tasks", json={"title": "Events paging"}).json()["id"]
+        task_id = create_task(client, {"title": "Events paging"}).json()["id"]
         for index in range(4):
             client.patch(f"/api/tasks/{task_id}", json={"title": f"Events paging {index}"})
 

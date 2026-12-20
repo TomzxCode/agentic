@@ -23,9 +23,9 @@ Authentication is opt-in: with `AGENTIC_AUTH_ENABLED=true`, requests need a sign
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/tasks` | List tasks. Accepts `status` (a configured status value), `tag` (repeatable, AND), and `q`. |
+| `GET` | `/api/tasks` | List tasks. Accepts `status` (a configured status value), `project_id`, `tag` (repeatable, AND), and `q`. |
 | `GET` | `/api/tasks/deadlines` | Tasks with a deadline, overdue first, within a window. |
-| `POST` | `/api/tasks` | Create a task. |
+| `POST` | `/api/tasks` | Create a task. `project_id` is required; tasks always belong to a project. |
 | `POST` | `/api/tasks/bulk` | Update several tasks at once (status, priority, tags). |
 | `DELETE` | `/api/tasks/bulk` | Delete several tasks at once, by `ids`. |
 | `GET` / `PATCH` / `DELETE` | `/api/tasks/{id}` | Read, update, and delete a task. |
@@ -36,7 +36,13 @@ Authentication is opt-in: with `AGENTIC_AUTH_ENABLED=true`, requests need a sign
 | `DELETE` | `/api/tasks/{id}/dependencies/{related_id}` | Remove a link. Pass `?relation=before\|after\|related\|parent\|child` to remove one kind when the pair carries several; without it the first link found is removed. |
 
 `POST` and `PATCH` accept `waiting_on_person_id`, `follow_up_at`, and `snoozed_until`; a waiting task is marked `blocked_on_human`, and a task with an active snooze or wait is parked off the stack until the date passes.
-The task representation returns those fields plus `waiting_on_name`.
+Every task belongs to one project: `POST /api/tasks` requires `project_id`, and `PATCH /api/tasks/{id}` refuses `project_id: null`.
+A task in a project keeps `harness_id` and `model` null unless the request names them; a later change to the project's defaults updates what the task resolves to without editing the task.
+A task in a project uses that project's `task_statuses` list for its status keys, labels, closed-state rules, default status, and validation; tasks outside a project follow the app-level `task_statuses` setting.
+Moving a task to a project whose statuses do not include its current status moves it to that project's first in-flight status.
+The task representation returns those fields plus `waiting_on_name`, `project_id`, `project_name`, `effective_harness_id`, and `effective_model`.
+`effective_harness_id` and `effective_model` are the executor and model the task actually uses after project inheritance and fallback to the app defaults.
+A `PATCH` with `harness_id` or `model` set to `null` clears the task override when it is in a project.
 
 The task detail (`GET /api/tasks/{id}`) also returns `checklist`, a list of the task's checklist items.
 
@@ -125,6 +131,8 @@ A manual item has no template and always applies.
 | `GET` / `PATCH` / `DELETE` | `/api/repositories/{id}` | Read, update (its review-scan policy), and remove a repository. |
 | `GET` / `POST` | `/api/groups` | List and create repository groups. |
 | `GET` / `PATCH` / `DELETE` | `/api/groups/{id}` | Read, update, and remove a group. |
+| `GET` / `POST` | `/api/projects` | List projects with their task counts, and create a project. A project takes an optional `harness_id` default executor, `model` default model, and `task_statuses` list (omitted starts from the app's current statuses; a JSON string is also accepted). |
+| `GET` / `PATCH` / `DELETE` | `/api/projects/{id}` | Read, update, or delete a project. Patching `harness_id` or `model` to `null` clears that default. `task_statuses` replaces the project's statuses; a status still used by a task in the project is refused with 422. Deleting a project with tasks is refused with 409. |
 | `GET` / `POST` | `/api/people` | List and create people. |
 | `GET` / `PATCH` / `DELETE` | `/api/people/{id}` | Read, update, and remove a person. |
 | `POST` | `/api/people/{id}/merge` | Merge one person into another. |

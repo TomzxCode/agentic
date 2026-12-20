@@ -49,6 +49,13 @@ export function buildPaletteItems({
             run: () => store.focusField?.('priority')
           },
           {
+            id: 'field-project',
+            label: 'Set project',
+            group: 'This task',
+            icon: 'projects',
+            run: () => store.focusField?.('project')
+          },
+          {
             id: 'field-executor',
             label: 'Set executor',
             group: 'This task',

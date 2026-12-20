@@ -68,6 +68,7 @@ beforeEach(() => {
   store.statusFilter = []
   store.priorityFilter = []
   store.repositoryFilter = []
+  store.projectFilter = []
   store.groupFilter = []
   store.harnessFilter = []
   store.modelFilter = []
@@ -83,6 +84,7 @@ beforeEach(() => {
   store.people = []
   store.repositories = []
   store.groups = []
+  store.projects = []
   store.harnesses = []
   localStorage.clear()
   mocks.peopleList.mockResolvedValue([])
@@ -222,6 +224,39 @@ describe('TasksView', () => {
     // Not touched since it was created: the two collapse into one.
     expect(rows[1]).toContain('created 5m ago')
     expect(rows[1]).not.toContain('updated')
+  })
+
+  it('filters tasks by project and shows a project chip on each row', async () => {
+    store.projects = [
+      { id: 'p1', name: 'Atlas' },
+      { id: 'p2', name: 'Beacon' }
+    ]
+    store.tasks = [
+      {
+        id: 't1',
+        status: 'open',
+        title: 'Mapped',
+        project_id: 'p1',
+        project_name: 'Atlas',
+        next_steps: [],
+        updated_at: null
+      },
+      { id: 't2', status: 'open', title: 'Other', project_id: 'p2', project_name: 'Beacon', next_steps: [] }
+    ]
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    await openFilters(wrapper)
+
+    const rows = () => wrapper.findAll('.select-item').map((item) => item.text())
+    expect(rows()).toHaveLength(2)
+    await clickFilter(wrapper, 'Filter by project', 'Atlas')
+    expect(store.projectFilter).toEqual(['p1'])
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toContain('Mapped')
+
+    await wrapper.get('[aria-label="Filter by project"] .tag-filter').trigger('click')
+    expect(store.projectFilter).toEqual([])
+    expect(rows()).toHaveLength(2)
   })
 
   it('shows the getting-started panel when nothing is in flight', async () => {

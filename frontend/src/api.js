@@ -153,6 +153,14 @@ export const api = {
     list: () => request('/tags')
   },
 
+  projects: {
+    list: () => request('/projects'),
+    get: (id) => request(`/projects/${id}`),
+    create: (body) => request('/projects', { method: 'POST', body }),
+    update: (id, body) => request(`/projects/${id}`, { method: 'PATCH', body }),
+    remove: (id) => request(`/projects/${id}`, { method: 'DELETE' })
+  },
+
   stack: {
     list: () => request('/stack'),
     history: () => request('/stack/history'),

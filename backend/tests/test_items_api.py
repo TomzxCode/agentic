@@ -1,5 +1,6 @@
 """Item endpoints: CRUD, upsert/dedupe, fetch, and task links."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -408,7 +409,7 @@ def test_refresh_due_records_a_failed_fetch(monkeypatch):
 
 def test_item_links_read_list_and_delete():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Linkable"}).json()
+        task = create_task(client, {"title": "Linkable"}).json()
         association = client.post(
             f"/api/tasks/{task['id']}/items",
             json={"item": {"url": "https://github.com/psf/requests/issues/9", "fetch": False}},

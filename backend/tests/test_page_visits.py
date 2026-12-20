@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlalchemy import delete as sa_delete
 from sqlmodel import Session
@@ -32,7 +33,7 @@ def test_record_and_report_group_time_by_page_and_place():
     now = datetime.now(UTC)
     with TestClient(app) as client:
         clear_visits()
-        task = client.post("/api/tasks", json={"title": "Time report task"}).json()
+        task = create_task(client, {"title": "Time report task"}).json()
         visits = [
             span(now - timedelta(minutes=40), 12),
             span(now - timedelta(minutes=28), 25, path=f"/task/{task['id']}", route_name="task", title="Task"),
@@ -113,7 +114,7 @@ def test_a_deleted_task_keeps_its_history_without_a_detail():
     now = datetime.now(UTC)
     with TestClient(app) as client:
         clear_visits()
-        task = client.post("/api/tasks", json={"title": "Deleted task"}).json()
+        task = create_task(client, {"title": "Deleted task"}).json()
         visit = span(
             now - timedelta(minutes=10),
             5,

@@ -1,6 +1,7 @@
 import json
 import subprocess
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -603,7 +604,7 @@ def test_task_links_endpoint_reads_each_linked_item_state(monkeypatch):
 
     monkeypatch.setattr(shell, "_run_cli", fake)
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Linked work"}).json()
+        task = create_task(client, {"title": "Linked work"}).json()
         issue_item = client.post(
             "/api/items", json={"url": "https://github.com/o/r/issues/1", "title": "An issue", "fetch": False}
         ).json()
@@ -653,7 +654,7 @@ def test_create_task_from_github(monkeypatch):
 
     monkeypatch.setattr(tasks_router, "_upsert_item", fake_upsert)
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"github_url": "https://github.com/o/r/issues/9"}).json()
+        task = create_task(client, {"github_url": "https://github.com/o/r/issues/9"}).json()
         assert task["title"] == "Imported issue"
         assert task["description"] == "body text"
 

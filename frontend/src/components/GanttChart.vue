@@ -88,6 +88,7 @@ const legend = computed(() => {
           <span class="gantt-status" @click.stop.prevent>
             <StatusSelect
               :model-value="row.status"
+              :project-id="row.project_id || ''"
               @update:model-value="(value) => emit('change-status', row, value)"
             />
           </span>
@@ -98,7 +99,7 @@ const legend = computed(() => {
           <span v-if="showNow" class="gantt-now" :style="{ left: nowPct + '%' }"></span>
           <span
             class="gantt-bar"
-            :class="[`st-${row.status}`, { 'st-closed': isClosedStatus(row.status) }]"
+            :class="[`st-${row.status}`, { 'st-closed': isClosedStatus(row.status, row.project_id) }]"
             :style="{ left: pct(row.created_at) + '%', width: barWidth(row) }"
           ></span>
           <component

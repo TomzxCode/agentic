@@ -86,6 +86,7 @@ beforeEach(() => {
   store.harnesses = []
   store.repositories = []
   store.people = []
+  store.projects = []
   mocks.changesList.mockResolvedValue([])
   mocks.githubRepository.mockResolvedValue({ items: [], failed: [] })
   mocks.harnessesModels.mockResolvedValue({ models: [] })
@@ -236,6 +237,7 @@ describe('TaskView', () => {
     expect(labels).toEqual([
       'Status',
       'Priority',
+      'Project',
       'Executor',
       'Model',
       'Deadline',
@@ -246,6 +248,29 @@ describe('TaskView', () => {
       'Requested by',
       'Repositories'
     ])
+  })
+
+  it('clears an inherited task model to null', async () => {
+    store.harnesses = [{ id: 'h1', name: 'opencode' }]
+    store.projects = [{ id: 'p1', name: 'Atlas', harness_id: 'h1', model: 'project/model' }]
+    mocks.tasksGet.mockResolvedValue({
+      ...task,
+      project_id: 'p1',
+      project_name: 'Atlas',
+      harness_id: null,
+      model: null,
+      effective_harness_id: 'h1',
+      effective_model: 'project/model'
+    })
+    mocks.harnessesModels.mockResolvedValue({ models: [{ value: 'project/model', name: 'Project model' }] })
+    mocks.tasksUpdate.mockResolvedValue({})
+    const wrapper = mountView()
+    await flushPromises()
+    expect(mocks.harnessesModels).toHaveBeenCalledWith('h1')
+    expect(wrapper.getComponent('.model-select').props('emptyLabel')).toContain('project/model')
+    await wrapper.getComponent('.model-select').vm.$emit('update:modelValue', '')
+    await flushPromises()
+    expect(mocks.tasksUpdate).toHaveBeenCalledWith('t1', { model: null })
   })
 
   it('saves the chosen executor and model and loads the executor models', async () => {

@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlalchemy import delete as sa_delete
 from sqlmodel import Session
@@ -48,7 +49,7 @@ def _person(client: TestClient, name: str = "Ada") -> dict:
 
 
 def _task(client: TestClient, title: str = "Waiting task") -> dict:
-    response = client.post("/api/tasks", json={"title": title})
+    response = create_task(client, {"title": title})
     assert response.status_code == 201, response.text
     return response.json()
 

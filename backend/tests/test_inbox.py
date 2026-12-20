@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -242,7 +243,7 @@ def test_suggestions_are_ordered_by_kind():
 
 def test_inbox_endpoint_lists_a_close_suggestion_for_a_merged_pr():
     with TestClient(app) as client:
-        task = client.post("/api/tasks", json={"title": "Inbox merged PR"}).json()
+        task = create_task(client, {"title": "Inbox merged PR"}).json()
         item = client.post(
             "/api/items",
             json={
@@ -275,7 +276,7 @@ def test_inbox_endpoint_hides_a_change_for_a_pr_the_viewer_did_not_author():
     with TestClient(app) as client:
         client.patch("/api/settings", json={"github_login": "me"})
         try:
-            task = client.post("/api/tasks", json={"title": "Inbox author filter"}).json()
+            task = create_task(client, {"title": "Inbox author filter"}).json()
             theirs = client.post(
                 "/api/items",
                 json={

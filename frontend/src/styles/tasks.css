@@ -127,6 +127,7 @@
   overflow-wrap: anywhere;
 }
 .task-table .task-col-people,
+.task-table .task-col-project,
 .task-table .task-col-tags {
   min-width: 90px;
 }

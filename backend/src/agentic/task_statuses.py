@@ -61,7 +61,11 @@ def parse_task_statuses(raw: str | None) -> list[dict[str, object]]:
         raise ValueError("must be a JSON list of statuses") from exc
     if not isinstance(data, list):
         raise ValueError("must be a JSON list of statuses")
+    return normalize_statuses(data)
 
+
+def normalize_statuses(data: list[object]) -> list[dict[str, object]]:
+    """Validate and normalize a status list (already decoded). Raises ``ValueError``."""
     statuses: list[dict[str, object]] = []
     seen: set[str] = set()
     for entry in data:
@@ -93,7 +97,7 @@ def parse_task_statuses(raw: str | None) -> list[dict[str, object]]:
 
 
 def get_task_statuses(session: Session) -> list[dict[str, object]]:
-    """The configured statuses, falling back to the defaults when unset."""
+    """The configured app-wide statuses, falling back to the defaults when unset."""
     row = session.get(Setting, SETTING_KEY)
     try:
         return parse_task_statuses(row.value if row is not None else None)
@@ -102,6 +106,34 @@ def get_task_statuses(session: Session) -> list[dict[str, object]]:
         # keep task reads and writes working until it is corrected.
         log.warning("invalid task_statuses setting; using defaults")
         return default_statuses()
+
+
+def get_project_statuses(session: Session, project: object | None) -> list[dict[str, object]]:
+    """The status list configured for a project, else the app-wide setting."""
+    if project is None:
+        return get_task_statuses(session)
+    raw = getattr(project, "task_statuses", None)
+    if raw:
+        try:
+            return normalize_statuses(list(raw))
+        except ValueError:
+            log.warning("invalid project task_statuses; using app defaults")
+    return get_task_statuses(session)
+
+
+def get_statuses_for_project_id(session: Session, project_id: str | None) -> list[dict[str, object]]:
+    """The statuses a task in *project_id* follows (app-wide when unassigned)."""
+    if project_id:
+        from .models.projects import Project
+
+        project = session.get(Project, project_id)
+        if project is not None:
+            return get_project_statuses(session, project)
+    return get_task_statuses(session)
+
+
+def get_statuses_for_task(session: Session, task: object) -> list[dict[str, object]]:
+    return get_statuses_for_project_id(session, getattr(task, "project_id", None))
 
 
 def status_values(statuses: list[dict[str, object]]) -> list[str]:
@@ -128,21 +160,40 @@ def validate_status_value(value: str, statuses: list[dict[str, object]]) -> None
         raise ValueError(f"Unknown status {value!r}")
 
 
-def status_uses(session: Session, values: set[str]) -> dict[str, int]:
+def status_uses(session: Session, values: set[str], *, project_id: str | None = None) -> dict[str, int]:
     """How many tasks currently hold each of *values*."""
     if not values:
         return {}
-    rows = session.exec(
-        select(Task.status, func.count()).where(col(Task.status).in_(values)).group_by(col(Task.status))
-    ).all()
+    query = select(Task.status, func.count()).where(col(Task.status).in_(values))
+    if project_id is not None:
+        query = query.where(col(Task.project_id) == project_id)
+    rows = session.exec(query.group_by(col(Task.status))).all()
     return {str(status): int(count) for status, count in rows}
 
 
 def ensure_statuses_removable(session: Session, statuses: list[dict[str, object]]) -> None:
-    """Refuse a list that drops a status some task still uses."""
+    """Refuse a list that drops a status some app-level task still uses."""
     configured = set(status_values(statuses))
-    stored = {str(status) for status in session.exec(select(Task.status).distinct()).all()}
+    stored = {
+        str(status)
+        for status in session.exec(select(Task.status).where(col(Task.project_id).is_(None)).distinct()).all()
+    }
     used = status_uses(session, stored - configured)
+    if used:
+        detail = ", ".join(
+            f"{value!r} on {count} task{'s' if count != 1 else ''}" for value, count in sorted(used.items())
+        )
+        raise ValueError(f"Cannot remove a status still in use: {detail}")
+
+
+def ensure_project_statuses_removable(session: Session, project_id: str, statuses: list[dict[str, object]]) -> None:
+    """Refuse a project status list that drops a status its tasks still use."""
+    configured = set(status_values(statuses))
+    stored = {
+        str(status)
+        for status in session.exec(select(Task.status).where(col(Task.project_id) == project_id).distinct()).all()
+    }
+    used = status_uses(session, stored - configured, project_id=project_id)
     if used:
         detail = ", ".join(
             f"{value!r} on {count} task{'s' if count != 1 else ''}" for value, count in sorted(used.items())

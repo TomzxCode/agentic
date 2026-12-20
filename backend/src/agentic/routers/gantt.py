@@ -13,17 +13,26 @@ from ..db import get_session
 from ..models.tasks import Task, TimelineEvent
 from ..schemas.gantt import GanttTask
 from ..schemas.tasks import TimelineRead
-from ..task_statuses import closed_status_values, get_task_statuses
+from ..task_statuses import closed_status_values, get_statuses_for_project_id
 
 router = APIRouter(prefix="/api/gantt", tags=["gantt"])
+
 
 @router.get("", response_model=list[GanttTask])
 def get_gantt(include_done: bool = False, session: Session = Depends(get_session)) -> list[GanttTask]:
     """Return tasks (oldest first) with the timeline markers on each row."""
     tasks = list(session.exec(select(Task).order_by(col(Task.created_at))).all())
     if not include_done:
-        closed = closed_status_values(get_task_statuses(session))
-        tasks = [task for task in tasks if task.status not in closed]
+        closed_by_project: dict[str | None, set[str]] = {}
+        filtered = []
+        for task in tasks:
+            if task.project_id not in closed_by_project:
+                closed_by_project[task.project_id] = closed_status_values(
+                    get_statuses_for_project_id(session, task.project_id)
+                )
+            if task.status not in closed_by_project[task.project_id]:
+                filtered.append(task)
+        tasks = filtered
 
     rows: list[GanttTask] = []
     for task in tasks:
@@ -38,6 +47,7 @@ def get_gantt(include_done: bool = False, session: Session = Depends(get_session
                 priority=task.priority,
                 created_at=task.created_at,
                 updated_at=task.updated_at,
+                project_id=task.project_id,
                 markers=[TimelineRead.model_validate(event) for event in events],
             )
         )

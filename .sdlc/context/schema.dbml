@@ -10,7 +10,10 @@ Table task {
   status varchar [not null, default: 'open'] // configured status value; defaults: open | in_progress | in_review | rework | blocked_on_human | blocked_on_dependencies | merging | done | cancelled | archived
   priority integer [not null, default: 2] // 0 low, 1 medium, 2 high, 3 urgent
   tags json [not null]
+  project_id varchar [ref: > project.id, not null]
   group_id varchar [ref: > repositorygroup.id]
+  harness_id varchar [ref: > harness.id] // null inherits the project default executor
+  model varchar // null inherits the project default model
   harness_id varchar [ref: > harness.id]
   deadline datetime // when the task should be done by; null = no deadline
   waiting_on_person_id varchar [ref: > person.id] // who the task waits on; parks it off the stack
@@ -28,9 +31,21 @@ Table task {
   // repository_id varchar
 
   Indexes {
+    project_id
     group_id
     harness_id
   }
+}
+
+Table project {
+  id varchar [pk]
+  name varchar [not null]
+  description text [not null, default: '']
+  harness_id varchar [ref: > harness.id] // default executor inherited by null task values
+  model varchar // default model inherited by null task values
+  task_statuses json // project task status list; null falls back to the app setting
+  created_at datetime [not null]
+  updated_at datetime [not null]
 }
 
 // A directed before/after edge between two tasks. before_id must be done

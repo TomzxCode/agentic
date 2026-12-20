@@ -45,12 +45,15 @@ Run `agentic --help` for the full tree, grouped by resource.
 ### Tasks
 
 ```bash
-agentic task create --title "Fix the flaky ingest test" --tags bug --tags ci
-agentic task create --title "Ship the beta" --deadline 2026-11-01T17:00
+agentic task create --title "Fix the flaky ingest test" --project <project> --tags bug --tags ci
+agentic task create --title "Ship the beta" --project <project> --deadline 2026-11-01T17:00
 agentic task create --title "Await review" --waiting-on <person> --follow-up 2026-11-02T09:00
 agentic task create --slack-url https://acme.slack.com/archives/C123/p1700000000000000
 agentic task list --status open
+agentic task list --project <project>  # only tasks in this project
 agentic task list --tag bug          # every given tag must match
+agentic task update <task> --project <project>
+agentic task update <task> --clear-project
 agentic task update <task> --clear-deadline
 agentic task update <task> --waiting-on <person>   # parks it until the person is cleared
 agentic task update <task> --follow-up 2026-11-02T09:00   # park until this date
@@ -70,6 +73,22 @@ agentic task convert <task> <item>   # turn a checklist item into a child task
 agentic graph                        # the whole before/after DAG (nodes and edges)
 agentic tag list                     # tags in use, with task counts
 ```
+
+### Projects
+
+```bash
+agentic project list                 # projects with task counts
+agentic project get <project>
+agentic project create "Atlas" --description "the map" --harness-id opencode --model zai/glm --task-statuses '[{"value":"ready","label":"Ready","emoji":"🟢","closed":false}, {"value":"done","label":"Done","closed":true}, {"value":"archived","label":"Archived","closed":true}]'
+agentic project update <project> --name "Atlas v2" --model zai/glm --task-statuses '<json list of statuses>'
+agentic project update <project> --clear-harness-id --clear-model
+agentic project delete <project>     # only when it has no tasks
+```
+
+New tasks created with `--project` keep their executor and model null, so they inherit the project defaults.
+Every task requires a project; the quick stack add and graph executions use the first existing project or create a `Default` project.
+Existing unassigned tasks are attached to a `Default` project at server startup.
+Without `--task-statuses`, a new project starts from the app's current status set.
 
 ### Stack
 
@@ -189,5 +208,5 @@ agentic-server rpc serve        # the server's JSON-RPC endpoint on its own
 
 ## Resources
 
-`agentic` exposes these top-level resources: `task`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`, `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, `graphs`, `events`, `webhooks`, `rpc`, and `health`.
+`agentic` exposes these top-level resources: `task`, `project`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`, `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, `graphs`, `events`, `webhooks`, `rpc`, and `health`.
 The Process and On call pages have no CLI command; read them over HTTP (`GET /api/process`, `POST /api/on-call/scan`).

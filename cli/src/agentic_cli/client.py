@@ -77,12 +77,20 @@ class AgenticClient:
         return self._request("GET", "/api/health")
 
     # --- tasks ---------------------------------------------------------
-    def list_tasks(self, status: str | None = None, q: str | None = None, tags: list[str] | None = None) -> list[dict]:
+    def list_tasks(
+        self,
+        status: str | None = None,
+        q: str | None = None,
+        tags: list[str] | None = None,
+        project_id: str | None = None,
+    ) -> list[dict]:
         params: list[tuple[str, str]] = []
         if status:
             params.append(("status", status))
         if q:
             params.append(("q", q))
+        if project_id:
+            params.append(("project_id", project_id))
         for tag in tags or []:
             params.append(("tag", tag))
         return self._request("GET", "/api/tasks", params=params)
@@ -110,6 +118,10 @@ class AgenticClient:
     def set_task_snooze(self, task_id: str, snoozed_until: str | None) -> dict:
         """Set or clear a task's snooze date; pass ``None`` to clear it."""
         return self._request("PATCH", f"/api/tasks/{task_id}", json={"snoozed_until": snoozed_until})
+
+    def set_task_project(self, task_id: str, project_id: str | None) -> dict:
+        """Set or clear a task's project; pass ``None`` to clear it."""
+        return self._request("PATCH", f"/api/tasks/{task_id}", json={"project_id": project_id})
 
     def list_deadlines(self, within_days: int = 7) -> list[dict]:
         """In-flight tasks with a deadline in the next ``within_days`` (overdue included)."""
@@ -337,6 +349,22 @@ class AgenticClient:
     # --- tags -------------------------------------------------------------
     def list_tags(self) -> list[dict]:
         return self._request("GET", "/api/tags")
+
+    # --- projects ---------------------------------------------------------
+    def list_projects(self) -> list[dict]:
+        return self._request("GET", "/api/projects")
+
+    def get_project(self, project_id: str) -> dict:
+        return self._request("GET", f"/api/projects/{project_id}")
+
+    def create_project(self, **fields: Any) -> dict:
+        return self._request("POST", "/api/projects", json=_compact(fields))
+
+    def update_project(self, project_id: str, **fields: Any) -> dict:
+        return self._request("PATCH", f"/api/projects/{project_id}", json=fields)
+
+    def delete_project(self, project_id: str) -> None:
+        self._request("DELETE", f"/api/projects/{project_id}")
 
     # --- people -----------------------------------------------------------
     def list_people(self) -> list[dict]:

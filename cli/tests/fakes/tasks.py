@@ -37,6 +37,9 @@ class TasksFake:
     def set_task_deadline(self, task_id, deadline):
         return {"id": task_id, "status": "open", "priority": 1, "title": "T", "deadline": deadline}
 
+    def set_task_project(self, task_id, project_id):
+        return {"id": task_id, "status": "open", "priority": 1, "title": "T", "project_id": project_id}
+
     def delete_task(self, task_id):
         return None
 

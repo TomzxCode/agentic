@@ -6,7 +6,15 @@ const task = (over) => ({ id: over.id, status: 'open', priority: 2, ...over })
 describe('groupTasks', () => {
   it('lists the grouping choices with None leading', () => {
     expect(TASK_GROUPINGS[0]).toEqual({ value: '', label: 'None' })
-    expect(TASK_GROUPINGS.map((g) => g.value)).toEqual(['', 'status', 'priority', 'person', 'tag', 'repository'])
+    expect(TASK_GROUPINGS.map((g) => g.value)).toEqual([
+      '',
+      'status',
+      'priority',
+      'person',
+      'tag',
+      'repository',
+      'project'
+    ])
   })
 
   it('returns one unlabeled section when no grouping is set', () => {
@@ -85,5 +93,17 @@ describe('groupTasks', () => {
     expect(groups[0].tasks.map((t) => t.id)).toEqual(['t2'])
     expect(groups[1].tasks.map((t) => t.id)).toEqual(['t1'])
     expect(groups[2].tasks.map((t) => t.id)).toEqual(['t3', 't4'])
+  })
+
+  it('groups by project, with unassigned tasks last', () => {
+    const projects = [
+      { id: 'p1', name: 'Atlas' },
+      { id: 'p2', name: 'Beacon' }
+    ]
+    const tasks = [task({ id: 't1', project_id: 'p2' }), task({ id: 't2', project_id: 'p1' }), task({ id: 't3' })]
+    const groups = groupTasks(tasks, 'project', { projects })
+    expect(groups.map((g) => g.label)).toEqual(['Atlas', 'Beacon', 'No project'])
+    expect(groups[0].tasks.map((t) => t.id)).toEqual(['t2'])
+    expect(groups[1].tasks.map((t) => t.id)).toEqual(['t1'])
   })
 })

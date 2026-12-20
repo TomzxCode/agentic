@@ -5,6 +5,21 @@ class MiscFake:
     def list_tags(self):
         return [{"name": "bug", "count": 1}]
 
+    def list_projects(self):
+        return [{"id": "p1", "name": "Atlas", "description": "d", "task_count": 2}]
+
+    def get_project(self, project_id):
+        return {"id": project_id, "name": "Atlas", "description": "d", "task_count": 2}
+
+    def create_project(self, **fields):
+        return {"id": "p2", "name": fields.get("name"), "description": fields.get("description") or ""}
+
+    def update_project(self, project_id, **fields):
+        return {"id": project_id, "name": fields.get("name") or "Atlas", "description": "", "task_count": 2}
+
+    def delete_project(self, project_id):
+        return None
+
     def list_repositories(self):
         return [{"id": "r1", "name": "r", "path": "/p"}]
 

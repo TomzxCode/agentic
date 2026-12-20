@@ -147,7 +147,16 @@ def push_stack(payload: StackPush, session: Session = Depends(get_session)) -> l
     else:
         if not payload.title.strip():
             raise HTTPException(status_code=400, detail="Title is required (or provide a task_id)")
-        entries = service.push(session, title=payload.title, description=payload.description, position=payload.position)
+        try:
+            entries = service.push(
+                session,
+                title=payload.title,
+                description=payload.description,
+                project_id=payload.project_id,
+                position=payload.position,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
     _announce()
     return _read_all(session, entries)
 

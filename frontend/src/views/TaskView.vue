@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, openTaskStream } from '../api'
-import { store } from '../store'
+import { statusesForProject, store } from '../store'
 import ContextPanel from '../components/ContextPanel.vue'
 import NotesPanel from '../components/NotesPanel.vue'
 import ChecklistPanel from '../components/ChecklistPanel.vue'
@@ -131,6 +131,7 @@ const titleRef = ref(null)
 const descriptionRef = ref(null)
 const statusRef = ref(null)
 const priorityRef = ref(null)
+const projectRef = ref(null)
 const executorRef = ref(null)
 const modelRef = ref(null)
 const deadlineRef = ref(null)
@@ -152,11 +153,11 @@ const latestLinks = computed(() => {
 })
 
 const STATUS_OPTIONS = computed(() =>
-  store.statuses.map((status) => ({
+  (task.value ? statusesForProject(task.value.project_id) : store.statuses).map((status) => ({
     value: status.value,
     label: status.label.toLowerCase(),
     icon: StatusIcon,
-    iconProps: { status: status.value, label: status.label.toLowerCase() }
+    iconProps: { status: status.value, label: status.label.toLowerCase(), projectId: task.value?.project_id || '' }
   }))
 )
 const PRIORITY_OPTIONS = [
@@ -165,6 +166,17 @@ const PRIORITY_OPTIONS = [
   { value: 2, label: 'high', icon: PriorityIcon, iconProps: { priority: 2, label: 'high' } },
   { value: 3, label: 'urgent', icon: PriorityIcon, iconProps: { priority: 3, label: 'urgent' } }
 ]
+const PROJECT_OPTIONS = computed(() => store.projects.map((project) => ({ value: project.id, label: project.name })))
+const taskProject = computed(() => store.projects.find((project) => project.id === task.value?.project_id) || null)
+const inheritExecutorLabel = computed(() => {
+  const project = taskProject.value
+  if (!project?.harness_id) return 'Inherit from project'
+  const harness = store.harnesses.find((entry) => entry.id === project.harness_id)
+  return `Inherit from project (${harness?.name || project.harness_id})`
+})
+const inheritModelLabel = computed(() =>
+  taskProject.value?.model ? `Inherit from project (${taskProject.value.model})` : 'Inherit from project'
+)
 async function load() {
   try {
     task.value = await api.tasks.get(props.id)
@@ -299,6 +311,7 @@ onMounted(async () => {
       description: descriptionRef,
       status: statusRef,
       priority: priorityRef,
+      project: projectRef,
       executor: executorRef,
       model: modelRef,
       deadline: deadlineRef,
@@ -315,6 +328,7 @@ onMounted(async () => {
   // Focus-hint mode uses the DOM scan in App; nothing to register here.
   await store.loadHarnesses().catch(() => {})
   await store.loadRepositories().catch(() => {})
+  await store.loadProjects().catch(() => {})
   await store.loadPeople().catch(() => {})
   // The timeline resolves item events against the store to link them.
   await store.loadItems().catch(() => {})
@@ -456,20 +470,37 @@ watch(
               />
             </div>
             <div class="prop">
+              <span class="prop-label">Project</span>
+              <SearchSelect
+                ref="projectRef"
+                variant="inline"
+                drawer
+                :model-value="task.project_id || ''"
+                :options="PROJECT_OPTIONS"
+                :sort="false"
+                title="Project"
+                @update:model-value="(value) => update('project_id', value || null)"
+              />
+            </div>
+            <div class="prop">
               <span class="prop-label">Executor</span>
               <ExecutorSelect
                 ref="executorRef"
                 :model-value="task.harness_id || ''"
-                @update:model-value="(value) => update('harness_id', value)"
+                :allow-empty="Boolean(task.project_id)"
+                :empty-label="inheritExecutorLabel"
+                @update:model-value="(value) => update('harness_id', value || null)"
               />
             </div>
             <div class="prop">
               <span class="prop-label">Model</span>
               <ModelSelect
                 ref="modelRef"
-                :harness-id="task.harness_id || ''"
+                :harness-id="task.effective_harness_id || task.harness_id || ''"
                 :model-value="task.model || ''"
-                @update:model-value="(value) => update('model', value)"
+                :allow-empty="Boolean(task.project_id)"
+                :empty-label="inheritModelLabel"
+                @update:model-value="(value) => update('model', value || null)"
               />
             </div>
             <div class="prop">

@@ -1,10 +1,11 @@
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
 
 
 def _task(client: TestClient, title: str) -> str:
-    return client.post("/api/tasks", json={"title": title}).json()["id"]
+    return create_task(client, {"title": title}).json()["id"]
 
 
 def test_link_before_and_after_are_symmetric():

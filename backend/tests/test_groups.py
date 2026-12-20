@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -29,7 +30,7 @@ def test_group_lifecycle_and_task_link(tmp_path: Path):
         updated = client.patch(f"/api/groups/{group['id']}", json={"repository_ids": [a["id"], "nope"]}).json()
         assert updated["repository_ids"] == [a["id"]]
 
-        task = client.post("/api/tasks", json={"title": "Grouped", "group_id": group["id"]}).json()
+        task = create_task(client, {"title": "Grouped", "group_id": group["id"]}).json()
         assert task["group_id"] == group["id"]
 
         # deleting the group detaches it from the task

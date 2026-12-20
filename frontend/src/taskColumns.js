@@ -5,6 +5,7 @@ export const TASK_COLUMNS = [
   { id: 'status', label: 'Status' },
   { id: 'priority', label: 'Priority' },
   { id: 'title', label: 'Title' },
+  { id: 'project', label: 'Project' },
   { id: 'executor', label: 'Executor' },
   { id: 'model', label: 'Model' },
   { id: 'people', label: 'People' },

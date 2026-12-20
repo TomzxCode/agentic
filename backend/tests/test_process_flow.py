@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.main import app
@@ -427,8 +428,8 @@ def test_build_report_end_to_end():
 
 def test_process_router_computes_from_recorded_status_changes():
     with TestClient(app) as client:
-        first = client.post("/api/tasks", json={"title": "First line item"}).json()
-        second = client.post("/api/tasks", json={"title": "Still queued"}).json()
+        first = create_task(client, {"title": "First line item"}).json()
+        second = create_task(client, {"title": "Still queued"}).json()
         client.patch(f"/api/tasks/{first['id']}", json={"status": "in_progress"})
         client.patch(f"/api/tasks/{first['id']}", json={"status": "done"})
 

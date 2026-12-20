@@ -46,7 +46,8 @@ from .models.base import GraphExecutionStatus, RunStatus, utcnow
 from .models.graphs import ExecutionGraph, GraphExecution
 from .models.tasks import Task
 from .schedules import compute_next_run, resolve_timezone, validate_schedule
-from .task_statuses import default_status_value, get_task_statuses
+from .services.projects import default_project
+from .task_statuses import default_status_value, get_project_statuses
 
 log = structlog.get_logger(__name__)
 
@@ -659,10 +660,12 @@ async def start_execution(
 
     from .crud import add_timeline
 
+    project = default_project(session)
     task = Task(
         title=f"[Graph] {graph.name}",
         description=graph.description,
-        status=default_status_value(get_task_statuses(session)),
+        status=default_status_value(get_project_statuses(session, project)),
+        project_id=project.id,
         tags=["graph"],
     )
     session.add(task)
@@ -920,12 +923,13 @@ async def _start_run_node(
             if task is None:
                 _set_node(state, node["id"], status=NODE_FAILED, error="The execution's task is gone")
                 return
-            from .agents.harnesses import get_harness
+            from .agents.harnesses import get_harness, resolve_task_execution
 
-            harness = get_harness(session, node.get("harnessId") or task.harness_id)
+            task_harness, task_model = resolve_task_execution(session, task)
+            harness = get_harness(session, node.get("harnessId")) if node.get("harnessId") else task_harness
             model = str(node.get("model") or "").strip()
-            if not model and harness.id == task.harness_id:
-                model = str(task.model or "").strip()
+            if not model and harness.id == task_harness.id:
+                model = task_model
             run = AgentRun(
                 task_id=task.id,
                 harness_id=harness.id,

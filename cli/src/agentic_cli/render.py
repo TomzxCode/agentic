@@ -43,10 +43,16 @@ def _task_line(task: dict) -> str:
 
 def _task_text(task: dict) -> str:
     lines = [_task_line(task)]
+    if task.get("project_id"):
+        lines.append(f"  project: {task.get('project_name') or task['project_id']}")
     if task.get("harness_id"):
         lines.append(f"  executor: {task['harness_id']}")
+    elif task.get("effective_harness_id"):
+        lines.append(f"  executor: {task['effective_harness_id']} (inherited)")
     if task.get("model"):
         lines.append(f"  model: {task['model']}")
+    elif task.get("effective_model"):
+        lines.append(f"  model: {task['effective_model']} (inherited)")
     if task.get("people"):
         lines.append("  people: " + ", ".join(person["name"] for person in task["people"]))
     if task.get("requesters"):
@@ -128,6 +134,19 @@ def _graph_text(data: dict) -> str:
 
 def _person_line(person: dict) -> str:
     return f"{person['id']}  {person['name']}  tasks:{person['task_count']} items:{person['item_count']}"
+
+
+def _project_line(project: dict) -> str:
+    line = f"{project['id']}  {project['name']}  tasks:{project.get('task_count', 0)}"
+    if project.get("task_statuses"):
+        line += f"  statuses:{len(project['task_statuses'])}"
+    if project.get("harness_id"):
+        line += f"  executor:{project['harness_id']}"
+    if project.get("model"):
+        line += f"  model:{project['model']}"
+    if project.get("description"):
+        line += f"  {project['description']}"
+    return line
 
 
 def _person_text(person: dict) -> str:

@@ -1,5 +1,6 @@
 """Session-link helpers and the run serializer that attaches them."""
 
+from _task_helpers import create_task
 from fastapi.testclient import TestClient
 
 from agentic.db import create_db_and_tables
@@ -20,7 +21,7 @@ def test_run_read_attaches_openchamber_and_resume_links():
         harness = client.post(
             "/api/harnesses", json={"name": "H", "command": "h", "resume_command": "go --session {session}"}
         ).json()
-        task = client.post("/api/tasks", json={"title": "t", "harness_id": harness["id"]}).json()
+        task = create_task(client, {"title": "t", "harness_id": harness["id"]}).json()
 
         # Point OpenChamber at a reachable base, then create a run with a session.
         client.patch("/api/settings", json={"openchamber_url": "http://oc/", "terminal_url_template": ""})

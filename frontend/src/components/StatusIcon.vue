@@ -4,10 +4,11 @@ import { statusEmoji } from '../store'
 
 const props = defineProps({
   status: { type: String, default: 'open' },
-  label: { type: String, default: '' }
+  label: { type: String, default: '' },
+  projectId: { type: String, default: '' }
 })
 
-const emoji = computed(() => statusEmoji(props.status))
+const emoji = computed(() => statusEmoji(props.status, props.projectId))
 </script>
 
 <template>

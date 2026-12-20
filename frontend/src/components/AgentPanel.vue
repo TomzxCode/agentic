@@ -124,13 +124,26 @@ function harnessModel(harness) {
   return harness?.model || harness?.default_model || ''
 }
 
-// The harness a run uses when the picker keeps its default option.
+// The harness a run uses when the picker keeps its default option: the task's
+// inherited executor when it has one, else the harness flagged default.
+const taskDefaultHarness = computed(
+  () => props.harnesses.find((h) => h.id === props.task?.effective_harness_id) || null
+)
 const effectiveHarness = computed(
-  () => props.harnesses.find((h) => h.id === harnessId.value) || props.harnesses.find((h) => h.is_default) || null
+  () =>
+    props.harnesses.find((h) => h.id === harnessId.value) ||
+    taskDefaultHarness.value ||
+    props.harnesses.find((h) => h.is_default) ||
+    null
 )
 const effectiveHarnessId = computed(() => effectiveHarness.value?.id || '')
 
 const defaultHarnessLabel = computed(() => {
+  if (props.task?.project_id) {
+    const harness = taskDefaultHarness.value
+    if (!harness) return 'Inherit from project'
+    return `Inherit from project (${harness.name}${harness.available === false ? ', unavailable' : ''})`
+  }
   const harness = props.harnesses.find((h) => h.is_default)
   if (!harness) return 'Default harness'
   return `Default harness (${harness.name}${harness.available === false ? ', unavailable' : ''})`
@@ -149,11 +162,19 @@ const worktreeOptions = computed(() => [
 // The models the selected harness offers. They live on its ACP session and are
 // read by the API (the default harness answers from the session the server holds
 // open), so the picker is filled in one request rather than by spawning one.
+const usesTaskDefaultModel = computed(
+  () => !!effectiveHarness.value?.id && effectiveHarness.value.id === taskDefaultHarness.value?.id
+)
+const defaultModelLabel = computed(() => {
+  if (props.task?.project_id && usesTaskDefaultModel.value) {
+    const model = String(props.task?.effective_model || harnessModel(effectiveHarness.value) || '').trim()
+    return `Inherit from project${model ? ` · ${model}` : ''}`
+  }
+  const model = harnessModel(effectiveHarness.value)
+  return `Harness default${model ? ` · ${model}` : ''}`
+})
 const modelOptions = computed(() => [
-  {
-    value: '',
-    label: `Harness default${harnessModel(effectiveHarness.value) ? ` · ${harnessModel(effectiveHarness.value)}` : ''}`
-  },
+  { value: '', label: defaultModelLabel.value },
   ...(modelId.value && !modelChoices.value.some((m) => m.value === modelId.value)
     ? [{ value: modelId.value, label: modelId.value }]
     : []),
