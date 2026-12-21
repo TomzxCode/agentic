@@ -176,8 +176,8 @@ importers:
         specifier: ^37.0.0
         version: 37.0.0(vue@3.5.47)
       croner:
-        specifier: ^11.1.0
-        version: 11.1.0
+        specifier: ^11.2.0
+        version: 11.2.0
       dompurify:
         specifier: ^3.5.1
         version: 3.5.1
@@ -1535,8 +1535,8 @@ packages:
     resolution: {integrity: sha512-XGpFGbMLHwSt74YLTKho7Ib242qi6O8MSX+sRokV4oz7iKXvQWGYZthjIhjRGMxjzVkAubBO512dKGYcefmX3Q==}
     engines: {node: '>=6.4.0'}
 
-  croner@11.1.0:
-    resolution: {integrity: sha512-M22AqGQpnUb35pzV2lu0VNH4M0DzUrcqzkI71K8u6OtbVmkIWH4Jkb+2jwqi1kAooaNezm5AbErJizspj6k4qw==}
+  croner@11.2.0:
+    resolution: {integrity: sha512-+Aq6/3KuXdJLKVS7sjykUMyqgfIOogCJwcaqhB/6QU/toTrOnEWNhr5EPblhms5Wx+rlOr63N9m7al6lQR0NrQ==}
     engines: {node: '>=18.0'}
 
   cross-spawn@7.0.6:
@@ -4435,7 +4435,7 @@ snapshots:
     dependencies:
       browserslist: 4.29.3
 
-  croner@11.1.0: {}
+  croner@11.2.0: {}
 
   cross-spawn@7.0.6:
     dependencies:
