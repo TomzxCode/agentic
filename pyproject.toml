@@ -32,7 +32,7 @@ dev = [
     "pytest-xdist>=3.9.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
-    "zensical>=0.1.6",
+    "zensical>=0.1.7",
 ]
 
 [tool.ruff]
