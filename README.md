@@ -41,7 +41,7 @@ one virtualenv.
 | **Association** | A link between an item and a task (many-to-many), with a note. |
 | **Person** | An individual a task or an item involves: a name plus optional email, handle, and notes. Linked to tasks and items many-to-many. |
 | **Worktree** | An isolated `git worktree` created for a task from a registered repository. |
-| **Project** | A mandatory grouping every task belongs to, with optional default executor and model and its own task statuses. A project can only be deleted once its tasks are moved or deleted. |
+| **Project** | A mandatory grouping every task belongs to, with optional default executor and model, its own task statuses, and one or many associated repositories. A project can only be deleted once its tasks are moved or deleted. |
 | **Repository group** | A named set of repositories. Picking one on a task tells the agent those checkouts may hold information relevant to it. |
 | **Agent run** | One prompt sent to a harness in a working directory, delivered to the worker through the run queue. Events stream live to the UI. |
 | **Agent session** | An agent session recorded against a task: its session id, harness, working directory, and a label. A run records the session it produced; this records one you attach by hand (for example one opened in OpenChamber), and both build the links that reopen it. |

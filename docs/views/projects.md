@@ -6,6 +6,7 @@
 
 A developer juggling several initiatives needs a way to keep the tasks of each one together without stuffing that grouping into tags or repository groups.
 A project is a top-level grouping for work: a task belongs to at most one project, and the list shows how many tasks each project holds.
+A project can be associated to one or many repositories, listed on its card and picked when the project is created or edited.
 A project can also name a default executor and model.
 New tasks created in the project keep their own executor and model null, so they inherit the project defaults instead of copying them.
 Changing the project defaults therefore updates every inheriting task.
@@ -21,11 +22,11 @@ A status still used by a task in the project cannot be removed until those tasks
 
 ### The list (`/projects`)
 
-- The new-project form starts with fields for name, description, default executor, default model, and a **Task statuses for the new project** editor seeded from the current app statuses.
+- The new-project form starts with fields for name, description, default executor, default model, associated repositories, and a **Task statuses for the new project** editor seeded from the current app statuses.
 - Use `Add status`, `↑` / `↓`, `✕`, and the emoji, label, and `Closed` controls to shape the list before pressing `Add`.
-- Each project card shows its name, description, default executor and model badges, status count, status summary, and task count, with `Tasks`, `Edit`, and `Delete`.
+- Each project card shows its name, description, default executor and model badges, repository count, status count, status summary, associated repository names, and task count, with `Tasks`, `Edit`, and `Delete`.
 - `Tasks` opens the task list filtered to that project.
-- `Edit` opens an inline form for the name, description, default executor, default model, and task statuses; `Save` updates the project.
+- `Edit` opens an inline form for the name, description, default executor, default model, associated repositories, and task statuses; `Save` updates the project.
 - `Delete` removes an empty project after confirmation; a project with tasks refuses deletion until its tasks are moved or deleted.
 
 Deleting a project never deletes its tasks.
@@ -38,9 +39,10 @@ Done and Archived are required in every project because the stack, process view,
 | --- | --- | --- |
 | List projects | `agentic project list` | `GET /api/projects` |
 | Read one project | `agentic project get <project>` | `GET /api/projects/{id}` |
-| Create | `agentic project create "Atlas" --description "the map" --harness-id opencode --model zai/glm` | `POST /api/projects` |
-| Update | `agentic project update <project> --name "Atlas v2" --model zai/glm` | `PATCH /api/projects/{id}` |
+| Create | `agentic project create "Atlas" --description "the map" --harness-id opencode --model zai/glm --repository-ids <repo>` | `POST /api/projects` |
+| Update | `agentic project update <project> --name "Atlas v2" --model zai/glm --repository-ids <repo>` | `PATCH /api/projects/{id}` |
 | Clear defaults | `agentic project update <project> --clear-harness-id --clear-model` | `PATCH /api/projects/{id}` with `null` |
+| Clear repositories | `agentic project update <project> --clear-repository-ids` | `PATCH /api/projects/{id}` with `{"repository_ids": []}` |
 | Delete | `agentic project delete <project>` | `DELETE /api/projects/{id}` |
 | List a project's tasks | `agentic task list --project <project>` | `GET /api/tasks?project_id=<project>` |
 

@@ -6,16 +6,27 @@ class MiscFake:
         return [{"name": "bug", "count": 1}]
 
     def list_projects(self):
-        return [{"id": "p1", "name": "Atlas", "description": "d", "task_count": 2}]
+        return [{"id": "p1", "name": "Atlas", "description": "d", "repository_ids": ["r1"], "task_count": 2}]
 
     def get_project(self, project_id):
-        return {"id": project_id, "name": "Atlas", "description": "d", "task_count": 2}
+        return {"id": project_id, "name": "Atlas", "description": "d", "repository_ids": ["r1"], "task_count": 2}
 
     def create_project(self, **fields):
-        return {"id": "p2", "name": fields.get("name"), "description": fields.get("description") or ""}
+        return {
+            "id": "p2",
+            "name": fields.get("name"),
+            "description": fields.get("description") or "",
+            "repository_ids": fields.get("repository_ids") or [],
+        }
 
     def update_project(self, project_id, **fields):
-        return {"id": project_id, "name": fields.get("name") or "Atlas", "description": "", "task_count": 2}
+        return {
+            "id": project_id,
+            "name": fields.get("name") or "Atlas",
+            "description": "",
+            "repository_ids": fields.get("repository_ids") or [],
+            "task_count": 2,
+        }
 
     def delete_project(self, project_id):
         return None

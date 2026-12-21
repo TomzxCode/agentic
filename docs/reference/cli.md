@@ -79,13 +79,15 @@ agentic tag list                     # tags in use, with task counts
 ```bash
 agentic project list                 # projects with task counts
 agentic project get <project>
-agentic project create "Atlas" --description "the map" --harness-id opencode --model zai/glm --task-statuses '[{"value":"ready","label":"Ready","emoji":"🟢","closed":false}, {"value":"done","label":"Done","closed":true}, {"value":"archived","label":"Archived","closed":true}]'
-agentic project update <project> --name "Atlas v2" --model zai/glm --task-statuses '<json list of statuses>'
+agentic project create "Atlas" --description "the map" --harness-id opencode --model zai/glm --repository-ids <repo> --repository-ids <repo2> --task-statuses '[{"value":"ready","label":"Ready","emoji":"🟢","closed":false}, {"value":"done","label":"Done","closed":true}, {"value":"archived","label":"Archived","closed":true}]'
+agentic project update <project> --name "Atlas v2" --model zai/glm --repository-ids <repo> --task-statuses '<json list of statuses>'
 agentic project update <project> --clear-harness-id --clear-model
+agentic project update <project> --clear-repository-ids
 agentic project delete <project>     # only when it has no tasks
 ```
 
 New tasks created with `--project` keep their executor and model null, so they inherit the project defaults.
+Pass `--repository-ids` once per repository associated to the project; `--clear-repository-ids` empties the list.
 Every task requires a project; the quick stack add and graph executions use the first existing project or create a `Default` project.
 Existing unassigned tasks are attached to a `Default` project at server startup.
 Without `--task-statuses`, a new project starts from the app's current status set.

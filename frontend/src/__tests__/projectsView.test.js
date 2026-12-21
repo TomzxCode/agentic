@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  repositoriesList: vi.fn(),
   push: vi.fn()
 }))
 
@@ -18,6 +19,9 @@ vi.mock('../api', () => ({
       create: mocks.create,
       update: mocks.update,
       remove: mocks.remove
+    },
+    repositories: {
+      list: mocks.repositoriesList
     }
   }
 }))
@@ -25,6 +29,7 @@ vi.mock('../api', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
 
 import ProjectsView from '../views/ProjectsView.vue'
+import RepositorySelect from '../components/RepositorySelect.vue'
 import { DEFAULT_TASK_STATUSES, defaultTaskStatuses } from '../statuses'
 import { store } from '../store'
 
@@ -33,8 +38,10 @@ beforeEach(() => {
   store.toast = null
   store.projects = []
   store.projectFilter = []
+  store.repositories = []
   store.statuses = defaultTaskStatuses()
   mocks.list.mockImplementation(async () => store.projects)
+  mocks.repositoriesList.mockImplementation(async () => store.repositories)
 })
 
 afterEach(() => {
@@ -60,7 +67,8 @@ describe('ProjectsView', () => {
     expect(mocks.create).toHaveBeenCalledWith({
       name: 'Beacon',
       description: '',
-      task_statuses: DEFAULT_TASK_STATUSES
+      task_statuses: DEFAULT_TASK_STATUSES,
+      repository_ids: []
     })
 
     await wrapper
@@ -73,7 +81,8 @@ describe('ProjectsView', () => {
     expect(mocks.update).toHaveBeenCalledWith('p1', {
       name: 'Atlas v2',
       description: 'map',
-      task_statuses: DEFAULT_TASK_STATUSES
+      task_statuses: DEFAULT_TASK_STATUSES,
+      repository_ids: []
     })
 
     await wrapper
@@ -119,6 +128,44 @@ describe('ProjectsView', () => {
         ]
       })
     )
+  })
+
+  it('associates new and edited projects with one or many repositories', async () => {
+    store.repositories = [
+      { id: 'r1', name: 'acme/api' },
+      { id: 'r2', name: 'acme/web' }
+    ]
+    mocks.create.mockResolvedValue({ id: 'p2' })
+    mocks.update.mockResolvedValue({})
+    const wrapper = mount(ProjectsView)
+    await flushPromises()
+
+    await wrapper.get('input[placeholder="Add a project by name…"]').setValue('Atlas')
+    await wrapper.findAllComponents(RepositorySelect)[0].vm.$emit('update:modelValue', ['r1', 'r2'])
+    await flushPromises()
+    await wrapper.findAll('.project-repositories-new .chip').at(0).find('.chip-x').trigger('click')
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Add')
+      .trigger('click')
+    await flushPromises()
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ repository_ids: ['r2'] }))
+
+    store.projects = [{ id: 'p1', name: 'Beacon', description: '', task_count: 0, repository_ids: ['r1', 'r2'] }]
+    const editing = mount(ProjectsView)
+    await flushPromises()
+    expect(editing.text()).toContain('2 repos')
+    expect(editing.text()).toContain('acme/api · acme/web')
+    await editing
+      .findAll('button')
+      .find((b) => b.text() === 'Edit')
+      .trigger('click')
+    await editing.findAllComponents(RepositorySelect).at(-1).vm.$emit('update:modelValue', ['r1'])
+    await flushPromises()
+    await editing.get('.item .btn.primary').trigger('click')
+    await flushPromises()
+    expect(mocks.update).toHaveBeenCalledWith('p1', expect.objectContaining({ repository_ids: ['r1'] }))
   })
 
   it('opens the task list filtered to a project', async () => {

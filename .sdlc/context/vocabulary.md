@@ -45,7 +45,7 @@
 | Person | An individual a task or a source item involves: a name, a set of aliases, and optional notes. |
 | Person alias | An identifier for a person (a handle such as a GitHub login or Slack user id, or an email), used to de-duplicate people across sources. |
 | Process view | The SDLC process read as a production line: tasks move between stations, and the view reports inventory, cumulative flow, aging WIP, efficiency, forecast, and outcomes. |
-| Project | The mandatory project every task belongs to: a name, an optional description, optional default executor and model, and a task status list copied from the app's current statuses when the project is created. Tasks use those statuses and inherit null executor/model values from the project. A project with tasks cannot be deleted. |
+| Project | The mandatory project every task belongs to: a name, an optional description, optional default executor and model, a task status list copied from the app's current statuses when the project is created, and one or many associated repositories. Tasks use those statuses and inherit null executor/model values from the project. A project with tasks cannot be deleted. |
 | Provenance | The client (web, cli, or api) and actor (human or agent) declared in headers on each mutating request, stamped on records such as timeline events and the operations log. |
 | Pull request stack | Two or more pull requests linked to one task where one pull request's base branch is another's head branch in the same repository, so the top one lands on the bottom one instead of on the trunk. |
 | Repository | A local git checkout registered with the app, from which worktrees are created. |

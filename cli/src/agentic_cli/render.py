@@ -140,6 +140,8 @@ def _project_line(project: dict) -> str:
     line = f"{project['id']}  {project['name']}  tasks:{project.get('task_count', 0)}"
     if project.get("task_statuses"):
         line += f"  statuses:{len(project['task_statuses'])}"
+    if project.get("repository_ids"):
+        line += f"  repos:{len(project['repository_ids'])}"
     if project.get("harness_id"):
         line += f"  executor:{project['harness_id']}"
     if project.get("model"):

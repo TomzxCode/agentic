@@ -36,6 +36,27 @@ def test_project_defaults_are_forwarded_and_clearable(text_format, monkeypatch):
     assert calls["update"] == {"harness_id": None, "model": None}
 
 
+def test_project_repositories_are_forwarded(text_format, monkeypatch):
+    calls: dict = {}
+
+    class Recorder(BaseFake):
+        def create_project(self, **fields):
+            calls["create"] = fields
+            return {"id": "p1", "name": fields["name"], "repository_ids": fields.get("repository_ids") or []}
+
+        def update_project(self, project_id, **fields):
+            calls["update"] = fields
+            return {"id": project_id, "name": "Atlas", "repository_ids": fields.get("repository_ids") or []}
+
+    monkeypatch.setattr(cli.runtime, "_client", Recorder)
+    projects.project_create("Atlas", repository_ids=["r1", "r2"])
+    assert calls["create"]["repository_ids"] == ["r1", "r2"]
+    projects.project_update("p1", repository_ids=["r2"])
+    assert calls["update"] == {"repository_ids": ["r2"]}
+    projects.project_update("p1", clear_repository_ids=True)
+    assert calls["update"] == {"repository_ids": []}
+
+
 def test_project_task_statuses_are_parsed_from_json(text_format, monkeypatch):
     calls: dict = {}
 

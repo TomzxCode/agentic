@@ -70,6 +70,8 @@ erDiagram
     REPOSITORY ||--o{ REPOSITORYGROUPMEMBER : "belongs to"
     TASK ||--o{ TASKREPOSITORY : "draws on"
     REPOSITORY ||--o{ TASKREPOSITORY : "referenced by"
+    PROJECT ||--o{ PROJECTREPOSITORY : "associated to"
+    REPOSITORY ||--o{ PROJECTREPOSITORY : "associated to"
     TASK ||--o{ TASKPERSON : "involves"
     PERSON ||--o{ TASKPERSON : "linked via"
     TASK ||--o{ TASKREQUESTER : "requested by"
@@ -161,6 +163,11 @@ erDiagram
     TASKREPOSITORY {
         string id PK
         string task_id FK
+        string repository_id FK
+    }
+    PROJECTREPOSITORY {
+        string id PK
+        string project_id FK
         string repository_id FK
     }
     PERSON {

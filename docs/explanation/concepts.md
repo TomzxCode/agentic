@@ -12,7 +12,7 @@ This page explains the parts and how they relate.
 | **Association** | A link between an item and a task (many-to-many), with a note. |
 | **Person** | An individual a task or an item involves: a name plus optional email, handle, and notes. Linked to tasks and items many-to-many. |
 | **Worktree** | An isolated `git worktree` created for a task from a registered repository. |
-| **Project** | The mandatory grouping every task belongs to: a name, an optional description, optional default executor and model, and its own task status list. A task keeps its own executor and model null to inherit the defaults, and uses the project's statuses instead of the app-wide setting. A project with tasks cannot be deleted until its tasks are moved or deleted. |
+| **Project** | The mandatory grouping every task belongs to: a name, an optional description, optional default executor and model, its own task status list, and one or many associated repositories. A task keeps its own executor and model null to inherit the defaults, and uses the project's statuses instead of the app-wide setting. A project with tasks cannot be deleted until its tasks are moved or deleted. |
 | **Repository group** | A named set of repositories. Picking one on a task tells the agent those checkouts may hold information relevant to it. |
 | **Agent run** | One prompt sent to a harness in a working directory, delivered to the worker through the run queue. Events stream live to the UI. |
 | **Agent session** | An agent session recorded against a task: its session id, harness, working directory, and a label. A run records the session it produced; this records one you attach by hand, for example one you opened in OpenChamber. Both build the links that reopen it. |
@@ -29,6 +29,7 @@ This page explains the parts and how they relate.
 
 - A task has zero or more items, people, repositories, worktrees, runs, sessions, changes, and links to other tasks, and zero or one project.
 - The task to repository relation is many-to-many, so a task can span several repositories.
+- The project to repository relation is many-to-many, so a project can be associated to one or many repositories.
 - Before/after links form a directed acyclic graph: the API refuses a link that would close a cycle. A `related` link is symmetric and sits outside that graph.
 - Projects group tasks without deleting them when a project is removed.
 - Every task in an in-flight status (one not marked closed in Settings) is on the focus stack automatically.

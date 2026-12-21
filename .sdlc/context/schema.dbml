@@ -205,6 +205,19 @@ Table taskrepository {
   }
 }
 
+Table projectrepository {
+  id varchar [pk]
+  project_id varchar [not null, ref: > project.id]
+  repository_id varchar [not null, ref: > repository.id]
+  created_at datetime [not null]
+
+  Indexes {
+    project_id
+    repository_id
+    (project_id, repository_id) [unique, name: 'uq_project_repository']
+  }
+}
+
 Table person {
   id varchar [pk]
   name varchar [not null] // not unique; identity is the id plus aliases

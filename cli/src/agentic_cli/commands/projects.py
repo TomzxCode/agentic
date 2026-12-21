@@ -55,9 +55,10 @@ def project_create(
     description: str = "",
     harness_id: str | None = None,
     model: str | None = None,
+    repository_ids: list[str] | None = None,
     task_statuses: str | None = None,
 ) -> str | int:
-    """Create a project, with optional default executor, model, and JSON task statuses."""
+    """Create a project, with optional default executor, model, repositories, and JSON task statuses."""
     statuses, ok = _parse_status_list(task_statuses)
     if not ok:
         print("error: --task-statuses must be a JSON list of statuses", file=sys.stderr)
@@ -68,6 +69,7 @@ def project_create(
             description=description,
             harness_id=harness_id,
             model=model,
+            repository_ids=repository_ids,
             task_statuses=statuses,
         )
     return emit(project, f"created {project['id']}  {project['name']}")
@@ -81,11 +83,13 @@ def project_update(
     description: str | None = None,
     harness_id: str | None = None,
     model: str | None = None,
+    repository_ids: list[str] | None = None,
     task_statuses: str | None = None,
     clear_harness_id: bool = False,
     clear_model: bool = False,
+    clear_repository_ids: bool = False,
 ) -> str | int:
-    """Update a project's fields, including its default executor, model, and task statuses."""
+    """Update a project's fields, including its default executor, model, repositories, and task statuses."""
     fields: dict[str, object] = {}
     if name is not None:
         fields["name"] = name
@@ -99,6 +103,10 @@ def project_update(
         fields["model"] = model
     if clear_model:
         fields["model"] = None
+    if repository_ids is not None:
+        fields["repository_ids"] = repository_ids
+    if clear_repository_ids:
+        fields["repository_ids"] = []
     if task_statuses is not None:
         statuses, ok = _parse_status_list(task_statuses)
         if not ok:

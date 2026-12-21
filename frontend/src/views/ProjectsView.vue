@@ -7,13 +7,14 @@ import { store } from '../store'
 import EntityCard from '../components/EntityCard.vue'
 import ExecutorSelect from '../components/ExecutorSelect.vue'
 import ModelSelect from '../components/ModelSelect.vue'
+import RepositorySelect from '../components/RepositorySelect.vue'
 
 const router = useRouter()
 
-const draft = reactive({ name: '', description: '', harness_id: '', model: '' })
+const draft = reactive({ name: '', description: '', harness_id: '', model: '', repository_ids: [] })
 const createStatuses = ref([])
 const editingId = ref('')
-const editDraft = reactive({ name: '', description: '', harness_id: '', model: '' })
+const editDraft = reactive({ name: '', description: '', harness_id: '', model: '', repository_ids: [] })
 const editStatuses = ref([])
 const busy = ref(false)
 let statusSeq = 0
@@ -81,7 +82,12 @@ async function load() {
 }
 
 function payloadFor(source, original, statuses) {
-  const body = { name: source.name.trim(), description: source.description, task_statuses: statuses }
+  const body = {
+    name: source.name.trim(),
+    description: source.description,
+    task_statuses: statuses,
+    repository_ids: [...(source.repository_ids || [])]
+  }
   if (source.harness_id) body.harness_id = source.harness_id
   else if (original?.harness_id) body.harness_id = null
   if (source.model) body.model = source.model
@@ -100,6 +106,7 @@ async function create() {
     draft.description = ''
     draft.harness_id = ''
     draft.model = ''
+    draft.repository_ids = []
     createStatuses.value = store.statuses.map(statusDraft)
     await load()
     store.notify('Project added')
@@ -116,6 +123,7 @@ function startEdit(project) {
   editDraft.description = project.description || ''
   editDraft.harness_id = project.harness_id || ''
   editDraft.model = project.model || ''
+  editDraft.repository_ids = [...(project.repository_ids || [])]
   const statuses = project.task_statuses?.length ? project.task_statuses : store.statuses
   editStatuses.value = statuses.map(statusDraft)
 }
@@ -159,6 +167,10 @@ function harnessName(id) {
   return store.harnesses.find((harness) => harness.id === id)?.name || id
 }
 
+function repoName(id) {
+  return store.repositories.find((repository) => repository.id === id)?.name || id
+}
+
 function openTasks(project) {
   store.projectFilter = [project.id]
   router.push('/')
@@ -167,6 +179,7 @@ function openTasks(project) {
 onMounted(async () => {
   await store.loadHarnesses().catch(() => {})
   await store.loadSettings().catch(() => {})
+  await store.loadRepositories().catch(() => {})
   createStatuses.value = store.statuses.map(statusDraft)
   await load()
 })
@@ -209,6 +222,15 @@ onMounted(async () => {
       <button class="btn primary" :disabled="busy || !draft.name.trim()" @click="create">
         <span v-if="busy" class="spinner"></span> Add
       </button>
+    </div>
+
+    <div class="field project-repositories-new">
+      <label>Repositories</label>
+      <RepositorySelect
+        v-model="draft.repository_ids"
+        :repositories="store.repositories"
+        empty-label="Add repositories in Settings first."
+      />
     </div>
 
     <section class="panel project-statuses-new">
@@ -270,6 +292,9 @@ onMounted(async () => {
         <template #actions>
           <span v-if="project.harness_id" class="badge">{{ harnessName(project.harness_id) }}</span>
           <span v-if="project.model" class="badge mono">{{ project.model }}</span>
+          <span v-if="project.repository_ids?.length" class="badge">
+            {{ project.repository_ids.length }} repo{{ project.repository_ids.length === 1 ? '' : 's' }}
+          </span>
           <span class="badge">{{ project.task_statuses?.length || store.statuses.length }} statuses</span>
           <span class="badge">{{ project.task_count || 0 }} task{{ project.task_count === 1 ? '' : 's' }}</span>
           <button class="btn sm ghost" @click="openTasks(project)">Tasks</button>
@@ -280,6 +305,9 @@ onMounted(async () => {
         <template #meta>
           <div v-if="project.task_statuses?.length" class="faint project-status-summary">
             {{ project.task_statuses.map((status) => `${status.emoji || ''} ${status.label}`.trim()).join(' · ') }}
+          </div>
+          <div v-if="project.repository_ids?.length" class="faint mono project-repo-summary">
+            {{ project.repository_ids.map(repoName).join(' · ') }}
           </div>
         </template>
       </EntityCard>
@@ -302,6 +330,14 @@ onMounted(async () => {
             allow-empty
             empty-label="Executor default model"
             :harness-id="editDraft.harness_id"
+          />
+        </div>
+        <div class="field project-repositories-edit">
+          <label>Repositories</label>
+          <RepositorySelect
+            v-model="editDraft.repository_ids"
+            :repositories="store.repositories"
+            empty-label="Add repositories in Settings first."
           />
         </div>
         <h2 class="project-statuses-heading">Task statuses</h2>
@@ -388,7 +424,14 @@ onMounted(async () => {
 .project-statuses-new {
   margin-bottom: 16px;
 }
+.project-repositories-new,
+.project-repositories-edit {
+  margin-bottom: 16px;
+}
 .project-status-summary {
+  white-space: normal;
+}
+.project-repo-summary {
   white-space: normal;
 }
 .project-statuses-heading {

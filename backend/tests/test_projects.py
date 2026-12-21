@@ -1,6 +1,9 @@
 """Projects: CRUD, task association, filtering, and delete detachment."""
 
+from __future__ import annotations
+
 import json
+from pathlib import Path
 
 from _task_helpers import create_task
 from fastapi.testclient import TestClient
@@ -60,6 +63,53 @@ def test_project_lifecycle_and_task_association():
         client.delete(f"/api/tasks/{task['id']}")
         assert client.delete(f"/api/projects/{project['id']}").status_code == 204
         assert client.post("/api/tasks", json={"title": "No project"}).status_code == 422
+
+
+def _repo(client, path: Path) -> dict:
+    path.mkdir(parents=True, exist_ok=True)
+    (path / ".git").mkdir(exist_ok=True)
+    return client.post("/api/repositories", json={"path": str(path)}).json()
+
+
+def test_project_repositories_lifecycle(tmp_path: Path):
+    with TestClient(app) as client:
+        alpha = _repo(client, tmp_path / "alpha")
+        beta = _repo(client, tmp_path / "beta")
+        project_ids: list[str] = []
+        try:
+            created = client.post(
+                "/api/projects",
+                json={"name": "Atlas", "repository_ids": [alpha["id"], beta["id"], alpha["id"], "missing"]},
+            )
+            assert created.status_code == 201
+            project = created.json()
+            project_ids.append(project["id"])
+            assert sorted(project["repository_ids"]) == sorted([alpha["id"], beta["id"]])
+
+            listed = next(row for row in client.get("/api/projects").json() if row["id"] == project["id"])
+            assert sorted(listed["repository_ids"]) == sorted([alpha["id"], beta["id"]])
+            fetched = client.get(f"/api/projects/{project['id']}").json()
+            assert sorted(fetched["repository_ids"]) == sorted([alpha["id"], beta["id"]])
+
+            single = client.patch(f"/api/projects/{project['id']}", json={"repository_ids": [alpha["id"]]}).json()
+            assert single["repository_ids"] == [alpha["id"]]
+            unchanged = client.patch(f"/api/projects/{project['id']}", json={"repository_ids": None}).json()
+            assert unchanged["repository_ids"] == [alpha["id"]]
+            cleared = client.patch(f"/api/projects/{project['id']}", json={"repository_ids": []}).json()
+            assert cleared["repository_ids"] == []
+
+            client.patch(f"/api/projects/{project['id']}", json={"repository_ids": [alpha["id"], beta["id"]]})
+            assert client.delete(f"/api/repositories/{beta['id']}").status_code == 204
+            assert client.get(f"/api/projects/{project['id']}").json()["repository_ids"] == [alpha["id"]]
+
+            assert client.delete(f"/api/projects/{project['id']}").status_code == 204
+            project_ids.remove(project["id"])
+            assert client.get(f"/api/projects/{project['id']}").status_code == 404
+        finally:
+            for project_id in project_ids:
+                client.delete(f"/api/projects/{project_id}")
+            client.delete(f"/api/repositories/{alpha['id']}")
+            client.delete(f"/api/repositories/{beta['id']}")
 
 
 def test_context_prompt_includes_project():

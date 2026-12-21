@@ -17,7 +17,14 @@ from sqlmodel import Session, col, select
 from ..crud import get_or_404
 from ..db import get_session
 from ..models.changes import Change
-from ..models.repositories import Repository, RepositoryGroupMember, ReviewScanPolicy, TaskRepository, Worktree
+from ..models.repositories import (
+    ProjectRepository,
+    Repository,
+    RepositoryGroupMember,
+    ReviewScanPolicy,
+    TaskRepository,
+    Worktree,
+)
 from ..parallel import run_parallel
 from ..schemas.repositories import (
     RepositoryBulkCreate,
@@ -216,5 +223,6 @@ async def delete_repository(repository_id: str, session: Session = Depends(get_s
     session.exec(sa_delete(Worktree).where(col(Worktree.repository_id) == repo.id))
     session.exec(sa_delete(RepositoryGroupMember).where(col(RepositoryGroupMember.repository_id) == repo.id))
     session.exec(sa_delete(TaskRepository).where(col(TaskRepository.repository_id) == repo.id))
+    session.exec(sa_delete(ProjectRepository).where(col(ProjectRepository.repository_id) == repo.id))
     session.exec(sa_delete(Repository).where(col(Repository.id) == repo.id))
     session.commit()

@@ -131,8 +131,8 @@ A manual item has no template and always applies.
 | `GET` / `PATCH` / `DELETE` | `/api/repositories/{id}` | Read, update (its review-scan policy), and remove a repository. |
 | `GET` / `POST` | `/api/groups` | List and create repository groups. |
 | `GET` / `PATCH` / `DELETE` | `/api/groups/{id}` | Read, update, and remove a group. |
-| `GET` / `POST` | `/api/projects` | List projects with their task counts, and create a project. A project takes an optional `harness_id` default executor, `model` default model, and `task_statuses` list (omitted starts from the app's current statuses; a JSON string is also accepted). |
-| `GET` / `PATCH` / `DELETE` | `/api/projects/{id}` | Read, update, or delete a project. Patching `harness_id` or `model` to `null` clears that default. `task_statuses` replaces the project's statuses; a status still used by a task in the project is refused with 422. Deleting a project with tasks is refused with 409. |
+| `GET` / `POST` | `/api/projects` | List projects with their task counts, and create a project. A project takes an optional `harness_id` default executor, `model` default model, `repository_ids` list of repositories it is associated to, and `task_statuses` list (omitted starts from the app's current statuses; a JSON string is also accepted). |
+| `GET` / `PATCH` / `DELETE` | `/api/projects/{id}` | Read, update, or delete a project. Patching `harness_id` or `model` to `null` clears that default. `repository_ids` replaces the project's repositories (an empty list clears them, `null` leaves them unchanged). `task_statuses` replaces the project's statuses; a status still used by a task in the project is refused with 422. Deleting a project with tasks is refused with 409. |
 | `GET` / `POST` | `/api/people` | List and create people. |
 | `GET` / `PATCH` / `DELETE` | `/api/people/{id}` | Read, update, and remove a person. |
 | `POST` | `/api/people/{id}/merge` | Merge one person into another. |

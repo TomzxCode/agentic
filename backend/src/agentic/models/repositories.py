@@ -74,6 +74,17 @@ class TaskRepository(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class ProjectRepository(SQLModel, table=True):
+    """Associates a project with 0..n repositories."""
+
+    __table_args__ = (UniqueConstraint("project_id", "repository_id", name="uq_project_repository"),)
+
+    id: str = Field(default_factory=new_id, primary_key=True)
+    project_id: str = Field(foreign_key="project.id", index=True)
+    repository_id: str = Field(foreign_key="repository.id", index=True)
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class Worktree(SQLModel, table=True):
     id: str = Field(default_factory=new_id, primary_key=True)
     task_id: str = Field(foreign_key="task.id", index=True)
