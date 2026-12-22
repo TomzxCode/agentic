@@ -14,7 +14,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "sse-starlette>=4.0.1",
     "python-multipart>=0.0.34",
-    "cyclopts>=5.7.6",
+    "cyclopts>=5.8.1",
     "saq[sqlite]",
     "scalar-fastapi>=1.14.1",
     "croniter>=8.0.0",
