@@ -1,10 +1,30 @@
 # Memory
 
+## 2026-12-22: CI green on a rebased dependabot PR does not mean mergeable
+
+- With several open uv PRs, merging one dirties the next (uv.lock interlock), so expect one `@dependabot rebase` round per PR, not one for the whole wave. A rebase can also land seconds before another PR merges and go CONFLICTING again immediately; round 2 on #169 (python-multipart) was needed even though its CI was green. Check `mergeable`/`mergeStateStatus` live right before each squash merge; never gate on checks alone.
+- ghx's cached `pr list` lags merges by up to the 15-minute cache tick; verify merges with `gh pr view` or the run list, and never run `ghx cache` to refresh it (background job only).
+- 2026-12-23: not every wave pays the rebase round. ruff, fastapi, and scalar-fastapi (#172-#174) squash-merged back-to-back CLEAN with zero conflicts (uv.lock blocks disjoint again); #97 remains the only open dependabot PR (ty check still red, needs code).
+
+## 2026-12-20: the ag-grid 37 pair merged via fix-on-first-PR plus rebase-the-second
+
+- The pair merged after raising workbox's `maximumFileSizeToCacheInBytes` to 3 MiB in `frontend/vite.config.js` (the grid chunk passed 2 MiB; the app stays local-first, so it must keep precaching). The fix rode #134's branch as a normal commit; #135 was then `@dependabot rebase`d, which recreated its branch on the true pair (37+37) plus the fix, and its CI went green without any local lock surgery.
+- Ritual for the next grid major bump (38 will hit the same precache wall): verify the true pair in a scratch worktree (merge one branch, hand-bump the sibling in package.json, `pnpm install --no-frozen-lockfile`), lint+test+build, commit the config fix to the first PR, merge, rebase the second, merge when green.
+- ag-grid 37 still logs module errors #240/#200 (`colDef.filter`, `api.getColumns` need CustomFilter/ColumnApi modules) in the mixed-pair CI runs; the true pair passes tests, so these prints are version-mismatch noise, not a v37 module-registration change to react to.
+- `tasksView.test.js` "created 5m ago" fails about 1 in 3 full runs: it builds payloads from `Date.now() - 5*60_000` and asserts the rendered relative age, so a minute-boundary crossing flips it. Same class as the 2026-11-20 date-bound note; fix belongs in that test, not in the product code.
+- #97 (agent-client-protocol 1.1.0) rebased onto 2026-12-20 main and still fails `ty check` with the same 11 diagnostics (missing `ConnectMcpResponse`/`DisconnectMcpResponse`, invalid `mcp_message` override, `AgenticClient` abstract at call sites). Still needs code, not a merge. jsdom 31.3.0 is settled: main runs it green.
+
 ## 2026-12-20: Google OAuth authentication is opt-in and fails closed once enabled
 
 - `AGENTIC_AUTH_ENABLED=true` plus `AGENTIC_GOOGLE_CLIENT_ID`, `AGENTIC_GOOGLE_CLIENT_SECRET`, and comma-separated `AGENTIC_AUTH_ALLOWED_EMAILS` turns on Google sign-in; with the flag on and any of those missing, protected routes return `503` and `/api/auth/status` lists the missing variables instead of allowing access.
 - Session cookies are opaque random tokens stored as SHA-256 hashes in the `authsession` table; OAuth uses PKCE with a server-side state row and a `/api/auth` state cookie. `/api/health`, `/api/auth/*`, and inbound `/api/hooks/...` stay public; `/docs`, `/openapi.json`, `/saq`, `/rpc`, and all other `/api` routes require a session cookie or `Authorization: Bearer` matching `AGENTIC_AUTH_TOKEN` (or `AGENTIC_RPC_TOKEN` for `/rpc`). The CLI and launcher read `AGENTIC_AUTH_TOKEN`.
 - The frontend gates on `GET /api/auth/status` before loading app data, sends `credentials: 'include'` on fetches and EventSource connections, and returns to the sign-in screen on a `401` (`agentic:unauthorized` event).
+
+## 2026-12-19: the ag-grid 37 pair passes tests but breaks the PWA precache limit
+
+- ag-grid 36.3.0 landed since the 2026-11-08 entry (grid tests green on main). The 37.0.0 pair (#134/#135) passes all tests as a true pair (worktree-verified: 83 files / 1262 tests, eslint clean), while each PR's CI fails 10 grid tests across 4 files from its mixed pair. But `pnpm run build` fails: the bundle grows 1,996.57 kB → 2,182.80 kB, over vite-plugin-pwa's 2 MiB precache limit, and service-worker generation errors out. Merging needs `workbox.maximumFileSizeToCacheInBytes` raised or code splitting.
+- jsdom 31.3.0 (#149): all 1231 tests pass, but vitest exits red on one unhandled error, `NotFoundError: No active pointer with the given id (0)`, from graphsView.test.js's drag test. `GraphEditor.vue` `startDrag` calls `setPointerCapture(event.pointerId)` (pointerId 0 under jsdom) and jsdom now throws when no active pointer exists; a real browser always has one during pointerdown. Fix is a try/catch (or skip capture for synthetic events), then the PR is mergeable.
+- #97 (agent-client-protocol 1.1.0) still fails ty check with the same class of 11 diagnostics as 2026-12-04 (acp.schema lost Connect/DisconnectMcpResponse, invalid `mcp_message` override, `AgenticClient` abstract at its call sites); needs code, not a merge.
 
 ## 2026-12-14: docs-sync introspection quirks: cyclopts positionals and Settings() secrets
 
@@ -318,3 +338,4 @@
 - jsdom 31.2 makes pointer-capture APIs throw for an inactive pointer id instead of silently ignoring them; the dispatch pattern from the 2026-10-15 note (`el.dispatchEvent(new PointerEvent(...))`) is what now trips it. Merging needs a test or app fix (capture guards or a valid pointerId), not a rebase.
 - Merge wave 2026-12-15 landed #136/#137/#138/#140/#141/#142; #142 and #136 needed the standard `@dependabot rebase` (ty/zensical pyproject adjacency, eslint/eslint-config-prettier pnpm-lock interlock).
 - 2026-12-17: jsdom 31.3.0 (#149) fails CI with the identical unhandled pointer-capture error, so the blocker persists across 31.x; no jsdom PR merges until the test/app fix lands. The same wave squash-merged cyclopts (#150) and sse-starlette (#148) back-to-back despite both touching uv.lock and backend/pyproject.toml, with no rebase needed.
+- 2026-12-20: the fix landed on the #149 branch (try/catch around `setPointerCapture` in `GraphEditor.vue`: jsdom throws where `?.` only guards a missing method) and #149 merged green. Future pointer-capture call sites need the same guard under jsdom 31.x; optional chaining is not enough.
