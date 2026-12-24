@@ -25,7 +25,6 @@ class Task(SQLModel, table=True):
     tags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     # The project the task belongs to; None means it is not assigned to one.
     project_id: str | None = Field(default=None, foreign_key="project.id", index=True)
-    group_id: str | None = Field(default=None, foreign_key="repositorygroup.id")
     harness_id: str | None = Field(default=None, foreign_key="harness.id")
     # The model the task's runs use by default. None inherits the project's
     # default model (else the effective executor's own default); empty string

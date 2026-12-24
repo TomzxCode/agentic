@@ -60,7 +60,6 @@ beforeEach(() => {
   store.people = []
   store.items = []
   store.repositories = []
-  store.groups = []
   store.harnesses = []
   store.settings = {}
   store.toast = null
@@ -68,7 +67,6 @@ beforeEach(() => {
   vi.spyOn(store, 'loadTasks').mockResolvedValue()
   vi.spyOn(store, 'loadTags').mockResolvedValue()
   vi.spyOn(store, 'loadInbox').mockResolvedValue()
-  vi.spyOn(store, 'loadGroups').mockResolvedValue()
   vi.spyOn(store, 'loadRepositories').mockResolvedValue()
   vi.spyOn(store, 'loadPeople').mockResolvedValue()
   vi.spyOn(store, 'loadItems').mockResolvedValue()

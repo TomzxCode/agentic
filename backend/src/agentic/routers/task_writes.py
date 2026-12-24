@@ -28,7 +28,7 @@ from ..models.checklists import ChecklistItem
 from ..models.graphs import GraphExecution
 from ..models.items import Association, Person, SourceItem, TaskPerson, TaskRequester
 from ..models.projects import Project
-from ..models.repositories import Repository, RepositoryGroup, TaskRepository, Worktree
+from ..models.repositories import Repository, TaskRepository, Worktree
 from ..models.tasks import (
     StackEntry,
     Task,
@@ -297,7 +297,6 @@ async def _apply_task_update(
     # names, not ids, for the UI, the CLI, and agents alike.
     relation_models = {
         "project_id": Project,
-        "group_id": RepositoryGroup,
         "harness_id": Harness,
         "waiting_on_person_id": Person,
     }

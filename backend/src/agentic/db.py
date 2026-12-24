@@ -527,9 +527,6 @@ def _ensure_columns() -> None:
                 connection.execute(text("ALTER TABLE agentrun ADD COLUMN graph_node_id VARCHAR"))
     if "task" in inspector.get_table_names():
         task_columns = {column["name"] for column in inspector.get_columns("task")}
-        if "group_id" not in task_columns:
-            with engine.begin() as connection:
-                connection.execute(text("ALTER TABLE task ADD COLUMN group_id VARCHAR"))
         if "project_id" not in task_columns:
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE task ADD COLUMN project_id VARCHAR"))

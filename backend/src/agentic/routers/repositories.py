@@ -20,7 +20,6 @@ from ..models.changes import Change
 from ..models.repositories import (
     ProjectRepository,
     Repository,
-    RepositoryGroupMember,
     ReviewScanPolicy,
     TaskRepository,
     Worktree,
@@ -221,7 +220,6 @@ async def delete_repository(repository_id: str, session: Session = Depends(get_s
     if worktree_ids:
         session.exec(sa_update(Change).where(col(Change.worktree_id).in_(worktree_ids)).values(worktree_id=None))
     session.exec(sa_delete(Worktree).where(col(Worktree.repository_id) == repo.id))
-    session.exec(sa_delete(RepositoryGroupMember).where(col(RepositoryGroupMember.repository_id) == repo.id))
     session.exec(sa_delete(TaskRepository).where(col(TaskRepository.repository_id) == repo.id))
     session.exec(sa_delete(ProjectRepository).where(col(ProjectRepository.repository_id) == repo.id))
     session.exec(sa_delete(Repository).where(col(Repository.id) == repo.id))

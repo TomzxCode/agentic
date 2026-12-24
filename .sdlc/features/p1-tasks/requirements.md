@@ -23,7 +23,7 @@ It is the core of the product: items, worktrees, agent runs, and context all han
 
 | ID | Priority | Requirement |
 |---|---|---|
-| FR-1 | Must | The system shall create a task with a title (or a GitHub issue URL that supplies one), description, status, priority, tags, repository associations, group, and harness. |
+| FR-1 | Must | The system shall create a task with a title (or a GitHub issue URL that supplies one), description, status, priority, tags, repository associations, and harness. |
 | FR-2 | Must | The system shall list tasks newest-first, filtered by status and by a substring match over title, description, and summary. |
 | FR-3 | Must | The system shall return a task's detail with its associations, worktrees, most recent runs, and timeline. |
 | FR-4 | Must | The system shall update a task's fields and record the changed fields with their before and after values in the timeline. |

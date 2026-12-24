@@ -21,7 +21,7 @@ You want a task that already carries its upstream context, instead of retyping a
 3. To import a Slack thread instead, paste its permalink.
    Agentic gathers the thread with `slackx` and runs an agent to name the task and summarize the discussion.
 4. To browse GitHub instead of pasting, expand **or pick from a repository**, choose a registered repository, and pick an issue from the filterable, newest-first list.
-5. Optionally pick a repository group, add tags, and set a deadline.
+5. Optionally add tags and set a deadline.
 6. Save the task.
 7. Add more context later from the task's **Items** panel: paste a GitHub or Slack permalink, a Google Drive doc, a URL, a note, or a path to a local file or directory.
    Agentic infers the source from what you paste.

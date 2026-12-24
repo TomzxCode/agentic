@@ -27,7 +27,6 @@ All sections stay mounted, so switching back and forth does not lose what you ty
 | `Task statuses` | The ordered status vocabulary, each with an emoji and label, plus whether it is closed. |
 | `Checklists` | Reusable task checklists and the rules that decide which tasks they apply to. |
 | `Review requests` | `Scan now`, the SLOs, and the last scan's result. |
-| `Repository groups` | Named sets of repositories, with a description. |
 | `Sidebar` | The sidebar's layout (full or icon rail), and which pages it shows and in what order. |
 | `Debug bar` | Whether the bar pinned to the bottom of every page is shown. |
 | `Diagnostics` | Read-only presence, version, path, and cache statistics for every external command and harness. |
@@ -139,12 +138,6 @@ Both SLOs accept a combination of units (`1h30m`).
 
 The queue the scan feeds is the [Review queue](reviews.md).
 
-### Repository groups
-
-A group is a name, a description, and a set of repositories.
-Picking one on a task tells the agent which checkouts may hold information about it.
-`Remove` asks for confirmation and leaves the tasks that use the group working, just without a group.
-
 ### Sidebar
 
 `Layout` switches between `Full` (the task list above the page icons) and `Icon rail` (a thin column holding only the page icons, spread over the sidebar's full height).
@@ -189,7 +182,6 @@ Version probes time out after 5 seconds and cache listings after 30.
 | Harnesses | `agentic harness list/create/update/delete` | `GET`/`POST`/`PATCH`/`DELETE /api/harnesses` |
 | Set the default harness | none | `PATCH /api/harnesses/{id}` with `is_default` |
 | Diagnostics | none | `GET /api/settings/diagnostics` |
-| Repository groups | none | `GET`/`POST`/`PATCH`/`DELETE /api/groups` |
 | Review scan | none | `GET`/`POST /api/reviews/scan` |
 | Repository scan policy | none | `PATCH /api/repositories/{id}` with `review_scan` |
 | Send a test Slack notification | none | `POST /api/slack/test` |
@@ -203,4 +195,4 @@ The GitHub login, the Slack ids and token, the local tool URLs, the agent prompt
 - [How to configure session links](../how-to/configure-session-links.md).
 - [How to refresh items on a schedule](../how-to/refresh-items.md).
 - [Review queue](reviews.md) for what the scan produces.
-- [Repositories](repositories.md) for the checkouts the groups collect.
+- [Repositories](repositories.md) for the registered checkouts.

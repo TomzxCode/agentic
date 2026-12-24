@@ -27,7 +27,7 @@ It turns the repository list from a settings concern into a navigation surface t
 | ID | Priority | Requirement |
 |---|---|---|
 | FR-1 | Must | The app shall provide a top-level Repositories page at `/repositories` that lists every registered repository with its name, path, remote URL, and default branch, and the count of associated issues and PRs it has. |
-| FR-2 | Must | The Repositories page shall be where repositories are added (single path and bulk via the directory picker) and removed; the Settings repositories management section shall be removed with no replacement link, while repository groups shall stay under Settings. |
+| FR-2 | Must | The Repositories page shall be where repositories are added (single path and bulk via the directory picker) and removed; the Settings repositories management section shall be removed with no replacement link. |
 | FR-3 | Must | Opening a repository shall show a detail view at `/repositories/:id` listing that repository's GitHub issues and PRs that are associated with at least one task. |
 | FR-4 | Must | Each item row shall show its kind (issue or PR), its title, a link to open it on GitHub, and the tasks it is associated with, and selecting a task shall open that task's detail view; the row shall also show the issue or PR number when one can be derived from the item's URL or external id. |
 | FR-5 | Must | A GitHub issue or PR item shall be grouped under the repository whose GitHub owner and repo match the item's URL, and an item of another kind (for example a GitHub commit or a plain URL) or one whose URL matches no registered repository shall not appear on the Repositories page or on any repository detail view. |

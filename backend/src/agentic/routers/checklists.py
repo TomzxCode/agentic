@@ -222,7 +222,7 @@ async def convert_checklist_item(task_id: str, item_id: str, session: Session = 
 
     The item stays in the checklist, linked to its task and keeping its own done
     state, so the record of the step is not lost and a template cannot add it
-    back. The new task inherits the parent's group, harness, and repositories,
+    back. The new task inherits the parent's harness and repositories,
     and links back to the parent as a child.
     """
     task = get_task_or_404(session, task_id)
@@ -236,7 +236,6 @@ async def convert_checklist_item(task_id: str, item_id: str, session: Session = 
         title=item.text,
         status=default_status_value(get_statuses_for_project_id(session, task.project_id)),
         project_id=task.project_id,
-        group_id=task.group_id,
         harness_id=task.harness_id,
         model=task.model,
     )

@@ -4,9 +4,6 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 enableAutoUnmount(afterEach)
 
 const mocks = vi.hoisted(() => ({
-  groupsCreate: vi.fn(),
-  groupsUpdate: vi.fn(),
-  groupsRemove: vi.fn(),
   fsList: vi.fn(),
   runsList: vi.fn(),
   runsCreate: vi.fn(),
@@ -19,7 +16,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   api: {
-    groups: { create: mocks.groupsCreate, update: mocks.groupsUpdate, remove: mocks.groupsRemove },
     fs: { list: mocks.fsList },
     harnesses: { models: mocks.harnessModels },
     runs: {
@@ -35,7 +31,6 @@ vi.mock('../api', () => ({
 
 import AgentPanel from '../components/AgentPanel.vue'
 import DirectoryPicker from '../components/DirectoryPicker.vue'
-import RepositoryGroupsPanel from '../components/RepositoryGroupsPanel.vue'
 import { store } from '../store'
 
 beforeEach(() => {
@@ -46,54 +41,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
-
-describe('RepositoryGroupsPanel', () => {
-  beforeEach(() => {
-    store.repositories = [{ id: 'r1', name: 'Repo One' }]
-    store.groups = [{ id: 'g1', name: 'Core', description: 'd', repository_ids: ['r1'] }]
-    vi.spyOn(store, 'loadGroups').mockResolvedValue()
-  })
-
-  const mountPanel = () => mount(RepositoryGroupsPanel, { global: { stubs: { RepositorySelect: true } } })
-
-  it('renders groups with resolved repository names', () => {
-    const wrapper = mountPanel()
-    expect(wrapper.text()).toContain('Core')
-    expect(wrapper.text()).toContain('Repo One')
-  })
-
-  it('disables add until a name exists, then creates', async () => {
-    mocks.groupsCreate.mockResolvedValue({})
-    const wrapper = mountPanel()
-    const add = wrapper.get('.btn.primary')
-    expect(add.attributes('disabled')).toBeDefined()
-
-    await wrapper.get('input.input').setValue('New group')
-    await add.trigger('click')
-    await flushPromises()
-    expect(mocks.groupsCreate).toHaveBeenCalledWith(expect.objectContaining({ name: 'New group' }))
-    expect(wrapper.emitted('changed')).toHaveLength(1)
-  })
-
-  it('edits and saves a group', async () => {
-    mocks.groupsUpdate.mockResolvedValue({})
-    const wrapper = mountPanel()
-    await wrapper.get('button.btn.sm').trigger('click')
-    await wrapper.get('input.input').setValue('Renamed')
-    await wrapper.get('.btn.primary').trigger('click')
-    await flushPromises()
-    expect(mocks.groupsUpdate).toHaveBeenCalledWith('g1', expect.objectContaining({ name: 'Renamed' }))
-  })
-
-  it('removes a group when confirmed', async () => {
-    vi.stubGlobal('confirm', () => true)
-    mocks.groupsRemove.mockResolvedValue({})
-    const wrapper = mountPanel()
-    await wrapper.get('button.btn.danger').trigger('click')
-    await flushPromises()
-    expect(mocks.groupsRemove).toHaveBeenCalledWith('g1')
-  })
 })
 
 describe('DirectoryPicker', () => {

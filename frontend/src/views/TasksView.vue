@@ -54,7 +54,6 @@ const FILTER_TESTS = {
   repository: (p) =>
     !store.repositoryFilter.length || store.repositoryFilter.some((id) => (p.repository_ids || []).includes(id)),
   project: (p) => !store.projectFilter.length || store.projectFilter.includes(p.project_id),
-  group: (p) => !store.groupFilter.length || store.groupFilter.includes(p.group_id),
   harness: (p) => !store.harnessFilter.length || store.harnessFilter.includes(p.effective_harness_id || p.harness_id),
   model: (p) => !store.modelFilter.length || store.modelFilter.includes(p.effective_model || p.model || ''),
   requester: (p) =>
@@ -140,22 +139,6 @@ const projectFilters = computed(() => {
     }))
 })
 
-const groupFilters = computed(() => {
-  const ids = new Set(
-    store.tasks
-      .filter(byStatus)
-      .map((p) => p.group_id)
-      .filter(Boolean)
-  )
-  return store.groups
-    .filter((group) => ids.has(group.id))
-    .map((group) => ({
-      value: group.id,
-      label: group.name,
-      count: countFor((p) => p.group_id === group.id, 'group')
-    }))
-})
-
 const harnessFilters = computed(() => {
   const ids = new Set(
     store.tasks
@@ -230,7 +213,6 @@ const hasExtraFilter = computed(() =>
     store.priorityFilter.length ||
     store.repositoryFilter.length ||
     store.projectFilter.length ||
-    store.groupFilter.length ||
     store.harnessFilter.length ||
     store.modelFilter.length ||
     store.requesterFilter.length ||
@@ -248,7 +230,6 @@ const activeFilterCount = computed(
     store.priorityFilter.length +
     store.repositoryFilter.length +
     store.projectFilter.length +
-    store.groupFilter.length +
     store.harnessFilter.length +
     store.modelFilter.length +
     store.requesterFilter.length +
@@ -265,7 +246,6 @@ const emptyFilterSearch = () => ({
   priority: '',
   repository: '',
   project: '',
-  group: '',
   harness: '',
   model: '',
   requester: '',
@@ -294,7 +274,6 @@ function clearTaskFilters() {
   store.priorityFilter = []
   store.repositoryFilter = []
   store.projectFilter = []
-  store.groupFilter = []
   store.harnessFilter = []
   store.modelFilter = []
   store.requesterFilter = []
@@ -507,9 +486,6 @@ const visibleRepositoryFilters = computed(() =>
 const visibleProjectFilters = computed(() =>
   projectFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.project))
 )
-const visibleGroupFilters = computed(() =>
-  groupFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.group))
-)
 const visibleHarnessFilters = computed(() =>
   harnessFilters.value.filter((option) => matchesOptionSearch(option.label, filterSearch.value.harness))
 )
@@ -608,7 +584,6 @@ watch(
     store.priorityFilter,
     store.repositoryFilter,
     store.projectFilter,
-    store.groupFilter,
     store.harnessFilter,
     store.modelFilter,
     store.requesterFilter,
@@ -674,7 +649,6 @@ onMounted(() => {
   store.loadPeople().catch(() => {})
   store.loadRepositories().catch(() => {})
   store.loadProjects().catch(() => {})
-  store.loadGroups().catch(() => {})
   store.loadHarnesses().catch(() => {})
 })
 
@@ -941,45 +915,6 @@ onBeforeUnmount(() => {
                 </div>
                 <p v-if="!visibleProjectFilters.length" class="faint task-filter-empty">
                   No projects match "{{ filterSearch.project }}".
-                </p>
-              </div>
-
-              <div v-if="groupFilters.length" class="task-filter-facet">
-                <label class="task-filter-search">
-                  <span class="filter-label">Group</span>
-                  <input
-                    v-model="filterSearch.group"
-                    type="search"
-                    class="input task-option-search"
-                    placeholder="Find a group…"
-                    aria-label="Search group options"
-                  />
-                </label>
-                <div class="pill-group block" role="group" aria-label="Filter by group">
-                  <button
-                    class="tag-filter"
-                    :class="{ active: !store.groupFilter.length }"
-                    type="button"
-                    title="Show every group"
-                    @click="store.groupFilter = []"
-                  >
-                    Any group
-                  </button>
-                  <button
-                    v-for="option in visibleGroupFilters"
-                    :key="option.value"
-                    class="tag-filter"
-                    :class="{ active: store.groupFilter.includes(option.value) }"
-                    :aria-pressed="store.groupFilter.includes(option.value)"
-                    type="button"
-                    :title="`Show tasks in ${option.label}`"
-                    @click="store.toggleGroupFilter(option.value)"
-                  >
-                    {{ option.label }} <span class="count">{{ option.count }}</span>
-                  </button>
-                </div>
-                <p v-if="!visibleGroupFilters.length" class="faint task-filter-empty">
-                  No groups match "{{ filterSearch.group }}".
                 </p>
               </div>
 

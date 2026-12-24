@@ -5,7 +5,6 @@ import { api } from '../api'
 import { SETTINGS_SECTIONS } from '../settings'
 import { store } from '../store'
 import Icon from '../components/Icon.vue'
-import RepositoryGroupsPanel from '../components/RepositoryGroupsPanel.vue'
 import SettingsSessionLinks from '../components/SettingsSessionLinks.vue'
 import SettingsToolServers from '../components/SettingsToolServers.vue'
 import SettingsSlack from '../components/SettingsSlack.vue'
@@ -118,10 +117,6 @@ onMounted(load)
           :defaults="settings.defaults"
           :active="active === 'review-scan'"
         />
-
-        <div v-show="active === 'groups'">
-          <RepositoryGroupsPanel :repositories="store.repositories" />
-        </div>
 
         <SettingsSidebar v-show="active === 'sidebar'" />
         <SettingsDebugBar v-show="active === 'debug-bar'" />

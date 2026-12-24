@@ -19,7 +19,7 @@ They run everything on their own machine, coordinate with no team, and want thei
   - A focus stack with the current task on top, session timing, and parked states (waiting on a person, snoozed).
   - Source items with many-to-many task associations, source inference, and on-demand fetch.
   - People: a directory with aliases, merged duplicates, task and item links, and requester tracking.
-  - Local repository registration, groups, worktrees, and a server-side directory picker.
+  - Local repository registration, worktrees, and a server-side directory picker.
   - ACP agent runs with a live persisted transcript, a durable queue with a worker process, model selection, and cancellation.
   - Agent-maintained context refresh (summary plus proposed checklist items) and session links.
   - GitHub issue and PR import through `ghx`; task creation from a Slack thread.

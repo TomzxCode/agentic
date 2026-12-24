@@ -36,7 +36,6 @@ flowchart LR
 | status | string | the configured task statuses (`task_statuses`); defaults are open, in_progress, in_review, rework, blocked_on_human, blocked_on_dependencies, merging, done, cancelled, archived | Lifecycle status |
 | priority | int | default 2 | 0 low, 1 medium, 2 high, 3 urgent |
 | tags | JSON | default [] | Labels |
-| group_id | string | FK repositorygroup, nullable | Repository group |
 | harness_id | string | FK harness, nullable | Preferred harness |
 | summary | string | default "" | Agent-maintained state |
 | context_updated_at | datetime | nullable | Last context refresh |
@@ -108,7 +107,7 @@ sequenceDiagram
 | Decision | Choice | Rationale |
 |---|---|---|
 | Change recording | Diff `before`/`after` per field, skip no-ops | Keeps the timeline meaningful and compact |
-| Relationship labels | Resolve `group_id`/`harness_id` to names in the event | Timeline reads in names, not ids, for UI, CLI, and agents |
+| Relationship labels | Resolve `project_id`/`harness_id` to names in the event | Timeline reads in names, not ids, for UI, CLI, and agents |
 | Deletes | Explicit ordered `sa_delete` statements | SQLite FK enforcement with no ORM cascade ordering |
 | Repository links | `TaskRepository` join table | A task can draw on more than one repository |
 

@@ -68,7 +68,7 @@ Command naming, long-option flags, and help style match the existing `agentic` C
 
 Non-blocking observations:
 
-- The `task create` / `task update` synopsis and options table list only the tag-relevant options; they omit existing flags such as `--repository-ids`, `--group-id`, and `--harness-id` (cli/src/agentic_cli/cli.py:188-243).
+- The `task create` / `task update` synopsis and options table list only the tag-relevant options; they omit existing flags such as `--repository-ids` and `--harness-id` (cli/src/agentic_cli/cli.py:188-243).
   Since the section documents existing commands, mark the list as tag-relevant or include the full surface so a reader does not take it as complete. `L1 - Cited`
 - The Errors prose says an unreachable API "prints `error: ...` to stderr and exits non-zero" (cli-design.md:63, 91), but `safe()` only catches `ApiError`; a connection failure raises `httpx.ConnectError` uncaught, so a traceback would appear rather than the `error:` line (cli/src/agentic_cli/cli.py:60-74).
   This is pre-existing CLI behavior, not introduced by the tag feature: either wrap connection errors as `ApiError` or soften the claim. `L2 - Analyzed`

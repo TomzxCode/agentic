@@ -92,7 +92,6 @@ The cache is refreshed by one background job (Settings → GitHub, `ghx_cache_re
 | Create a task from an issue or PR | `agentic task create --github-url <url>` | `POST /api/tasks` with `github_url` |
 | Record a merged pull request | `agentic change create <task> --external-ref <url>` then `agentic change accept <change>` | `POST /api/changes` |
 | Set the review-scan policy | none | `PATCH /api/repositories/{id}` with `review_scan` |
-| Group repositories | none | `GET`/`POST`/`PATCH`/`DELETE /api/groups` |
 
 An agent can register a checkout and turn an issue into a task, but it cannot read the repository's GitHub listing or run the two refresh actions without calling the HTTP API directly.
 
@@ -100,6 +99,6 @@ An agent can register a checkout and turn an issue into a task, but it cannot re
 
 - [Items](items.md) for the item each grid row corresponds to.
 - [Review queue](reviews.md) for the pull requests awaiting your review.
-- [Settings](settings.md) for the review-scan policy and repository groups.
+- [Settings](settings.md) for the review-scan policy.
 - [How to create and remove worktrees](../how-to/use-worktrees.md).
 - [HTTP API](../reference/http-api.md) for the repository endpoints.

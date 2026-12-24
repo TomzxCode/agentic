@@ -96,8 +96,6 @@ from agentic.models.items import (  # noqa: E402
 )
 from agentic.models.repositories import (  # noqa: E402
     Repository,
-    RepositoryGroup,
-    RepositoryGroupMember,
     TaskRepository,
     Worktree,
 )
@@ -151,20 +149,6 @@ with Session(engine) as session:
     for repository in repositories.values():
         session.refresh(repository)
 
-    group = RepositoryGroup(
-        name="webhook reliability",
-        description="checkout-api and notifications, the services behind the billing retry work.",
-        created_at=ago(days=45),
-    )
-    session.add(group)
-    session.commit()
-    session.refresh(group)
-    for name in ("checkout-api", "notifications"):
-        session.add(
-            RepositoryGroupMember(group_id=group.id, repository_id=repositories[name].id, created_at=ago(days=45))
-        )
-    session.commit()
-
     # --- people -------------------------------------------------------------
     def person(name: str, aliases: list[str], note: str | None = None) -> Person:
         row = Person(name=name, notes="", created_at=ago(days=90), updated_at=ago(days=90))
@@ -204,7 +188,6 @@ with Session(engine) as session:
             status=status,
             priority=priority,
             tags=tags or [],
-            group_id=group.id if title.startswith("Ship the billing") else None,
             summary=summary,
             context_updated_at=ago(hours=6) if summary else None,
             created_at=created_at,

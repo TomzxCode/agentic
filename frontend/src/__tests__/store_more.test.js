@@ -6,7 +6,6 @@ vi.mock('../api', () => ({
     tags: { list: vi.fn(async () => [{ name: 'bug', count: 1 }]) },
     harnesses: { list: vi.fn(async () => [{ id: 'h1' }]) },
     repositories: { list: vi.fn(async () => [{ id: 'r1' }]) },
-    groups: { list: vi.fn(async () => [{ id: 'g1' }]) },
     settings: {
       get: vi.fn(async () => ({
         effective: {
@@ -38,9 +37,6 @@ describe('store loaders', () => {
 
     await store.loadRepositories()
     expect(store.repositories).toEqual([{ id: 'r1' }])
-
-    await store.loadGroups()
-    expect(store.groups).toEqual([{ id: 'g1' }])
 
     await store.loadSettings()
     expect(store.settings.openchamber_url).toBe('x')

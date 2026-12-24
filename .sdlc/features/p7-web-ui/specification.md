@@ -11,7 +11,7 @@ session_link: "http://localhost:10000/?session=ses_ed778bb8affeJQ6f9Tkxe4MjUl"
 The SPA lives in `frontend/`.
 `main.js` creates the Vue app and router; `App.vue` is the shell (top bar, sidebar, new-task modal, toasts, command palette).
 `store.js` is a small reactive store, and `api.js` wraps `fetch` and the two `EventSource` stream helpers.
-`views/` holds TasksView, TaskView, GanttView, ItemsView, and SettingsView; `components/` holds the panels (Context, Agent, Items, Worktrees, Timeline), SessionLinks, SearchSelect, EditableText, DirectoryPicker, RepositoryGroupsPanel, and CommandPalette.
+`views/` holds TasksView, TaskView, GanttView, ItemsView, and SettingsView; `components/` holds the panels (Context, Agent, Items, Worktrees, Timeline), SessionLinks, SearchSelect, EditableText, DirectoryPicker, and CommandPalette.
 Vite builds into `backend/static`, which FastAPI serves.
 
 ## Architecture
@@ -30,7 +30,7 @@ flowchart LR
 
 ## Data Models
 
-The SPA holds no persistent models; it mirrors API responses in a reactive `store` (`tasks`, `harnesses`, `repositories`, `groups`, `loading`, `toast`).
+The SPA holds no persistent models; it mirrors API responses in a reactive `store` (`tasks`, `harnesses`, `repositories`, `loading`, `toast`).
 
 ## API Contracts
 

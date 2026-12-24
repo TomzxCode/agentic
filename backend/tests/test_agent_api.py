@@ -273,10 +273,9 @@ def test_refresh_context_builds_a_prompt_and_dispatches(monkeypatch, tmp_path):
         repo_dir = tmp_path / "repo"
         (repo_dir / ".git").mkdir(parents=True)
         repo = client.post("/api/repositories", json={"path": str(repo_dir)}).json()
-        group = client.post("/api/groups", json={"name": "G", "repository_ids": [repo["id"]]}).json()
         task = create_task(
             client,
-            {"title": "Ctx", "description": "desc", "group_id": group["id"], "repository_ids": [repo["id"]]},
+            {"title": "Ctx", "description": "desc", "repository_ids": [repo["id"]]},
         ).json()
         client.post(f"/api/tasks/{task['id']}/items", json={"item": {"content": "a note", "fetch": False}})
 
@@ -291,7 +290,6 @@ def test_refresh_context_builds_a_prompt_and_dispatches(monkeypatch, tmp_path):
         assert preview["checklist"] == []
 
         client.delete(f"/api/tasks/{task['id']}")
-        client.delete(f"/api/groups/{group['id']}")
         client.delete(f"/api/repositories/{repo['id']}")
 
 

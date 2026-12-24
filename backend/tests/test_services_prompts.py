@@ -12,7 +12,6 @@ def test_build_context_prompt_includes_repositories_worktrees_and_items():
             "priority": 1,
             "repositories": ["/r/a"],
             "worktrees": [{"branch": "b", "path": "/w"}],
-            "group": None,
         },
         [
             {"source": "note", "title": "n", "url": None, "content": "c"},

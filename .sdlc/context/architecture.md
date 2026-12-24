@@ -66,8 +66,6 @@ erDiagram
     TASK ||--o{ CHECKLISTTEMPLATEAPPLICATION : "receives"
     CHECKLISTTEMPLATE ||--o{ CHECKLISTITEM : "contributes"
     TASK ||--o{ CHECKLISTITEM : "holds"
-    REPOSITORYGROUP ||--o{ REPOSITORYGROUPMEMBER : "contains"
-    REPOSITORY ||--o{ REPOSITORYGROUPMEMBER : "belongs to"
     TASK ||--o{ TASKREPOSITORY : "draws on"
     REPOSITORY ||--o{ TASKREPOSITORY : "referenced by"
     PROJECT ||--o{ PROJECTREPOSITORY : "associated to"
@@ -79,7 +77,6 @@ erDiagram
     SOURCEITEM ||--o{ ITEMPERSON : "involves"
     PERSON ||--o{ ITEMPERSON : "linked via"
     PERSON ||--o{ PERSONALIAS : "known as"
-    REPOSITORYGROUP ||--o{ TASK : "scopes"
     HARNESS ||--o{ TASK : "default for"
     PERSON ||--o{ TASK : "waited on by"
     PROJECT ||--o{ TASK : "groups"
@@ -108,7 +105,6 @@ erDiagram
         int priority
         json tags
         string project_id FK
-        string group_id FK
         string harness_id FK
         string model
         datetime deadline
@@ -149,16 +145,6 @@ erDiagram
         string remote_url
         string default_branch
         string review_scan
-    }
-    REPOSITORYGROUP {
-        string id PK
-        string name
-        string description
-    }
-    REPOSITORYGROUPMEMBER {
-        string id PK
-        string group_id FK
-        string repository_id FK
     }
     TASKREPOSITORY {
         string id PK

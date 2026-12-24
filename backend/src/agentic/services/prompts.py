@@ -25,8 +25,6 @@ Rules:
   not already list. They become open checklist items.
 - Do not repeat a checklist item, whether it is open or done.
 - Be specific: name files, branches, issues, people where relevant.
-- If a repository group is listed, treat those repositories as potentially
-  relevant: consult them for context and say which one matters.
 - Do not invent facts that are not supported by the items.
 - Keep the JSON compact; do not exceed it.
 """
@@ -71,15 +69,6 @@ def build_context_prompt(task: dict[str, Any], items: list[dict[str, Any]]) -> s
     if task.get("repositories"):
         lines += ["", "## Repositories"]
         lines += [f"- {path}" for path in task["repositories"]]
-    group = task.get("group")
-    if group:
-        lines += ["", f"## Repository group: {group['name']}"]
-        if group.get("description"):
-            lines.append(group["description"])
-        repositories = group.get("repositories") or []
-        if repositories:
-            lines.append("These repositories may contain information relevant to this task:")
-            lines += [f"- {path}" for path in repositories]
     if task.get("worktrees"):
         lines += ["", "## Active worktrees"]
         lines += [f"- {w['branch']} at {w['path']}" for w in task["worktrees"]]

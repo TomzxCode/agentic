@@ -93,7 +93,6 @@ function resolveValue(field, value, label) {
   if (value === null || value === undefined || value === '') return value
   if (field === 'priority') return priorityLabel(value)
   if (field === 'repository_id') return store.repositories.find((r) => r.id === value)?.name || value
-  if (field === 'group_id') return store.groups.find((g) => g.id === value)?.name || value
   if (field === 'harness_id') return store.harnesses.find((h) => h.id === value)?.name || value
   return value
 }

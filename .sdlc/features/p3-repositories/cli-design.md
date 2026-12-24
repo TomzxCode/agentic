@@ -1,16 +1,16 @@
 ---
-title: "Repositories, groups, and directory picker"
+title: "Repositories and directory picker"
 status: draft
 session_link: "http://localhost:10000/?session=ses_ed209e713ffe1UX3Qqhq0UZ7Tw"
 ---
 
-# CLI Design: Repositories, groups, and directory picker
+# CLI Design: Repositories and directory picker
 
 ## Design Principles
 
 - Extends the existing `agentic` CLI conventions: cyclopts commands, `noun subcommand` grouping, long options only, and `--format {auto,json,text}` output (auto is json when stdout is not a TTY).
 - The CLI covers the single-repository path (register by path, list, remove).
-- Bulk registration, repository groups, and the directory picker stay web-only because they need a multi-select UI or the server filesystem browser (FR-2, FR-4, FR-5, FR-6); the CLI registers one resolved path at a time.
+- Bulk registration and the directory picker stay web-only because they need a multi-select UI or the server filesystem browser (FR-2, FR-6); the CLI registers one resolved path at a time.
 - The CLI never touches files on disk when removing a repository; it deletes the record and its memberships, matching FR-3.
 - Destructive commands do not prompt: the CLI is scriptable by design (see Interactive Behavior).
 
@@ -88,7 +88,7 @@ agentic repository add ~/src/app --name "app"
 
 ### `agentic repository remove`
 
-**Description:** Removes a repository record and its group memberships, task associations, and worktree rows, removing the worktrees from disk first.
+**Description:** Removes a repository record and its task associations and worktree rows, removing the worktrees from disk first.
 The repository's files on disk are never touched.
 Serves FR-3.
 
@@ -215,19 +215,15 @@ $ echo $?
 |---|---|---|
 | FR-1 | `repository add`, `--name` | The server resolves the path and detects remote URL and default branch |
 | FR-2 | (none) | Bulk add is the web picker's path (`POST /api/repositories/bulk`), which reports per-path errors |
-| FR-3 | `repository list`, `repository remove` | Remove clears memberships and worktrees but never touches files on disk |
-| FR-4 | (none) | Group creation and member editing are web-only |
-| FR-5 | (none) | Group list, read, update, and delete are web-only |
+| FR-3 | `repository list`, `repository remove` | Remove clears task associations and worktrees but never touches files on disk |
 | FR-6 | (none) | The directory picker is a server-side browser served to the web UI |
 
 ## Out of Scope
 
-- Groups (`repository group ...`): no CLI surface today (FEAT-p3 FR-4, FR-5 are web-only).
 - Bulk add (`--paths`): the multi-select flow lives in the web picker.
 - A `repository get` command: `repository list --format json` returns the same fields.
 - The directory picker endpoints (`GET /api/fs/list`): a browser file input cannot reveal server paths, so the picker is a server-side web concern.
 
 ## Open Questions
 
-1. Should the CLI expose repository groups (`repository group list|create|update|delete`) so agents can manage groups without the web UI?
-2. Should `repository add` gain repeatable `--path` arguments for a scriptable bulk add (FR-2)?
+1. Should `repository add` gain repeatable `--path` arguments for a scriptable bulk add (FR-2)?

@@ -12,7 +12,7 @@ session_link: "http://localhost:10000/?session=ses_ed1823a65ffe7LJmF4SEXBZr08"
 This is a read-only view layer in the SPA.
 It adds two routes, `/repositories` and `/repositories/:id`, that join the existing `GET /api/repositories` and `GET /api/items` responses in the browser, group the GitHub issue and PR items that are associated to at least one task under the repository whose GitHub owner/repo matches the item's URL, and render each item with a link to GitHub and to the tasks that use it.
 No table, column, endpoint, or background job is added: the grouping, matching, and number derivation all happen in a small frontend helper, and the server is unchanged.
-Repository management (add single, add bulk via the directory picker, remove) moves from the Settings page to the Repositories page, while repository groups stay under Settings.
+Repository management (add single, add bulk via the directory picker, remove) moves from the Settings page to the Repositories page.
 
 ## Architecture
 
@@ -22,7 +22,7 @@ flowchart LR
         NAV["App.vue<br/>sidebar nav + command palette"]
         RV["RepositoriesView<br/>/repositories"]
         RVD["RepositoryDetailView<br/>/repositories/:id"]
-        SET["SettingsView<br/>groups only"]
+        SET["SettingsView<br/>no repositories section"]
         TV["TaskView<br/>repository links"]
         HELPER["repositories.js<br/>parse + normalize + group"]
         APICLIENT["api.js<br/>repositories + items clients"]
@@ -58,7 +58,7 @@ Components and responsibilities:
 | `frontend/src/store.js` | Cache `repositories` and a loaded `items` list with a `loadItems()` action. | Extend |
 | `frontend/src/main.js` | Register the two routes. | Extend |
 | `frontend/src/App.vue` | Add the sidebar nav entry and the command-palette entry. | Extend |
-| `frontend/src/views/SettingsView.vue` | Remove the repositories management section, keep repository groups (no pointer; the page is reached from the nav). | Extend |
+| `frontend/src/views/SettingsView.vue` | Remove the repositories management section (no pointer; the page is reached from the nav). | Extend |
 | `frontend/src/components/RepositorySelect.vue` | Render each of a task's selected repositories as a link to `/repositories/:id` when a `linkToDetail` flag is set. | Extend |
 | `frontend/src/views/TaskView.vue` | Set `linkToDetail` on the task detail's repository control so each repository links to its detail page. | Extend |
 | `frontend/src/components/DirectoryPicker.vue` | Reused as-is for bulk add from the Repositories page. | Reuse |
@@ -234,8 +234,8 @@ Both views are sections built from the existing `.panel`, `.item`, and `.btn` st
 |---|---|---|
 | Where the join happens | In the SPA (`repositories.js`), over `GET /api/repositories` and `GET /api/items` | Meets NFR-1 (no schema change) and keeps the backend unchanged; the item volume at the target scale is small (NFR-3). A server-side join remains the fallback if scale grows. |
 | How items are matched to repositories | Parse the item URL's owner/repo and the repository's remote (https/ssh) to lowercased owner/repo | `GET /api/items` carries no repository id; parsing the URL is enough and needs no backend change. |
-| Navigation surface | A sidebar icon link plus a command-palette entry; Settings keeps repository groups only | Matches the existing pattern for every other top-level view (FEAT-p7 FR-4, FEAT-p10) and works on mobile through the sidebar drawer. |
-| Repository management placement | Add/remove move to the Repositories page; Settings keeps groups only, with no pointer | FR-2; repositories become a navigation surface reached from the nav, not a settings concern. |
+| Navigation surface | A sidebar icon link plus a command-palette entry; Settings keeps no repository management | Matches the existing pattern for every other top-level view (FEAT-p7 FR-4, FEAT-p10) and works on mobile through the sidebar drawer. |
+| Repository management placement | Add/remove move to the Repositories page; Settings keeps no repository management, with no pointer | FR-2; repositories become a navigation surface reached from the nav, not a settings concern. |
 | Which items are shown | Only `source == "github"` items whose kind is issue or PR and that are associated to at least one task | FR-3/FR-5; excludes commits, plain URLs, and unassociated issues. |
 | Open/closed state | Not shown; the row links out to GitHub | `SourceItem` stores no state, and NFR-2 requires rendering without a GitHub call. |
 | New task import from an unassociated issue/PR | Out of scope | The requirements' remaining open question; keeps this feature read-only navigation. |
@@ -255,4 +255,3 @@ Both views are sections built from the existing `.panel`, `.item`, and `.btn` st
 - Importing a task from an unassociated issue or PR (the deferred open question).
 - A CLI surface for repository navigation.
 - Grouping non-GitHub sources (Slack, Drive, notes) by repository.
-- Repository groups (they stay under Settings; only the repository list and management move).

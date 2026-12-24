@@ -50,7 +50,7 @@ The prior blocking gap (`FR-6`) and the prior `NFR-4`/`NFR-5` gap are both close
 ## Implementability
 
 No issues found in the changed content.
-Adding a `linkToDetail` flag to `RepositorySelect.vue` and setting it from `TaskView.vue` is a small, local change that leaves the other `RepositorySelect` usages (command palette, repository groups panel) unaffected when the flag is unset.
+Adding a `linkToDetail` flag to `RepositorySelect.vue` and setting it from `TaskView.vue` is a small, local change that leaves the other `RepositorySelect` usages (command palette) unaffected when the flag is unset.
 
 ## Reversibility
 

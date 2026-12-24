@@ -52,7 +52,6 @@ export const store = reactive({
   harnesses: [],
   repositories: [],
   items: [],
-  groups: [],
   projects: [],
   settings: {},
   // The configured task statuses, in display order. The defaults keep the
@@ -72,7 +71,6 @@ export const store = reactive({
   priorityFilter: [],
   repositoryFilter: [],
   projectFilter: [],
-  groupFilter: [],
   harnessFilter: [],
   modelFilter: [],
   requesterFilter: [],
@@ -115,9 +113,6 @@ export const store = reactive({
   async loadItems() {
     this.items = await api.items.list()
   },
-  async loadGroups() {
-    this.groups = await api.groups.list()
-  },
   async loadProjects() {
     this.projects = await api.projects.list()
   },
@@ -151,9 +146,6 @@ export const store = reactive({
   },
   toggleProjectFilter(id) {
     this.projectFilter = toggleFilterValue(this.projectFilter, id)
-  },
-  toggleGroupFilter(id) {
-    this.groupFilter = toggleFilterValue(this.groupFilter, id)
   },
   toggleHarnessFilter(id) {
     this.harnessFilter = toggleFilterValue(this.harnessFilter, id)

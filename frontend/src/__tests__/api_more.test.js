@@ -35,10 +35,6 @@ describe('api endpoints', () => {
     await api.repositories.create({ path: '/p' })
     await api.repositories.createBulk(['/a', '/b'])
     await api.repositories.remove('r1')
-    await api.groups.list()
-    await api.groups.create({ name: 'g' })
-    await api.groups.update('g1', { name: 'g' })
-    await api.groups.remove('g1')
     await api.schedules.list()
     await api.schedules.get('s1')
     await api.schedules.create({ name: 'n', command: 'c', schedule: '0 9 * * *' })
@@ -68,7 +64,7 @@ describe('api endpoints', () => {
     await api.runs.get('r1')
     await api.runs.events('r1')
     await api.runs.cancel('r1')
-    expect(fetchMock).toHaveBeenCalledTimes(47)
+    expect(fetchMock).toHaveBeenCalledTimes(43)
   })
 
   it('adds include_done to the gantt query when asked', async () => {

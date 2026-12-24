@@ -456,13 +456,6 @@ export const api = {
     }
   },
 
-  groups: {
-    list: () => request('/groups'),
-    create: (body) => request('/groups', { method: 'POST', body }),
-    update: (id, body) => request(`/groups/${id}`, { method: 'PATCH', body }),
-    remove: (id) => request(`/groups/${id}`, { method: 'DELETE' })
-  },
-
   github: {
     issues: ({ repository_id, owner, repo, state = 'open', limit = 20 } = {}) => {
       const qs = new URLSearchParams()

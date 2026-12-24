@@ -57,7 +57,7 @@ The web app is organized into these pages:
 | [On call](views/on-call.md) (`/on-call`) | A Slack channel watched during a rotation, with a reply box per thread and a resolved state. |
 | [Webhooks](views/webhooks.md) (`/webhooks`) | Inbound endpoints, the workflows they trigger, and every stored event. |
 | [Projects](views/projects.md) (`/projects`) | The projects tasks can belong to, with their task counts. |
-| [Settings](views/settings.md) (`/settings`) | Harnesses, repository groups, refresh policies, link templates, the sidebar layout, and dependency and cache diagnostics. |
+| [Settings](views/settings.md) (`/settings`) | Harnesses, refresh policies, link templates, the sidebar layout, and dependency and cache diagnostics. |
 
 The order matches the sidebar's default order, with each detail route listed under the page that owns it.
 

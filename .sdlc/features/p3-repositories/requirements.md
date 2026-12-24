@@ -1,22 +1,21 @@
 ---
-title: "Repositories, groups, and directory picker"
+title: "Repositories and directory picker"
 status: done
 session_link: "http://localhost:10000/?session=ses_ed778bb8affeJQ6f9Tkxe4MjUl"
 ---
 
-# Requirements: Repositories, groups, and directory picker
+# Requirements: Repositories and directory picker
 
 ## Overview
 
 Tasks work against local git checkouts.
-This feature registers repositories by path, groups them into named sets that tell a task's agent which checkouts may be relevant, and provides a server-side directory picker so the user can select folders on the machine rather than typing absolute paths.
+This feature registers repositories by path and provides a server-side directory picker so the user can select folders on the machine rather than typing absolute paths.
 
 ## Stakeholders
 
 | Stakeholder | Interest |
 |---|---|
 | Sole user | Point tasks at the right checkouts without typing paths |
-| Coding agent | Know which repositories may contain relevant information |
 
 ## Functional Requirements
 
@@ -24,9 +23,7 @@ This feature registers repositories by path, groups them into named sets that te
 |---|---|---|
 | FR-1 | Must | The system shall register a local git repository by path, detecting its remote URL and default branch, and reject a path that is not a git repository. |
 | FR-2 | Must | The system shall add several repositories at once and report per-path errors. |
-| FR-3 | Must | The system shall list, read, and delete repositories; deleting removes their worktrees and memberships but never touches files on disk. |
-| FR-4 | Must | The system shall create a repository group with a name, description, and member repositories, and update its members. |
-| FR-5 | Must | The system shall list, read, update, and delete groups; deleting a group detaches tasks rather than deleting them. |
+| FR-3 | Must | The system shall list, read, and delete repositories; deleting removes their worktrees and associations but never touches files on disk. |
 | FR-6 | Must | The system shall browse the server filesystem for the picker, confined to the configured root, marking which folders are git repositories. |
 
 ## Non-Functional Requirements
@@ -40,7 +37,7 @@ This feature registers repositories by path, groups them into named sets that te
 ## Constraints
 
 - Repository paths are resolved to absolute paths and must contain `.git`.
-- Group membership and task associations reference repositories by foreign key, so deleting a repository must clean those up first.
+- Task and project associations reference repositories by foreign key, so deleting a repository must clean those up first.
 
 ## Acceptance Criteria
 

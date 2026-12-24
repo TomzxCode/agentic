@@ -186,12 +186,6 @@ const ICONS = {
     ['circle', { cx: 10.5, cy: 10.5, r: 6 }],
     ['path', { d: 'M15 15l4.5 4.5' }]
   ],
-  group: [
-    ['rect', { x: 3.5, y: 3.5, width: 8, height: 8, rx: 1.8 }],
-    ['rect', { x: 12.5, y: 3.5, width: 8, height: 8, rx: 1.8 }],
-    ['rect', { x: 3.5, y: 12.5, width: 8, height: 8, rx: 1.8 }],
-    ['rect', { x: 12.5, y: 12.5, width: 8, height: 8, rx: 1.8 }]
-  ],
   diagnostics: [['path', { d: 'M3.5 12h4l2.2-5.5 4.1 11 2.2-5.5h4.5' }]],
   server: [
     ['rect', { x: 3.5, y: 4.5, width: 17, height: 6, rx: 1.8 }],

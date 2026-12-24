@@ -28,7 +28,6 @@ class TaskCreate(BaseModel):
     snoozed_until: UtcDateTime | None = None
     repository_ids: list[str] = []
     project_id: str
-    group_id: str | None = None
     harness_id: str | None = None
     model: str | None = None
     # Import: create the task from a GitHub issue/PR (prefills title/description
@@ -51,7 +50,6 @@ class TaskUpdate(BaseModel):
     snoozed_until: UtcDateTime | None = None
     repository_ids: list[str] | None = None
     project_id: str | None = None
-    group_id: str | None = None
     harness_id: str | None = None
     model: str | None = None
     summary: str | None = None
@@ -100,7 +98,6 @@ class TaskRead(ORMModel):
     requester_ids: list[str] = []
     project_id: str | None = None
     project_name: str | None = None
-    group_id: str | None = None
     harness_id: str | None = None
     # Null means inherit: the project's default executor/model when the task is
     # in a project, else the app default.

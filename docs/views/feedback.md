@@ -74,7 +74,7 @@ There is no confirmation step and no undo other than `Reset`.
 - The tiles and the header count only the items the filters show.
 - The sidebar keeps every group under the current filters, so you can switch without clearing the pick first.
 - Cards come from `~/.sdlc/{owner}/{repository}/pull-requests/{number}/feedback/`, one file per analyzed comment.
-- A pull-request group heading opens the pull request's page in the app; a repository group heading opens the repository on GitHub.
+- A pull-request group heading opens the pull request's page in the app; a repository heading opens the repository on GitHub.
 - A pull request whose state cannot be read stays under `Active PRs`.
 - `Refresh` re-reads the store and each pull request's state.
 

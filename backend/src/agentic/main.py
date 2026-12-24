@@ -44,7 +44,6 @@ from .routers import (
     gantt,
     github,
     graph,
-    groups,
     harnesses,
     inbox,
     items,
@@ -320,7 +319,6 @@ def debug_cli_calls() -> list[dict]:
 
 for module in (
     repositories,
-    groups,
     projects,
     auth,
     items,

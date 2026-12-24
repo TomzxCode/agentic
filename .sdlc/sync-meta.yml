@@ -27,12 +27,9 @@ code_index:
     - backend/tests/test_services_parsing.py
   p3-repositories:
     - backend/src/agentic/routers/repositories.py
-    - backend/src/agentic/routers/groups.py
     - backend/src/agentic/routers/fs.py
     - backend/src/agentic/models/repositories.py
     - backend/tests/test_repositories_api.py
-    - backend/tests/test_groups.py
-    - backend/tests/test_groups_more.py
     - backend/tests/test_fs.py
     - backend/tests/test_fs_more.py
   p4-worktrees:

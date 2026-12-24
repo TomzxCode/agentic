@@ -39,7 +39,7 @@ Skipped design phases (stated for traceability): `create-lifecycle` (no resource
 - [ ] `frontend/src/views/RepositoriesView.vue`: totals line, add controls (path input, Browse via `DirectoryPicker`, Add), repository rows (name, branch, counts, path, remote, Remove with confirmation), and the loading/empty/error+retry states.
 - [ ] `frontend/src/main.js`: register the `/repositories` route.
 - [ ] `frontend/src/App.vue`: sidebar icon nav entry and a `go-repositories` command-palette entry; repoint the new-task modal's "Add one in Settings" hint to the Repositories page.
-- [ ] `frontend/src/views/SettingsView.vue`: remove the repositories management section and keep repository groups (no pointer; repositories are reached from the nav).
+- [ ] `frontend/src/views/SettingsView.vue`: remove the repositories management section (no pointer; repositories are reached from the nav).
 
 ### Phase 3: Repository detail view
 
@@ -124,14 +124,14 @@ No external dependency (no new service, library, or API).
 | Remote parsing misses a form (enterprise host, unusual ssh form) | Med | Low | Helper returns null for unmatched remotes; the repository shows zero counts and a test covers the known forms. |
 | Item `kind` values vary (`pr` vs `pull_request`, empty) | Med | Low | Derive kind from the URL path first, fall back to a normalized map; covered by tests. |
 | Fetching every item is slow as the collection grows | Low | Med | Target scale is hundreds; if exceeded, add a `repository_id` filter or a server-side count without changing the view contract (noted in the spec). |
-| Removing the Settings repositories section breaks group management | Low | Low | Groups are a separate section and are untouched; repositories stay reachable from the sidebar nav and the command palette. |
+| Removing the Settings repositories section breaks repository management | Low | Low | Repositories are managed on the Repositories page and stay reachable from the sidebar nav and the command palette. |
 | Mobile layout regressions (drawer, stacked rows) | Low | Med | Check at 375px in Phase 5 and reuse the existing responsive styles. |
 
 ## Assumptions
 
 - The browser can compute the grouping from a full items fetch at the target scale (tens of repositories, hundreds of items); no server-side join is needed.
 - Item URLs are GitHub `issues`/`pull` URLs for the items this view shows, so owner/repo and number can be parsed from them.
-- Repository management (add/remove) is acceptable to move off Settings, with groups staying there.
+- Repository management (add/remove) is acceptable to move off Settings, with no repository management left under Settings.
 
 None of these carries enough risk to warrant a separate `/create-assumption` record: each is verifiable by reading the existing code or by the Phase 1 tests, and none is a technical bet that could invalidate the design.
 

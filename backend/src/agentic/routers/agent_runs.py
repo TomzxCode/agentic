@@ -131,7 +131,6 @@ async def refresh_context(task_id: str, session: Session = Depends(get_session))
     task = get_task_or_404(session, task_id)
 
     from ..models.items import Association, SourceItem
-    from ..models.repositories import RepositoryGroup, RepositoryGroupMember
 
     assocs = session.exec(select(Association).where(Association.task_id == task_id)).all()
     items = []
@@ -159,23 +158,6 @@ async def refresh_context(task_id: str, session: Session = Depends(get_session))
     ]
     repositories = [r.path for r in (session.get(Repository, rid) for rid in task_repo_ids) if r is not None]
 
-    group = None
-    if task.group_id:
-        group_row = session.get(RepositoryGroup, task.group_id)
-        if group_row is not None:
-            member_ids = [
-                member.repository_id
-                for member in session.exec(
-                    select(RepositoryGroupMember).where(RepositoryGroupMember.group_id == group_row.id)
-                ).all()
-            ]
-            paths = [r.path for r in (session.get(Repository, rid) for rid in member_ids) if r is not None]
-            group = {
-                "name": group_row.name,
-                "description": group_row.description,
-                "repositories": paths,
-            }
-
     project = session.get(Project, task.project_id) if task.project_id else None
     task_ctx = {
         "title": task.title,
@@ -184,7 +166,6 @@ async def refresh_context(task_id: str, session: Session = Depends(get_session))
         "priority": task.priority,
         "project": {"name": project.name, "description": project.description} if project is not None else None,
         "repositories": repositories,
-        "group": group,
         "worktrees": worktrees,
         "checklist": [item.model_dump() for item in checklist_items(session, task)],
     }

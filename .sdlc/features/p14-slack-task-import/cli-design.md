@@ -31,7 +31,7 @@ Serves FR-6.
 **Synopsis:**
 
 ```
-agentic task create [--title TEXT] [--description TEXT] [--priority INT] [--status STATUS] [--tags TAG ...] [--repository-ids ID ...] [--group-id ID] [--harness-id ID] [--github-url URL] [--slack-url URL]
+agentic task create [--title TEXT] [--description TEXT] [--priority INT] [--status STATUS] [--tags TAG ...] [--repository-ids ID ...] [--harness-id ID] [--github-url URL] [--slack-url URL]
 ```
 
 **Options:**
@@ -44,7 +44,6 @@ agentic task create [--title TEXT] [--description TEXT] [--priority INT] [--stat
 | | `--priority` | int (0-3) | 2 | 0 low, 1 medium, 2 high, 3 urgent |
 | | `--tags` | tag (repeatable) | | The task's tag list |
 | | `--repository-ids` | id (repeatable) | | Repositories to associate |
-| | `--group-id` | id | | Repository group |
 | | `--harness-id` | id | | Harness for agent runs |
 | | `--github-url` | url | | Import the task from a GitHub issue/PR |
 | | `--slack-url` | url | | Import the task from a Slack thread (an agent names and summarizes it) |

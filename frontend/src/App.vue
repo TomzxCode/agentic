@@ -107,7 +107,6 @@ const draft = ref({
   deadline: null,
   repository_ids: [],
   project_id: firstProjectId(),
-  group_id: '',
   github_url: '',
   slack_url: ''
 })
@@ -189,10 +188,6 @@ const lastUsedRepositories = computed(() => {
     .filter(Boolean)
     .sort((a, b) => a.name.localeCompare(b.name))
 })
-const groupOptions = computed(() => [
-  { value: '', label: 'None' },
-  ...store.groups.map((g) => ({ value: g.id, label: g.name }))
-])
 const projectOptions = computed(() => store.projects.map((project) => ({ value: project.id, label: project.name })))
 const draftProject = computed(() => store.projects.find((project) => project.id === draft.value.project_id) || null)
 const draftEffectiveHarnessId = computed(() => {
@@ -211,14 +206,6 @@ const draftModelLabel = computed(() => {
   if (!project) return 'Executor default model'
   return project.model ? `Inherit from project (${project.model})` : 'Inherit from project'
 })
-// Picking a group fills the repository list with that group's repositories.
-watch(
-  () => draft.value.group_id,
-  (id) => {
-    const group = store.groups.find((g) => g.id === id)
-    if (group) draft.value.repository_ids = [...(group.repository_ids || [])]
-  }
-)
 const importRepoOptions = computed(() => githubRepos.value.map((r) => ({ value: r.id, label: r.name })))
 
 // The sidebar is for work in flight: hide finished and abandoned tasks.
@@ -316,7 +303,6 @@ function resetDraft() {
     deadline: null,
     repository_ids: [],
     project_id: firstProjectId(),
-    group_id: '',
     github_url: '',
     slack_url: ''
   }
@@ -448,7 +434,6 @@ async function createTask() {
       project_id: draft.value.project_id,
       harness_id: draft.value.harness_id || (draft.value.project_id ? null : defaultHarnessId() || null),
       model: draft.value.model || (draft.value.project_id ? null : ''),
-      group_id: draft.value.group_id || null,
       github_url: draft.value.github_url || null,
       slack_url: draft.value.slack_url.trim() || null
     })
@@ -497,7 +482,6 @@ function onUnauthorized() {
 
 async function loadAppData() {
   await refresh()
-  await store.loadGroups().catch(() => {})
   await store.loadProjects().catch(() => {})
   await store.loadRepositories().catch(() => {})
   await store.loadPeople().catch(() => {})
@@ -808,11 +792,6 @@ onUnmounted(() => {
         <div class="field">
           <label>Tags (optional)</label>
           <TagInput v-model="draft.tags" :suggestions="store.tags" placeholder="+ Add tag" />
-        </div>
-        <div class="field">
-          <label>Repository group (optional)</label>
-          <SearchSelect v-model="draft.group_id" :options="groupOptions" placeholder="None" />
-          <p class="faint" style="margin: 6px 0 0">Picking a group fills in its repositories below.</p>
         </div>
         <div class="field">
           <label>Repositories (optional)</label>

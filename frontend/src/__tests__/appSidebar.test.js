@@ -82,13 +82,11 @@ beforeEach(() => {
   store.items = []
   store.tagFilter = []
   store.repositories = []
-  store.groups = []
   store.settings = {}
   store.hintMode = false
   store.toast = null
   vi.spyOn(store, 'loadTasks').mockResolvedValue()
   vi.spyOn(store, 'loadTags').mockResolvedValue()
-  vi.spyOn(store, 'loadGroups').mockResolvedValue()
   vi.spyOn(store, 'loadRepositories').mockResolvedValue()
   vi.spyOn(store, 'loadPeople').mockResolvedValue()
   vi.spyOn(store, 'loadItems').mockResolvedValue()

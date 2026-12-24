@@ -69,7 +69,6 @@ beforeEach(() => {
   store.priorityFilter = []
   store.repositoryFilter = []
   store.projectFilter = []
-  store.groupFilter = []
   store.harnessFilter = []
   store.modelFilter = []
   store.requesterFilter = []
@@ -83,7 +82,6 @@ beforeEach(() => {
   store.tags = []
   store.people = []
   store.repositories = []
-  store.groups = []
   store.projects = []
   store.harnesses = []
   localStorage.clear()
@@ -279,7 +277,6 @@ describe('TasksView', () => {
       { id: 'r1', name: 'alpha' },
       { id: 'r2', name: 'beta' }
     ]
-    store.groups = [{ id: 'g1', name: 'Core' }]
     store.harnesses = [{ id: 'h1', name: 'opencode' }]
     store.tasks = [
       {
@@ -289,7 +286,6 @@ describe('TasksView', () => {
         title: 'Urgent bug',
         summary: 'ingest failure',
         repository_ids: ['r1'],
-        group_id: 'g1',
         harness_id: 'h1',
         model: 'zai/glm',
         requester_ids: ['p1'],
@@ -344,11 +340,6 @@ describe('TasksView', () => {
     await clickFilter(wrapper, 'Filter by repository', 'beta')
     expect(rows()).toHaveLength(1)
     expect(rows()[0]).toContain('Waiting on Grace')
-    await clear()
-
-    await clickFilter(wrapper, 'Filter by group', 'Core')
-    expect(rows().every((text) => text.includes('Urgent bug'))).toBe(true)
-    expect(rows()).toHaveLength(1)
     await clear()
 
     await clickFilter(wrapper, 'Filter by executor', 'opencode')
@@ -592,10 +583,6 @@ describe('TasksView', () => {
       { id: 'r1', name: 'alpha' },
       { id: 'r2', name: 'beta' }
     ]
-    store.groups = [
-      { id: 'g1', name: 'Core' },
-      { id: 'g2', name: 'Ops' }
-    ]
     store.harnesses = [
       { id: 'h1', name: 'opencode' },
       { id: 'h2', name: 'pi' }
@@ -610,7 +597,6 @@ describe('TasksView', () => {
         person_ids: ['p1'],
         requester_ids: ['p2'],
         repository_ids: ['r1'],
-        group_id: 'g1',
         harness_id: 'h1',
         model: 'zai/glm',
         deadline: past,
@@ -626,7 +612,6 @@ describe('TasksView', () => {
         person_ids: ['p2'],
         requester_ids: ['p1'],
         repository_ids: ['r2'],
-        group_id: 'g2',
         harness_id: 'h2',
         model: 'openai/gpt',
         snoozed_until: snoozed,
@@ -638,7 +623,7 @@ describe('TasksView', () => {
     await flushPromises()
     await openFilters(wrapper)
 
-    expect(wrapper.findAll('.task-option-search')).toHaveLength(11)
+    expect(wrapper.findAll('.task-option-search')).toHaveLength(10)
     const optionTexts = (label) =>
       wrapper
         .get(`[aria-label="Filter by ${label}"]`)
@@ -668,10 +653,6 @@ describe('TasksView', () => {
     await search('repository', 'beta')
     expect(optionTexts('repository').some((text) => text.includes('alpha'))).toBe(false)
     expect(optionTexts('repository').some((text) => text.includes('beta'))).toBe(true)
-
-    await search('group', 'ops')
-    expect(optionTexts('group').some((text) => text.includes('core'))).toBe(false)
-    expect(optionTexts('group').some((text) => text.includes('ops'))).toBe(true)
 
     await search('executor', 'pi')
     expect(optionTexts('executor').some((text) => text.includes('opencode'))).toBe(false)

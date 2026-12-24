@@ -49,7 +49,6 @@
 | Provenance | The client (web, cli, or api) and actor (human or agent) declared in headers on each mutating request, stamped on records such as timeline events and the operations log. |
 | Pull request stack | Two or more pull requests linked to one task where one pull request's base branch is another's head branch in the same repository, so the top one lands on the bottom one instead of on the trunk. |
 | Repository | A local git checkout registered with the app, from which worktrees are created. |
-| Repository group | A named set of repositories that tells a task's agent which checkouts may be relevant. |
 | Requester | A person recorded as having asked for a task, a link set separate from the people the task involves. |
 | Review finding | A finding a review skill recorded for a pull request, with a severity of `must`, `should`, or `may`, plus a title, description, status, and the `first_seen_sha` it was recorded at; the reviewer marks each `include` or `skip`. |
 | Review queue | The pull requests awaiting the user's review: the stored review-skill reports enriched with each pull request's own fields from ghx, cached briefly. |
@@ -87,7 +86,7 @@
 |---|---|
 | ACP | Agent Client Protocol; JSON-RPC over stdio used to drive coding-agent harnesses. |
 | AG Grid | The community Vue data grid component used for table views such as repositories and people. |
-| Context prompt | The prompt built from a task, its items, repositories, group, and worktrees for a context refresh. |
+| Context prompt | The prompt built from a task, its items, repositories, and worktrees for a context refresh. |
 | Directory picker | The server-side filesystem browser (`GET /api/fs/list`) used to add repositories, confined to `AGENTIC_FS_ROOT`. |
 | Event bus | The in-process asyncio publish/subscribe used to stream events to SSE subscribers. |
 | Gantt view | A timeline page showing each task as a bar with one marker per timeline event. |

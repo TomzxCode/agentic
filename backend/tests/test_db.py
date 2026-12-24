@@ -180,7 +180,6 @@ def test_ensure_columns_adds_missing_post_init_columns(monkeypatch, tmp_path):
     timeline_columns = {column["name"] for column in sqlalchemy.inspect(engine).get_columns("timelineevent")}
     item_columns = {column["name"] for column in sqlalchemy.inspect(engine).get_columns("sourceitem")}
     assert "resume_command" in harness_columns
-    assert "group_id" in task_columns
     assert "project_id" in task_columns
     assert "client" in timeline_columns and "actor" in timeline_columns
     assert "title_custom" in item_columns

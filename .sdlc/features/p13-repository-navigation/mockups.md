@@ -77,7 +77,7 @@ The visual language matches the existing dark theme (`frontend/src/styles.css`).
 | `store.js` | Extend | Add `items` plus `loadItems()`. |
 | `main.js` | Extend | Register `/repositories` and `/repositories/:id`. |
 | `App.vue` | Extend | Sidebar nav entry and command-palette entry. |
-| `SettingsView.vue` | Extend | Remove the repositories management section; keep repository groups (no pointer). |
+| `SettingsView.vue` | Extend | Remove the repositories management section (no pointer). |
 | `RepositorySelect.vue` | Extend | Add a `linkToDetail` flag so selected repositories link to their detail page. |
 | `TaskView.vue` | Extend | Set `linkToDetail` on the repository control. |
 | Existing `.panel` / `.item` / `.badge` / `.btn` styles | Reuse | No new design tokens. |
@@ -158,6 +158,6 @@ flowchart LR
 ## Out of Scope
 
 - The task detail's overall layout (only the repository link affordance changes).
-- The Settings page redesign (only the repositories management section is removed; repository groups stay).
+- The Settings page redesign (only the repositories management section is removed).
 - Importing a task from an unassociated issue or PR (deferred open question).
 - Live open/closed state of items (the row links out to GitHub).

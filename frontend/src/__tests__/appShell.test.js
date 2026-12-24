@@ -83,7 +83,6 @@ beforeEach(() => {
   store.items = []
   store.tagFilter = []
   store.repositories = []
-  store.groups = []
   store.projects = [{ id: 'proj1', name: 'Default' }]
   store.harnesses = []
   store.settings = {}
@@ -91,7 +90,6 @@ beforeEach(() => {
   store.toast = null
   vi.spyOn(store, 'loadTasks').mockResolvedValue()
   vi.spyOn(store, 'loadTags').mockResolvedValue()
-  vi.spyOn(store, 'loadGroups').mockResolvedValue()
   vi.spyOn(store, 'loadRepositories').mockResolvedValue()
   vi.spyOn(store, 'loadPeople').mockResolvedValue()
   vi.spyOn(store, 'loadItems').mockResolvedValue()
@@ -112,7 +110,6 @@ describe('App', () => {
     const wrapper = mountApp()
     await flushPromises()
     expect(store.loadTasks).toHaveBeenCalled()
-    expect(store.loadGroups).toHaveBeenCalled()
     expect(store.loadRepositories).toHaveBeenCalled()
     expect(store.loadSettings).toHaveBeenCalled()
     expect(wrapper.text()).toContain('Task A')
@@ -289,40 +286,6 @@ describe('App', () => {
 
     expect(mocks.githubIssue).toHaveBeenCalledWith('https://github.com/o/r/issues/7')
     expect(wrapper.get('input[placeholder="What needs to be solved?"]').element.value).toBe('Past bug')
-  })
-
-  it('shows the repository group before the repositories in the modal', async () => {
-    const wrapper = mountApp()
-    await flushPromises()
-
-    await wrapper.get('.new-task').trigger('click')
-    const text = wrapper.get('.modal').text()
-    expect(text.indexOf('Repository group')).toBeGreaterThan(-1)
-    expect(text.indexOf('Repository group')).toBeLessThan(text.indexOf('Repositories (optional)'))
-  })
-
-  it('fills the repositories when a group is picked in the modal', async () => {
-    store.repositories = [
-      { id: 'r1', name: 'Repo One' },
-      { id: 'r2', name: 'Repo Two' }
-    ]
-    store.groups = [{ id: 'g1', name: 'Frontend', repository_ids: ['r1', 'r2'] }]
-    mocks.tasksCreate.mockResolvedValue({ id: 'new2' })
-    const wrapper = mountApp()
-    await flushPromises()
-
-    await wrapper.get('.new-task').trigger('click')
-    await wrapper
-      .findAll('.ss-opt')
-      .find((o) => o.text() === 'Frontend')
-      .trigger('click')
-    await wrapper.get('input[placeholder="What needs to be solved?"]').setValue('Grouped task')
-    await wrapper.get('.modal .btn.primary').trigger('click')
-    await flushPromises()
-
-    expect(mocks.tasksCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ group_id: 'g1', repository_ids: ['r1', 'r2'] })
-    )
   })
 
   it('changes a task status from the sidebar and reverts on error', async () => {
@@ -529,15 +492,7 @@ describe('App', () => {
     await wrapper.get('.palette-input').setValue('settings')
 
     const labels = wrapper.findAll('.palette-item').map((item) => item.text())
-    for (const section of [
-      'Session links',
-      'Slack',
-      'GitHub',
-      'Agent harnesses',
-      'Agent prompts',
-      'Repository groups',
-      'Sidebar'
-    ]) {
+    for (const section of ['Session links', 'Slack', 'GitHub', 'Agent harnesses', 'Agent prompts', 'Sidebar']) {
       expect(labels).toContain(section)
     }
 

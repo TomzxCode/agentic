@@ -30,7 +30,7 @@ Every finding from the previous `changes-requested` review is addressed in the r
 - [x] **[advisory] Testability — FR-5 blank line.** Removed; every `@FR-5` block is well-formed.
 - [x] **[advisory] Feasibility — URL/remote parsing.** The Constraints now state the SPA cannot call `parse_github` / `github_owner_repo` and parses and normalizes both remote forms itself, leaving server-side derivation to the specification.
 - [x] **[advisory] Feasibility — NFR-3 per-item cost.** The Constraints now name the target scale (tens of repositories, hundreds of items) and flag a server-side count or a repository id on the item read as a specification decision.
-- [x] **[advisory] Conflicts — FR-2 vs OQ3.** OQ3 closed; FR-2 keeps repository groups under Settings. Confirmed the Settings view has separate "Repositories" and "Repository groups" sections (`frontend/src/views/SettingsView.vue:14-15`), so the split is feasible.
+- [x] **[advisory] Conflicts — FR-2 vs OQ3.** OQ3 closed; FR-2 removes the Settings repositories section. Confirmed the Settings view has a separate "Repositories" section (`frontend/src/views/SettingsView.vue:14-15`), so the split is feasible.
 - [x] **[advisory] Conflicts — FR-1 vs OQ2.** OQ2 closed; FR-1 lists every registered repository, with no-GitHub-remote ones as zero-count rows.
 
 ## Testability
@@ -44,7 +44,7 @@ Every finding from the previous `changes-requested` review is addressed in the r
 ## Conflicts
 
 No conflict found in the changed content.
-FR-2's removal of the Settings "Repositories" section while keeping "Repository groups" matches the code's separate sections, and FR-5's issue/PR scoping removes the contradiction the previous round flagged.
+FR-2's removal of the Settings "Repositories" section matches the code's separate section, and FR-5's issue/PR scoping removes the contradiction the previous round flagged.
 
 ## Sync drift: 2026-10-26
 

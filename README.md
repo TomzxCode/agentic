@@ -42,7 +42,6 @@ one virtualenv.
 | **Person** | An individual a task or an item involves: a name plus optional email, handle, and notes. Linked to tasks and items many-to-many. |
 | **Worktree** | An isolated `git worktree` created for a task from a registered repository. |
 | **Project** | A mandatory grouping every task belongs to, with optional default executor and model, its own task statuses, and one or many associated repositories. A project can only be deleted once its tasks are moved or deleted. |
-| **Repository group** | A named set of repositories. Picking one on a task tells the agent those checkouts may hold information relevant to it. |
 | **Agent run** | One prompt sent to a harness in a working directory, delivered to the worker through the run queue. Events stream live to the UI. |
 | **Agent session** | An agent session recorded against a task: its session id, harness, working directory, and a label. A run records the session it produced; this records one you attach by hand (for example one opened in OpenChamber), and both build the links that reopen it. |
 | **Context refresh** | A special agent run that reads the task + its items and writes the `summary` and proposes checklist items. |
@@ -171,8 +170,7 @@ allow only the Google accounts you expect.
    summarize the discussion (if that run fails, use **Name & summarize** in the
    task's Context panel to retry). You can also expand "or pick from a repository",
    choose a registered repo, and pick an issue (filterable, newest first).
-   Optionally assign the task to a **project** and pick a **repository group**
-   so the agent knows which checkouts to consider, add **tags** to label the
+   Optionally assign the task to a **project**, add **tags** to label the
    task, and set a **deadline** (a date; the
    time defaults to 17:00, so you usually only pick the date). Tags show as pills
    on the task and in the sidebar; pick one in the sidebar or on the Tasks page
@@ -200,10 +198,9 @@ allow only the Google accounts you expect.
    read live when opened and never stored. Text files are shown in full, and a
    Markdown file is rendered as Markdown; you can also paste content directly.
 3. **Add repositories** in Settings. Use **Browse…** to pick folders on the
-   machine (select several at once); git repositories are marked. Group related
-   repositories (**Repository groups**) so a task can point the agent at
-   them. A task can also be associated with 0..n repositories directly (the
-   `repositories:` chips on its header). Then create a **worktree** for the task.
+   machine (select several at once); git repositories are marked. A task can
+   also be associated with 0..n repositories directly (the `repositories:` chips
+   on its header). Then create a **worktree** for the task.
    A task's **Create GitHub issue** button files its title and description as an
    issue: it uses the task's only repository directly, or asks which repository
    when none or several are linked, then links the new issue back to the task.
@@ -213,7 +210,7 @@ allow only the Google accounts you expect.
 Press **Ctrl/Cmd+K** (or the ⌘K button) for a command palette to jump to any
 task or action from the keyboard. On a task page it also lists that task's
 fields (**This task**: edit title/description, set status/priority/deadline,
-repository group, add repository, set tags), so you can jump straight into editing any of
+add repository, set tags), so you can jump straight into editing any of
 them without tabbing across the page. It also lists every tag in use under
 **Tags**, so you can filter the task list by a tag (and clear the filter) from
 the keyboard.
@@ -240,7 +237,7 @@ only the tasks in that status, including the closed ones, which the in-flight
 list otherwise hides; click it again to go back. The status list, its order,
 labels, and emoji are yours to set under **Settings → Task statuses**. The
 **Filters** pop-up collects search plus multi-select filters for project, tag, person,
-status, priority, repository, group, harness, requester, deadline, and deferral
+status, priority, repository, harness, requester, deadline, and deferral
 state, and shows how many values are selected. The **Display** pop-up holds
 **Group by**, **Sub group by**, **Sort by**, and the task table columns:
 columns can be shown, hidden, and reordered, and grouping, sub-grouping,
@@ -743,7 +740,6 @@ POST                /api/repositories/bulk               (add several at once)
 GET                 /api/github/issues                   (issue picker for import)
 POST                /api/github/issues                   (create an issue)
 GET                 /api/github/issue                    (single issue by URL)
-GET/POST/PATCH/DELETE /api/groups                        (repository groups)
 GET/POST/PATCH/DELETE /api/projects                      (projects tasks belong to)
 GET                 /api/operations                      (provenance audit log)
 GET/POST            /api/stack                           (focus queue: list, push)

@@ -4,7 +4,7 @@
 
 ## Problem
 
-A developer juggling several initiatives needs a way to keep the tasks of each one together without stuffing that grouping into tags or repository groups.
+A developer juggling several initiatives needs a way to keep the tasks of each one together without stuffing that grouping into tags.
 A project is a top-level grouping for work: a task belongs to at most one project, and the list shows how many tasks each project holds.
 A project can be associated to one or many repositories, listed on its card and picked when the project is edited.
 A project can also name a default executor and model.

@@ -103,7 +103,7 @@ Serves FR-1, FR-5, and FR-7.
 
 ```
 agentic task create [--title TEXT] [--description TEXT] [--priority INT] [--status STATUS]
-                    [--tags TAG ...] [--repository-ids ID ...] [--group-id ID]
+                    [--tags TAG ...] [--repository-ids ID ...]
                     [--harness-id ID] [--github-url URL]
 ```
 
@@ -123,7 +123,6 @@ agentic task create [--title TEXT] [--description TEXT] [--priority INT] [--stat
 | | `--status` | open \| in_progress \| blocked \| done \| archived | open | Task status |
 | | `--tags` | tag (repeatable) | | The task's tag list (from FEAT-p9) |
 | | `--repository-ids` | id (repeatable) | | Repositories to associate (FR-5) |
-| | `--group-id` | id | | The repository group whose checkouts are relevant |
 | | `--harness-id` | id | | The default harness for the task's runs |
 | | `--github-url` | url | | Import and prefill from a GitHub issue or PR |
 
@@ -340,7 +339,7 @@ $ echo $?
 
 | Requirement | Command(s) / Option(s) | Notes |
 |---|---|---|
-| FR-1 | `task create` | Title, description, status, priority, tags, repositories, group, harness, or `--github-url` import |
+| FR-1 | `task create` | Title, description, status, priority, tags, repositories, harness, or `--github-url` import |
 | FR-2 | `task list --status --q` | Most recently updated first, with status and substring filters |
 | FR-3 | `task get`, `task timeline` | Detail includes associations, worktrees, recent runs, and timeline |
 | FR-4 | `task update` | The API records before/after values on the timeline |
@@ -352,7 +351,6 @@ $ echo $?
 ## Out of Scope
 
 - A `task archive` shortcut: `task update --status archived` covers it.
-- Group management (`--group-id` selects a group; creating groups is FEAT-p3's surface).
 - Consuming the task SSE stream from the CLI (FR-8); the CLI reads state on demand.
 
 ## Open Questions
