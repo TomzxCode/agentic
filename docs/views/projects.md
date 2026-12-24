@@ -24,7 +24,7 @@ A status still used by a task in the project cannot be removed until those tasks
 
 - The new-project form starts with fields for name, description, default executor, default model, associated repositories, and a **Task statuses for the new project** editor seeded from the current app statuses.
 - Use `Add status`, `↑` / `↓`, `✕`, and the emoji, label, and `Closed` controls to shape the list before pressing `Add`.
-- Each project card shows its name, description, default executor and model badges, repository count, status count, status summary, associated repository names, and task count, with `Tasks`, `Edit`, and `Delete`.
+- Each project card shows its name, description, default executor and model badges, repository count, associated repository names, and task count, with `Tasks`, `Edit`, and `Delete`.
 - `Tasks` opens the task list filtered to that project.
 - `Edit` opens an inline form for the name, description, default executor, default model, associated repositories, and task statuses; `Save` updates the project.
 - `Delete` removes an empty project after confirmation; a project with tasks refuses deletion until its tasks are moved or deleted.

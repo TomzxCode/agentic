@@ -295,7 +295,6 @@ onMounted(async () => {
           <span v-if="project.repository_ids?.length" class="badge">
             {{ project.repository_ids.length }} repo{{ project.repository_ids.length === 1 ? '' : 's' }}
           </span>
-          <span class="badge">{{ project.task_statuses?.length || store.statuses.length }} statuses</span>
           <span class="badge">{{ project.task_count || 0 }} task{{ project.task_count === 1 ? '' : 's' }}</span>
           <button class="btn sm ghost" @click="openTasks(project)">Tasks</button>
           <button class="btn sm" @click="startEdit(project)">Edit</button>
@@ -303,9 +302,6 @@ onMounted(async () => {
         </template>
         <div v-if="project.description" class="faint">{{ project.description }}</div>
         <template #meta>
-          <div v-if="project.task_statuses?.length" class="faint project-status-summary">
-            {{ project.task_statuses.map((status) => `${status.emoji || ''} ${status.label}`.trim()).join(' · ') }}
-          </div>
           <div v-if="project.repository_ids?.length" class="faint mono project-repo-summary">
             {{ project.repository_ids.map(repoName).join(' · ') }}
           </div>
@@ -427,9 +423,6 @@ onMounted(async () => {
 .project-repositories-new,
 .project-repositories-edit {
   margin-bottom: 16px;
-}
-.project-status-summary {
-  white-space: normal;
 }
 .project-repo-summary {
   white-space: normal;

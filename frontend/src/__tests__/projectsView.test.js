@@ -93,6 +93,28 @@ describe('ProjectsView', () => {
     expect(mocks.remove).toHaveBeenCalledWith('p1')
   })
 
+  it('does not display project task statuses on the list card', async () => {
+    store.projects = [
+      {
+        id: 'p1',
+        name: 'Atlas',
+        description: 'map',
+        task_count: 0,
+        task_statuses: [
+          { value: 'ready', label: 'Ready', emoji: '🟢', closed: false },
+          { value: 'done', label: 'Done', emoji: '✅', closed: true },
+          { value: 'archived', label: 'Archived', emoji: '📦', closed: true }
+        ]
+      }
+    ]
+    const wrapper = mount(ProjectsView)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Atlas')
+    expect(wrapper.text()).not.toContain('3 statuses')
+    expect(wrapper.text()).not.toContain('Ready')
+    expect(wrapper.find('.project-status-summary').exists()).toBe(false)
+  })
+
   it('starts a new project from the current status set and edits its statuses', async () => {
     store.statuses = [
       { value: 'ready', label: 'Ready', emoji: '🟢', closed: false },
