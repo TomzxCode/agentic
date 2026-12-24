@@ -58,11 +58,12 @@ class TaskUpdate(BaseModel):
 
 
 class TaskBulkUpdate(BaseModel):
-    """Apply one status, priority, and/or tag edit to many tasks at once."""
+    """Apply one status, priority, project, and/or tag edit to many tasks at once."""
 
     ids: list[str]
     status: str | None = None
     priority: int | None = None
+    project_id: str | None = None
     add_tags: list[str] = []
     remove_tags: list[str] = []
 

@@ -26,7 +26,7 @@ Authentication is opt-in: with `AGENTIC_AUTH_ENABLED=true`, requests need a sign
 | `GET` | `/api/tasks` | List tasks. Accepts `status` (a configured status value), `project_id`, `tag` (repeatable, AND), and `q`. |
 | `GET` | `/api/tasks/deadlines` | Tasks with a deadline, overdue first, within a window. |
 | `POST` | `/api/tasks` | Create a task. `project_id` is required; tasks always belong to a project. |
-| `POST` | `/api/tasks/bulk` | Update several tasks at once (status, priority, tags). |
+| `POST` | `/api/tasks/bulk` | Update several tasks at once (status, priority, project, tags). |
 | `DELETE` | `/api/tasks/bulk` | Delete several tasks at once, by `ids`. |
 | `GET` / `PATCH` / `DELETE` | `/api/tasks/{id}` | Read, update, and delete a task. |
 | `POST` | `/api/tasks/{id}/items` | Associate an item, by `item_id` or URL. |
@@ -39,7 +39,7 @@ Authentication is opt-in: with `AGENTIC_AUTH_ENABLED=true`, requests need a sign
 Every task belongs to one project: `POST /api/tasks` requires `project_id`, and `PATCH /api/tasks/{id}` refuses `project_id: null`.
 A task in a project keeps `harness_id` and `model` null unless the request names them; a later change to the project's defaults updates what the task resolves to without editing the task.
 A task in a project uses that project's `task_statuses` list for its status keys, labels, closed-state rules, default status, and validation; tasks outside a project follow the app-level `task_statuses` setting.
-Moving a task to a project whose statuses do not include its current status moves it to that project's first in-flight status.
+Moving a task (through `PATCH` or `POST /api/tasks/bulk`) to a project whose statuses do not include its current status moves it to that project's first in-flight status.
 The task representation returns those fields plus `waiting_on_name`, `project_id`, `project_name`, `effective_harness_id`, and `effective_model`.
 `effective_harness_id` and `effective_model` are the executor and model the task actually uses after project inheritance and fallback to the app defaults.
 A `PATCH` with `harness_id` or `model` set to `null` clears the task override when it is in a project.

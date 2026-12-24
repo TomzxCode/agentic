@@ -954,6 +954,35 @@ describe('TasksView', () => {
     expect(mocks.tasksBulkUpdate).toHaveBeenCalledWith({ ids: ['t1'], priority: 0 })
   })
 
+  it('bulk sets the project of selected in-flight tasks', async () => {
+    store.projects = [
+      { id: 'p1', name: 'Alpha', task_statuses: [] },
+      { id: 'p2', name: 'Beta', task_statuses: [] }
+    ]
+    store.tasks = [
+      { id: 't1', status: 'open', priority: 2, title: 'One', project_id: 'p1', next_steps: [], updated_at: null }
+    ]
+    mocks.tasksBulkUpdate.mockResolvedValue({ updated: [{ id: 't1' }], missing: [] })
+
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+
+    await wrapper.findAll('.select-item .row-check')[0].setValue(true)
+    await wrapper.get('.bulk-bar .bulk-project .ss-trigger').trigger('click')
+    await wrapper
+      .findAll('.ss-option')
+      .find((o) => o.text().includes('Beta'))
+      .trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Apply')
+      .trigger('click')
+    await flushPromises()
+
+    expect(mocks.tasksBulkUpdate).toHaveBeenCalledWith({ ids: ['t1'], project_id: 'p2' })
+    expect(store.toast).toEqual({ message: 'Updated 1 task', isError: false })
+  })
+
   it('deletes the selected tasks after confirmation', async () => {
     vi.stubGlobal(
       'confirm',

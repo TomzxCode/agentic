@@ -22,7 +22,7 @@ Their status badges still count them, so you can pull either back into view in o
 | `Filters` pop-up | Search over title, description, and summary, plus multi-select chip rows for projects, tags, people, statuses, priority, repository, group, executor, model, requester, deadline (`Overdue`, `Due soon`, `No deadline`), and deferral state (`Waiting`, `Snoozed`). The button carries the number of selected filter values. |
 | `Display` pop-up | `Group by`, `Sub group by`, `Sort by` with a direction button, and the ordered list of task row columns with show/hide checkboxes and drag grips to reorder. |
 | `Upcoming deadlines` | A `Within` window and the tasks due in it, overdue first. Hidden while a status filter is active. |
-| Bulk bar | Floats at the bottom of the page once you tick a row: `N selected`, `Set status…`, `Set priority…`, `Add tags…`, `Remove tags…`, `Apply`, `Clear`, `Delete`. |
+| Bulk bar | Floats at the bottom of the page once you tick a row: `N selected`, `Set status…`, `Set priority…`, `Set project…`, `Add tags…`, `Remove tags…`, `Apply`, `Clear`, `Delete`. |
 | Task table | One table with the enabled columns as table columns in their chosen order; grouping adds a spanning heading row with a count for each group, and sub-grouping adds an indented heading row inside each group. The table scrolls sideways on a phone. |
 
 ### Filters and grouping
@@ -64,10 +64,12 @@ The deadline and deferral options count tasks in the current status scope that m
 | Status icon on a row | Opens the status picker. Saves immediately. |
 | Priority icon on a row | Opens the priority picker. Saves immediately. |
 | Row checkbox | Starts a bulk edit. |
-| `Apply` in the bulk bar | Sends the chosen status, priority, and tag additions and removals for every selected task. |
+| `Apply` in the bulk bar | Sends the chosen status, priority, project, and tag additions and removals for every selected task. |
 | `Delete` in the bulk bar | Deletes every selected task after a confirmation, including its runs and worktrees. |
 
 Inline status and priority changes show first and roll back with an error toast if the save fails.
+Selecting a bulk project switches the status picker to that project's status list.
+Moving a task to a project whose statuses lack its current status moves it to that project's first in-flight status.
 Selection is dropped whenever you change a filter, so a bulk edit never reaches a row you can no longer see.
 
 ### Keyboard shortcuts

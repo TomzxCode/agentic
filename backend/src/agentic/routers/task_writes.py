@@ -378,22 +378,33 @@ async def update_task(task_id: str, payload: TaskUpdate, session: Session = Depe
 
 @router.post("/bulk", response_model=TaskBulkResult)
 async def bulk_update_tasks(payload: TaskBulkUpdate, session: Session = Depends(get_session)) -> TaskBulkResult:
-    """Apply one status, priority, and/or tag edit to many tasks at once.
+    """Apply one status, priority, project, and/or tag edit to many tasks at once.
 
     Tags are additive/removable here (unlike PATCH, which replaces the whole
     list), and each task keeps its own timeline entry.
     """
     if not payload.ids:
         raise HTTPException(status_code=400, detail="Provide at least one task id")
-    if payload.status is None and payload.priority is None and not payload.add_tags and not payload.remove_tags:
-        raise HTTPException(status_code=400, detail="Provide a status, priority, or tag change")
+    target_project_id: str | None = None
+    if "project_id" in payload.model_fields_set:
+        project_data: dict[str, Any] = {"project_id": payload.project_id}
+        _normalize_project(session, project_data, required=True)
+        target_project_id = project_data["project_id"]
+    if (
+        payload.status is None
+        and payload.priority is None
+        and target_project_id is None
+        and not payload.add_tags
+        and not payload.remove_tags
+    ):
+        raise HTTPException(status_code=400, detail="Provide a status, priority, project, or tag change")
     if payload.status is not None:
         statuses_by_project: dict[str | None, list[dict[str, object]]] = {}
         for task_id in dict.fromkeys(payload.ids):
             task = session.get(Task, task_id)
             if task is None:
                 continue
-            project_id = task.project_id
+            project_id = target_project_id if target_project_id is not None else task.project_id
             if project_id not in statuses_by_project:
                 statuses_by_project[project_id] = get_statuses_for_project_id(session, project_id)
             try:
@@ -417,6 +428,8 @@ async def bulk_update_tasks(payload: TaskBulkUpdate, session: Session = Depends(
             continue
 
         data: dict[str, Any] = {}
+        if target_project_id is not None and target_project_id != task.project_id:
+            data["project_id"] = target_project_id
         if payload.status is not None and payload.status != task.status:
             data["status"] = payload.status
         if payload.priority is not None and payload.priority != task.priority:

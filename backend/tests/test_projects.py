@@ -270,3 +270,62 @@ def test_project_statuses_start_from_global_and_scope_tasks():
             for project_id in project_ids:
                 client.delete(f"/api/projects/{project_id}")
         _clear_global_statuses()
+
+
+def test_bulk_update_tasks_sets_project_and_maps_statuses():
+    with TestClient(app) as client:
+        source = client.post("/api/projects", json={"name": "Bulk source"}).json()
+        statuses = [
+            {"value": "ready", "label": "Ready", "emoji": "🟢", "closed": False},
+            {"value": "review", "label": "Review", "emoji": "👀", "closed": False},
+            {"value": "done", "label": "Done", "emoji": "✅", "closed": True},
+            {"value": "archived", "label": "Archived", "emoji": "📦", "closed": True},
+        ]
+        target = client.post("/api/projects", json={"name": "Bulk target", "task_statuses": statuses}).json()
+        task_ids: list[str] = []
+        try:
+            first = create_task(client, {"title": "Bulk move A", "project_id": source["id"]}).json()
+            second = create_task(client, {"title": "Bulk move B", "project_id": source["id"]}).json()
+            task_ids.extend([first["id"], second["id"]])
+
+            result = client.post(
+                "/api/tasks/bulk",
+                json={"ids": [first["id"], second["id"], "missing"], "project_id": target["id"]},
+            )
+            assert result.status_code == 200
+            body = result.json()
+            assert body["missing"] == ["missing"]
+            assert {task["project_id"] for task in body["updated"]} == {target["id"]}
+            assert {task["status"] for task in body["updated"]} == {"ready"}
+
+            detail = client.get(f"/api/tasks/{first['id']}").json()
+            event = next(e for e in detail["timeline"] if e["type"] == "updated")
+            assert event["data_json"]["changes"]["project_id"]["to"] == target["id"]
+
+            # Moving back with an explicit status uses the target project's status list.
+            moved = client.post(
+                "/api/tasks/bulk",
+                json={"ids": [first["id"]], "project_id": source["id"], "status": "open"},
+            )
+            assert moved.status_code == 200
+            assert moved.json()["updated"][0]["project_id"] == source["id"]
+            assert moved.json()["updated"][0]["status"] == "open"
+
+            # A status from the source project is rejected for the target project,
+            # without moving the task.
+            invalid = client.post(
+                "/api/tasks/bulk",
+                json={"ids": [first["id"]], "project_id": target["id"], "status": "open"},
+            )
+            assert invalid.status_code == 422
+            assert client.get(f"/api/tasks/{first['id']}").json()["project_id"] == source["id"]
+            assert client.post("/api/tasks/bulk", json={"ids": [first["id"]], "project_id": None}).status_code == 422
+            assert (
+                client.post("/api/tasks/bulk", json={"ids": [first["id"]], "project_id": "missing"}).status_code == 404
+            )
+        finally:
+            with TestClient(app) as client:
+                for task_id in task_ids:
+                    client.delete(f"/api/tasks/{task_id}")
+                client.delete(f"/api/projects/{target['id']}")
+                client.delete(f"/api/projects/{source['id']}")

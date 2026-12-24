@@ -18,6 +18,7 @@ import { TASK_COLUMNS } from '../taskColumns'
 import { api } from '../api'
 import StatusIcon from '../components/StatusIcon.vue'
 import PrioritySelect from '../components/PrioritySelect.vue'
+import SearchSelect from '../components/SearchSelect.vue'
 import StatusSelect from '../components/StatusSelect.vue'
 import TagInput from '../components/TagInput.vue'
 import TaskCard from '../components/TaskCard.vue'
@@ -559,23 +560,39 @@ const bulkStatus = ref('')
 // '' means "leave the priority alone"; 0 is a real priority, so this cannot be
 // checked for truthiness.
 const bulkPriority = ref('')
+const bulkProject = ref('')
 const addTags = ref([])
 const removeTags = ref([])
 const applying = ref(false)
 const deleting = ref(false)
+const bulkProjectOptions = computed(() => store.projects.map((project) => ({ value: project.id, label: project.name })))
 
 const selectedSet = computed(() => new Set(selected.value))
 const allSelected = computed(() => visible.value.length > 0 && selected.value.length === visible.value.length)
 const canApply = computed(
   () =>
     selected.value.length > 0 &&
-    (bulkStatus.value || bulkPriority.value !== '' || addTags.value.length || removeTags.value.length)
+    (bulkStatus.value ||
+      bulkPriority.value !== '' ||
+      bulkProject.value ||
+      addTags.value.length ||
+      removeTags.value.length)
 )
+
+// Choosing a target project swaps the status picker to that project's list;
+// drop a chosen status the new project does not define.
+watch(bulkProject, (projectId) => {
+  if (!bulkStatus.value) return
+  if (!statusesForProject(projectId).some((status) => status.value === bulkStatus.value)) {
+    bulkStatus.value = ''
+  }
+})
 
 function resetBulk() {
   selected.value = []
   bulkStatus.value = ''
   bulkPriority.value = ''
+  bulkProject.value = ''
   addTags.value = []
   removeTags.value = []
 }
@@ -616,6 +633,7 @@ async function applyBulk() {
     const body = { ids: selected.value }
     if (bulkStatus.value) body.status = bulkStatus.value
     if (bulkPriority.value !== '') body.priority = Number(bulkPriority.value)
+    if (bulkProject.value) body.project_id = bulkProject.value
     if (addTags.value.length) body.add_tags = addTags.value
     if (removeTags.value.length) body.remove_tags = removeTags.value
     const result = await api.tasks.bulkUpdate(body)
@@ -1334,6 +1352,7 @@ onBeforeUnmount(() => {
           v-model="bulkStatus"
           class="bulk-status"
           variant="field"
+          :project-id="bulkProject"
           placeholder="Set status…"
           title="Set the status of the selected tasks"
         />
@@ -1343,6 +1362,16 @@ onBeforeUnmount(() => {
           variant="field"
           placeholder="Set priority…"
           title="Set the priority of the selected tasks"
+        />
+        <SearchSelect
+          v-model="bulkProject"
+          class="bulk-status bulk-project"
+          variant="field"
+          drawer
+          :options="bulkProjectOptions"
+          :sort="false"
+          placeholder="Set project…"
+          title="Set the project of the selected tasks"
         />
         <TagInput v-model="addTags" :suggestions="store.tags" placeholder="+ Add tag" />
         <TagInput v-model="removeTags" :suggestions="store.tags" placeholder="+ remove tag" />
@@ -1354,7 +1383,12 @@ onBeforeUnmount(() => {
           type="button"
           :disabled="
             deleting ||
-            (!selected.length && !bulkStatus && bulkPriority === '' && !addTags.length && !removeTags.length)
+            (!selected.length &&
+              !bulkStatus &&
+              bulkPriority === '' &&
+              !bulkProject &&
+              !addTags.length &&
+              !removeTags.length)
           "
           @click="resetBulk"
         >
