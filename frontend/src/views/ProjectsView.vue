@@ -62,8 +62,12 @@ function openTasks(project) {
   router.push('/')
 }
 
-function editProject(project) {
-  router.push(`/projects/${project.id}`)
+async function editProject(project) {
+  const target = `/projects/${project.id}`
+  await router.push(target)
+  // A tab left open across a deploy can hold a router from before this route
+  // existed; a full navigation loads the current bundle instead of an empty view.
+  if (router.currentRoute?.value?.matched?.length === 0) window.location.assign(target)
 }
 
 onMounted(async () => {
