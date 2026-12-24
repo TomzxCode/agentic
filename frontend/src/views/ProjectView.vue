@@ -161,7 +161,7 @@ onMounted(async () => {
 
       <div class="field"><label>Name</label><input v-model="draft.name" class="input" /></div>
       <div class="field"><label>Description</label><input v-model="draft.description" class="input" /></div>
-      <div class="row" style="gap: 8px; flex-wrap: wrap">
+      <div class="row project-defaults">
         <ExecutorSelect
           v-model="draft.harness_id"
           class="grow"
@@ -225,8 +225,8 @@ onMounted(async () => {
           ✕
         </button>
       </div>
-      <button class="btn" type="button" @click="addStatus">Add status</button>
-      <div class="row" style="justify-content: flex-end; margin-top: 12px">
+      <button class="btn project-add-status" type="button" @click="addStatus">Add status</button>
+      <div class="row project-form-actions">
         <button class="btn ghost" type="button" @click="cancel">Cancel</button>
         <button class="btn primary" type="button" :disabled="busy" @click="save">
           <span v-if="busy" class="spinner"></span>
@@ -275,5 +275,70 @@ onMounted(async () => {
 .project-statuses-heading {
   margin: 14px 0 4px;
   font-size: 14px;
+}
+.project-form-actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .project-defaults {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .project-defaults > * {
+    width: 100%;
+  }
+  .status-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'order order remove'
+      'emoji label label'
+      'closed closed value';
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-2);
+  }
+  .status-row > .status-order {
+    grid-area: order;
+  }
+  .status-row > .status-emoji-input {
+    grid-area: emoji;
+    width: 100%;
+  }
+  .status-row > input.grow {
+    grid-area: label;
+  }
+  .status-row > .status-value {
+    grid-area: value;
+    justify-self: end;
+  }
+  .status-row > .status-closed {
+    grid-area: closed;
+  }
+  .status-row > .btn.danger {
+    grid-area: remove;
+    justify-self: end;
+    min-width: 44px;
+  }
+  .status-order .btn {
+    min-width: 40px;
+  }
+  .project-add-status {
+    width: 100%;
+    margin-top: 10px;
+  }
+  .project-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .project-form-actions .btn {
+    width: 100%;
+  }
 }
 </style>
