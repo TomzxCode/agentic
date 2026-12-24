@@ -12,7 +12,6 @@ import RepositorySelect from '../components/RepositorySelect.vue'
 const router = useRouter()
 
 const draft = reactive({ name: '', description: '', harness_id: '', model: '', repository_ids: [] })
-const createStatuses = ref([])
 const editingId = ref('')
 const editDraft = reactive({ name: '', description: '', harness_id: '', model: '', repository_ids: [] })
 const editStatuses = ref([])
@@ -85,9 +84,9 @@ function payloadFor(source, original, statuses) {
   const body = {
     name: source.name.trim(),
     description: source.description,
-    task_statuses: statuses,
     repository_ids: [...(source.repository_ids || [])]
   }
+  if (statuses) body.task_statuses = statuses
   if (source.harness_id) body.harness_id = source.harness_id
   else if (original?.harness_id) body.harness_id = null
   if (source.model) body.model = source.model
@@ -97,17 +96,14 @@ function payloadFor(source, original, statuses) {
 
 async function create() {
   if (!draft.name.trim() || busy.value) return
-  const statuses = serializedStatuses(createStatuses.value)
-  if (!statuses) return
   busy.value = true
   try {
-    await api.projects.create(payloadFor(draft, null, statuses))
+    await api.projects.create(payloadFor(draft, null))
     draft.name = ''
     draft.description = ''
     draft.harness_id = ''
     draft.model = ''
     draft.repository_ids = []
-    createStatuses.value = store.statuses.map(statusDraft)
     await load()
     store.notify('Project added')
   } catch (e) {
@@ -180,7 +176,6 @@ onMounted(async () => {
   await store.loadHarnesses().catch(() => {})
   await store.loadSettings().catch(() => {})
   await store.loadRepositories().catch(() => {})
-  createStatuses.value = store.statuses.map(statusDraft)
   await load()
 })
 </script>
@@ -232,55 +227,6 @@ onMounted(async () => {
         empty-label="Add repositories in Settings first."
       />
     </div>
-
-    <section class="panel project-statuses-new">
-      <div class="panel-head">
-        <h2>Task statuses for the new project</h2>
-      </div>
-      <p class="faint" style="margin-top: 0">
-        Starts from the current task statuses. Edit, reorder, add, or remove statuses before creating the project; every
-        status needs a label and Done and Archived stay closed.
-      </p>
-      <div v-for="(status, index) in createStatuses" :key="status.key" class="status-row row">
-        <div class="status-order">
-          <button
-            class="btn sm ghost"
-            type="button"
-            title="Move up"
-            :disabled="index === 0"
-            @click="moveStatus(createStatuses, index, -1)"
-          >
-            ↑
-          </button>
-          <button
-            class="btn sm ghost"
-            type="button"
-            title="Move down"
-            :disabled="index === createStatuses.length - 1"
-            @click="moveStatus(createStatuses, index, 1)"
-          >
-            ↓
-          </button>
-        </div>
-        <input v-model="status.emoji" class="input status-emoji-input" placeholder="Emoji" aria-label="Emoji" />
-        <input v-model="status.label" class="input grow" placeholder="Status name" aria-label="Status name" />
-        <code v-if="status.value" class="faint status-value" :title="status.value">{{ status.value }}</code>
-        <label class="row status-closed" :title="requiredStatus(status) ? 'Done and Archived are always closed' : ''">
-          <input v-model="status.closed" type="checkbox" :disabled="requiredStatus(status)" />
-          Closed
-        </label>
-        <button
-          class="btn sm danger"
-          type="button"
-          title="Remove"
-          :disabled="requiredStatus(status)"
-          @click="removeStatus(createStatuses, index)"
-        >
-          ✕
-        </button>
-      </div>
-      <button class="btn" type="button" @click="addStatus(createStatuses)">Add status</button>
-    </section>
 
     <div v-if="!store.projects.length" class="empty">No projects yet.</div>
 
@@ -416,9 +362,6 @@ onMounted(async () => {
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
-}
-.project-statuses-new {
-  margin-bottom: 16px;
 }
 .project-repositories-new,
 .project-repositories-edit {

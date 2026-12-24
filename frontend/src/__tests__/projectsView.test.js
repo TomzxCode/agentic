@@ -67,7 +67,6 @@ describe('ProjectsView', () => {
     expect(mocks.create).toHaveBeenCalledWith({
       name: 'Beacon',
       description: '',
-      task_statuses: DEFAULT_TASK_STATUSES,
       repository_ids: []
     })
 
@@ -115,33 +114,51 @@ describe('ProjectsView', () => {
     expect(wrapper.find('.project-status-summary').exists()).toBe(false)
   })
 
-  it('starts a new project from the current status set and edits its statuses', async () => {
+  it('creates a project without statuses and edits its statuses later', async () => {
     store.statuses = [
       { value: 'ready', label: 'Ready', emoji: '🟢', closed: false },
       { value: 'done', label: 'Done', emoji: '✅', closed: true },
       { value: 'archived', label: 'Archived', emoji: '📦', closed: true }
     ]
     mocks.create.mockResolvedValue({ id: 'p2' })
+    mocks.update.mockResolvedValue({})
     const wrapper = mount(ProjectsView)
     await flushPromises()
-    const rows = wrapper.findAll('.project-statuses-new .status-row')
-    expect(rows.map((row) => row.findAll('input')[1].element.value)).toEqual(['Ready', 'Done', 'Archived'])
+    expect(wrapper.find('.project-statuses-new').exists()).toBe(false)
 
-    await wrapper
-      .findAll('.project-statuses-new button')
-      .find((b) => b.text() === 'Add status')
-      .trigger('click')
-    const added = wrapper.findAll('.project-statuses-new .status-row').at(-1)
-    await added.findAll('input')[1].setValue('Shipped')
     await wrapper.get('input[placeholder="Add a project by name…"]').setValue('Atlas')
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'Add')
       .trigger('click')
     await flushPromises()
-    expect(mocks.create).toHaveBeenCalledWith(
+    expect(mocks.create).toHaveBeenCalledWith({
+      name: 'Atlas',
+      description: '',
+      repository_ids: []
+    })
+
+    store.projects = [{ id: 'p1', name: 'Beacon', description: '', task_count: 0 }]
+    const editing = mount(ProjectsView)
+    await flushPromises()
+    await editing
+      .findAll('button')
+      .find((b) => b.text() === 'Edit')
+      .trigger('click')
+    const rows = editing.findAll('.status-row')
+    expect(rows.map((row) => row.findAll('input')[1].element.value)).toEqual(['Ready', 'Done', 'Archived'])
+
+    await editing
+      .findAll('button')
+      .find((b) => b.text() === 'Add status')
+      .trigger('click')
+    const added = editing.findAll('.status-row').at(-1)
+    await added.findAll('input')[1].setValue('Shipped')
+    await editing.get('.item .btn.primary').trigger('click')
+    await flushPromises()
+    expect(mocks.update).toHaveBeenCalledWith(
+      'p1',
       expect.objectContaining({
-        name: 'Atlas',
         task_statuses: [
           expect.objectContaining({ value: 'ready' }),
           expect.objectContaining({ value: 'done' }),
