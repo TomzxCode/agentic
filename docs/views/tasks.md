@@ -19,6 +19,7 @@ Their status badges still count them, so you can pull either back into view in o
 
 | Section | What it shows |
 | --- | --- |
+| Views bar | `All tasks` plus one chip per saved named view, with `Save as view`, `Save`, `Revert`, `Rename`, and `Delete view` controls for the active view. |
 | `Filters` pop-up | Search over title, description, and summary, plus multi-select chip rows for projects, tags, people, statuses, priority, repository, executor, model, requester, deadline (`Overdue`, `Due soon`, `No deadline`), and deferral state (`Waiting`, `Snoozed`). The button carries the number of selected filter values. |
 | `Display` pop-up | `Group by`, `Sub group by`, `Sort by` with a direction button, and the ordered list of task row columns with show/hide checkboxes and drag grips to reorder. |
 | `Upcoming deadlines` | A `Within` window and the tasks due in it, overdue first. Hidden while a status filter is active. |
@@ -57,6 +58,18 @@ The counts tell you what a filter would show, not what it currently shows.
 The status badges ignore the status filter but respect the other filters.
 The deadline and deferral options count tasks in the current status scope that match the other filters.
 
+### Named views
+
+A named view saves the whole task list configuration under a name: search text, every filter, grouping, sub-grouping, sorting, the selected row columns and their order, and the upcoming deadlines window.
+Views are stored on the server, so the same named views appear on every device and through the API and CLI.
+
+- `All tasks` is the default working view. Its grouping, sorting, and column choices stay per-device preferences in `localStorage`.
+- `Save as view` captures the current settings and asks for a name. The new view becomes active.
+- Selecting a named view loads its saved settings. Changes made while it is active show `Unsaved changes`; `Save` updates the view and `Revert` restores the last saved version.
+- `Rename` changes the view's name, and `Delete view` removes it after a confirmation and returns to `All tasks`.
+- The active view is kept in the URL as `/?view=<id>`, so a view can be bookmarked or shared. The last selected view is also remembered on the device.
+- A view whose name is empty or duplicates another view's name is refused. Unknown filter values simply match no tasks until they are cleared.
+
 ### Changing tasks in place
 
 | Control | What it does |
@@ -86,11 +99,10 @@ These work anywhere in the app.
 
 ### What persists
 
-Grouping is remembered on the device, under `agentic.taskGroup`, and the sub-grouping under `agentic.taskSubGroup`.
-Sorting is remembered on the device too, under `agentic.taskSortBy` and `agentic.taskSortDir`.
-The shown task row columns and their order are remembered under `agentic.taskColumns`.
-The search, status, priority, tag, person, repository, executor, model, requester, deadline, and state filters are in memory only and reset when you reload.
-The deadline window is not remembered either.
+Named views are saved on the server and include the filters, grouping, sorting, columns, and deadline window.
+The default `All tasks` view keeps its grouping under `agentic.taskGroup`, sub-grouping under `agentic.taskSubGroup`, sorting under `agentic.taskSortBy` and `agentic.taskSortDir`, and columns under `agentic.taskColumns`.
+Its search, status, priority, tag, person, repository, executor, model, requester, deadline, and state filters are in memory only and reset when you reload.
+The last selected named view is remembered on the device under `agentic.taskView`.
 
 ### Good to know
 
@@ -100,7 +112,7 @@ The deadline window is not remembered either.
 
 ## CLI and agent interface
 
-Everything the page reads is one endpoint, and the writes map onto the task commands.
+The task rows come from one endpoint, the named views from `/api/task-views`, and the writes map onto the task and view commands.
 
 | Operation | CLI | HTTP |
 | --- | --- | --- |
@@ -112,9 +124,11 @@ Everything the page reads is one endpoint, and the writes map onto the task comm
 | Edit many tasks at once | none | `POST /api/tasks/bulk` |
 | Delete many tasks at once | none | `DELETE /api/tasks/bulk` |
 | Ways to narrow the list | `--status`, `--project`, `--tag` (repeatable, AND), `--q` | same as query parameters |
+| List, create, rename, update, and delete named views | `agentic view list`, `agentic view create <name> --config <json>`, `agentic view update <id> --name <name> --config <json>`, `agentic view delete <id>` | `GET` / `POST /api/task-views`, `GET` / `PATCH` / `DELETE /api/task-views/{id}` |
 
 `--tags` on `agentic task create` and `agentic task update` sets the whole tag list, so an agent replaces tags rather than adding one.
-Grouping, the deadline window, and the client-side filters (search, priority, person, repository, executor, model, requester, deadline state, deferral state) have no server equivalent.
+Filtering the task rows themselves still happens client-side or through the task query flags; a saved view stores the client-side configuration for the web app.
+A view's `--config` is a JSON object with `filters`, `group_by`, `sub_group_by`, `sort_by`, `sort_dir`, `columns`, and `deadline_window` fields.
 
 ## Related
 
@@ -122,4 +136,4 @@ Grouping, the deadline window, and the client-side filters (search, priority, pe
 - [Task](task.md) for the Project property and creating a GitHub issue from a task.
 - [Stack](stack.md) for the ordered queue of the same in-flight tasks.
 - [How to use the focus stack](../how-to/use-the-focus-stack.md).
-- [CLI reference](../reference/cli.md) for the full `agentic task` surface.
+- [CLI reference](../reference/cli.md) for the full `agentic task` and `agentic view` surfaces.

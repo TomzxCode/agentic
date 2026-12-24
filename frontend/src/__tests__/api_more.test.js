@@ -67,6 +67,22 @@ describe('api endpoints', () => {
     expect(fetchMock).toHaveBeenCalledTimes(43)
   })
 
+  it('issues task view requests', async () => {
+    const fetchMock = mockFetch({ body: '{}' })
+    await api.taskViews.list()
+    await api.taskViews.get('v1')
+    await api.taskViews.create({ name: 'Mine', config: {} })
+    await api.taskViews.update('v1', { name: 'Renamed' })
+    await api.taskViews.remove('v1')
+    expect(fetchMock.mock.calls.map(([url, options]) => [options.method, url])).toEqual([
+      ['GET', '/api/task-views'],
+      ['GET', '/api/task-views/v1'],
+      ['POST', '/api/task-views'],
+      ['PATCH', '/api/task-views/v1'],
+      ['DELETE', '/api/task-views/v1']
+    ])
+  })
+
   it('adds include_done to the gantt query when asked', async () => {
     const fetchMock = mockFetch({ body: '[]' })
     await api.gantt.get({ includeDone: true })

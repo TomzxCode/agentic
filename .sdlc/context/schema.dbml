@@ -35,6 +35,14 @@ Table task {
   }
 }
 
+Table taskview {
+  id varchar [pk]
+  name varchar [not null] // unique case-insensitively in the router
+  config json [not null] // task list filters, grouping, sorting, columns, deadline window
+  created_at datetime [not null]
+  updated_at datetime [not null]
+}
+
 Table project {
   id varchar [pk]
   name varchar [not null]

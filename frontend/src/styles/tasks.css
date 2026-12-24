@@ -186,6 +186,53 @@
 .tasks-toolbar h1 {
   margin: 0;
 }
+/* Saved task views: a chip strip plus the actions that manage the active view.
+   It wraps on narrow screens rather than hiding controls. */
+.task-views-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.task-views-tabs {
+  max-width: 100%;
+}
+.task-view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.task-view-dirty {
+  font-size: 12px;
+  color: var(--warn);
+}
+.task-view-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 260px;
+  max-width: 480px;
+}
+.task-view-form .input {
+  flex: 1 1 140px;
+  min-width: 120px;
+  height: 28px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .task-view-form {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .task-view-form .input {
+    height: 36px;
+    font-size: 16px;
+  }
+}
 .task-popover-wrap {
   position: relative;
   display: inline-block;

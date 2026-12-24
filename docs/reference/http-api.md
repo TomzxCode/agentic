@@ -46,6 +46,16 @@ A `PATCH` with `harness_id` or `model` set to `null` clears the task override wh
 
 The task detail (`GET /api/tasks/{id}`) also returns `checklist`, a list of the task's checklist items.
 
+## Task views
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` / `POST` | `/api/task-views` | List saved task views alphabetically by name, and create one. |
+| `GET` / `PATCH` / `DELETE` | `/api/task-views/{id}` | Read, update, or delete a saved task view. |
+
+A view has a unique case-insensitive `name` and a `config` object with `filters` (`search`, `tags`, `people`, `statuses`, `priorities`, `repositories`, `projects`, `harnesses`, `models`, `requesters`, `deadlines`, `states`), `group_by`, `sub_group_by`, `sort_by`, `sort_dir`, `columns` (`[{"id": ..., "visible": ...}]`), and `deadline_window` (1-365 days, default 7).
+Names are trimmed and must be non-empty; a duplicate name answers 409. Creating without a config uses the defaults (`sort_by: updated`, `sort_dir: desc`, `deadline_window: 7`). An invalid enum or window answers 422.
+
 ## Checklists
 
 | Method | Path | Purpose |

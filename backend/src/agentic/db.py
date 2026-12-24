@@ -51,6 +51,7 @@ def create_db_and_tables() -> None:
         reviews,
         schedules,
         system,
+        task_views,
         tasks,
         webhooks,
     )

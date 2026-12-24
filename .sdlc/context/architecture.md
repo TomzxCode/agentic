@@ -121,6 +121,11 @@ erDiagram
         string harness_id FK
         string model
     }
+    TASKVIEW {
+        string id PK
+        string name
+        json config
+    }
     SOURCEITEM {
         string id PK
         string source

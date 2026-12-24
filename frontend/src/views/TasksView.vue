@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   deadlineInfo,
   isClosedStatus,
@@ -15,6 +16,7 @@ import {
 import { TASK_GROUPINGS, groupTasks } from '../taskGroups'
 import { TASK_SORTS, sortTasks } from '../taskSort'
 import { TASK_COLUMNS } from '../taskColumns'
+import { TASK_VIEW_DEADLINE_WINDOWS } from '../taskViews'
 import { api } from '../api'
 import StatusIcon from '../components/StatusIcon.vue'
 import PrioritySelect from '../components/PrioritySelect.vue'
@@ -435,9 +437,8 @@ const personFilterName = computed(() =>
 // Deadlines coming up: in-flight tasks whose deadline falls within the selected
 // window, soonest first. Overdue deadlines always qualify (they are <= the
 // window) and sort to the top, which is where they belong.
-const deadlineWindow = ref(7)
 const upcomingDeadlines = computed(() => {
-  const cutoff = Date.now() + deadlineWindow.value * 86400000
+  const cutoff = Date.now() + store.deadlineWindow * 86400000
   return store.tasks
     .filter((p) => p.deadline && !isClosedStatus(p.status))
     .filter((p) => new Date(p.deadline).getTime() <= cutoff)
@@ -593,6 +594,9 @@ watch(
   resetBulk
 )
 
+// Switching views changes the rows on screen, so drop the bulk selection too.
+watch(() => store.activeTaskViewId, resetBulk)
+
 function toggle(id) {
   selected.value = selectedSet.value.has(id) ? selected.value.filter((x) => x !== id) : [...selected.value, id]
 }
@@ -642,6 +646,138 @@ async function deleteSelected() {
   }
 }
 
+// --- Named views ------------------------------------------------------------
+const route = useRoute()
+const router = useRouter()
+const viewsLoaded = ref(false)
+const viewFormMode = ref('')
+const viewName = ref('')
+const viewSaving = ref(false)
+const viewNameInput = ref(null)
+
+function syncViewQuery(id) {
+  const query = route.query || {}
+  const hasQuery = Object.prototype.hasOwnProperty.call(query, 'view')
+  if (id ? query.view === id : !hasQuery) return
+  const next = { ...query }
+  if (id) next.view = id
+  else delete next.view
+  router.replace({ path: route.path || '/', query: next })
+}
+
+async function initTaskViews() {
+  try {
+    await store.loadTaskViews()
+  } catch {
+    // The page still works as the default All tasks view if this request fails.
+  }
+  viewsLoaded.value = true
+  const query = route.query || {}
+  const hasQuery = Object.prototype.hasOwnProperty.call(query, 'view')
+  const queryId = typeof query.view === 'string' ? query.view : ''
+  const wanted = hasQuery ? queryId : store.lastTaskViewId || ''
+  if (wanted && store.taskViews.some((view) => view.id === wanted)) {
+    store.selectTaskView(wanted)
+    syncViewQuery(wanted)
+    return
+  }
+  store.selectTaskView('')
+  if (hasQuery) syncViewQuery('')
+}
+
+watch(
+  () => route.query?.view,
+  (value) => {
+    if (!viewsLoaded.value) return
+    const id = typeof value === 'string' ? value : ''
+    if (id === store.activeTaskViewId) return
+    if (id && store.selectTaskView(id)) return
+    store.selectTaskView('')
+    syncViewQuery('')
+  }
+)
+
+function selectView(id) {
+  if (id === store.activeTaskViewId) return
+  if (viewFormMode.value) cancelViewForm()
+  if (id && !store.selectTaskView(id)) {
+    store.notify('That view no longer exists', true)
+    return
+  }
+  if (!id) store.selectTaskView('')
+  syncViewQuery(store.activeTaskViewId)
+}
+
+function focusViewName() {
+  nextTick(() => viewNameInput.value?.focus())
+}
+
+function openCreateViewForm() {
+  viewFormMode.value = 'create'
+  viewName.value = ''
+  focusViewName()
+}
+
+function openRenameViewForm() {
+  const view = store.activeTaskView
+  if (!view) return
+  viewFormMode.value = 'rename'
+  viewName.value = view.name
+  focusViewName()
+}
+
+function cancelViewForm() {
+  viewFormMode.value = ''
+  viewName.value = ''
+}
+
+async function submitViewForm() {
+  const name = viewName.value.trim()
+  if (!name || viewSaving.value) return
+  viewSaving.value = true
+  try {
+    if (viewFormMode.value === 'rename' && store.activeTaskView) {
+      await store.renameTaskView(store.activeTaskView.id, name)
+    } else {
+      await store.createTaskView(name)
+      syncViewQuery(store.activeTaskViewId)
+    }
+    viewFormMode.value = ''
+    viewName.value = ''
+  } catch (e) {
+    store.notify(e.message, true)
+  } finally {
+    viewSaving.value = false
+  }
+}
+
+async function saveActiveView() {
+  if (!store.activeTaskView) return
+  try {
+    await store.updateActiveTaskView()
+    store.notify('View saved')
+  } catch (e) {
+    store.notify(e.message, true)
+  }
+}
+
+function revertActiveView() {
+  store.revertTaskView()
+}
+
+async function deleteActiveView() {
+  const view = store.activeTaskView
+  if (!view) return
+  if (!confirm(`Delete view "${view.name}"?`)) return
+  try {
+    await store.deleteTaskView(view.id)
+    syncViewQuery('')
+    store.notify('View deleted')
+  } catch (e) {
+    store.notify(e.message, true)
+  }
+}
+
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onKeydown)
@@ -650,6 +786,7 @@ onMounted(() => {
   store.loadRepositories().catch(() => {})
   store.loadProjects().catch(() => {})
   store.loadHarnesses().catch(() => {})
+  initTaskViews()
 })
 
 onBeforeUnmount(() => {
@@ -1244,6 +1381,65 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <div class="task-views-bar" role="group" aria-label="Task views">
+      <div class="pill-group task-views-tabs">
+        <button
+          type="button"
+          :class="{ active: !store.activeTaskViewId }"
+          :aria-pressed="!store.activeTaskViewId ? 'true' : 'false'"
+          @click="selectView('')"
+        >
+          All tasks
+        </button>
+        <button
+          v-for="view in store.taskViews"
+          :key="view.id"
+          type="button"
+          :class="{ active: store.activeTaskViewId === view.id }"
+          :aria-pressed="store.activeTaskViewId === view.id ? 'true' : 'false'"
+          @click="selectView(view.id)"
+        >
+          {{ view.name }}
+        </button>
+      </div>
+      <div class="task-view-actions">
+        <span v-if="store.activeTaskView && store.taskViewDirty" class="faint task-view-dirty">Unsaved changes</span>
+        <button v-if="store.activeTaskView && store.taskViewDirty" class="btn sm" type="button" @click="saveActiveView">
+          Save
+        </button>
+        <button
+          v-if="store.activeTaskView && store.taskViewDirty"
+          class="btn sm ghost"
+          type="button"
+          @click="revertActiveView"
+        >
+          Revert
+        </button>
+        <button class="btn sm ghost" type="button" @click="openCreateViewForm">Save as view</button>
+        <button v-if="store.activeTaskView" class="btn sm ghost" type="button" @click="openRenameViewForm">
+          Rename
+        </button>
+        <button v-if="store.activeTaskView" class="btn sm danger" type="button" @click="deleteActiveView">
+          Delete view
+        </button>
+      </div>
+      <form v-if="viewFormMode" class="task-view-form" @submit.prevent="submitViewForm">
+        <input
+          ref="viewNameInput"
+          v-model="viewName"
+          class="input"
+          type="text"
+          maxlength="80"
+          :placeholder="viewFormMode === 'rename' ? 'New view name' : 'View name'"
+          aria-label="View name"
+        />
+        <button class="btn sm primary" type="submit" :disabled="!viewName.trim() || viewSaving">
+          {{ viewSaving ? 'Saving…' : viewFormMode === 'rename' ? 'Rename view' : 'Save view' }}
+        </button>
+        <button class="btn sm ghost" type="button" :disabled="viewSaving" @click="cancelViewForm">Cancel</button>
+      </form>
+    </div>
+
     <section
       v-if="upcomingDeadlines.length && !store.statusFilter.length"
       class="panel deadline-panel"
@@ -1253,12 +1449,14 @@ onBeforeUnmount(() => {
         <h2>Upcoming deadlines</h2>
         <label class="faint deadline-window">
           Within
-          <select v-model.number="deadlineWindow" class="select deadline-window-select" aria-label="Deadline window">
-            <option :value="1">1 day</option>
-            <option :value="3">3 days</option>
-            <option :value="7">7 days</option>
-            <option :value="14">14 days</option>
-            <option :value="30">30 days</option>
+          <select
+            v-model.number="store.deadlineWindow"
+            class="select deadline-window-select"
+            aria-label="Deadline window"
+          >
+            <option v-for="days in TASK_VIEW_DEADLINE_WINDOWS" :key="days" :value="days">
+              {{ days }} {{ days === 1 ? 'day' : 'days' }}
+            </option>
           </select>
         </label>
       </div>

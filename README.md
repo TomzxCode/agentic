@@ -661,6 +661,8 @@ agentic task deps <task>             # the tasks linked before, after, and relat
 agentic task unlink <task> <other>
 agentic graph                        # the whole before/after DAG (nodes + edges)
 agentic tag list                     # tags in use, with task counts
+agentic view list                    # saved task list views
+agentic view create "Urgent" --config '{"group_by":"priority","sort_by":"priority"}'
 agentic stack push --title "Fix the flaky ingest test"   # add to the top (becomes current)
 agentic stack push --title "Then write the notes" --position next
 agentic stack list                   # current task first
@@ -704,7 +706,7 @@ human-readable text otherwise (`--format text`). Point it elsewhere with
 AGENTIC_API_URL=http://box:8600 agentic task list | jq '.[].id'
 ```
 
-Resources: `task`, `project`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`,
+Resources: `task`, `view`, `project`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`,
 `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, plus `health`.
 
 ### Backend

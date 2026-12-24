@@ -39,6 +39,7 @@ from .commands import (
     stack,
     tags,
     tasks,
+    views,
     webhooks,
 )
 from .runtime import CONTEXT
@@ -91,6 +92,7 @@ _COMMAND_MODULES = (
     tags,
     people,
     projects,
+    views,
     changes,
     events,
     metrics,

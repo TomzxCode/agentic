@@ -346,6 +346,30 @@ class AgenticClient:
     def update_settings(self, **fields: Any) -> dict:
         return self._request("PATCH", "/api/settings", json=_compact(fields))
 
+    # --- task views -------------------------------------------------------
+    def list_task_views(self) -> list[dict]:
+        return self._request("GET", "/api/task-views")
+
+    def get_task_view(self, view_id: str) -> dict:
+        return self._request("GET", f"/api/task-views/{view_id}")
+
+    def create_task_view(self, name: str, config: dict | None = None) -> dict:
+        body: dict[str, Any] = {"name": name}
+        if config is not None:
+            body["config"] = config
+        return self._request("POST", "/api/task-views", json=body)
+
+    def update_task_view(self, view_id: str, *, name: str | None = None, config: dict | None = None) -> dict:
+        body: dict[str, Any] = {}
+        if name is not None:
+            body["name"] = name
+        if config is not None:
+            body["config"] = config
+        return self._request("PATCH", f"/api/task-views/{view_id}", json=body)
+
+    def delete_task_view(self, view_id: str) -> None:
+        self._request("DELETE", f"/api/task-views/{view_id}")
+
     # --- tags -------------------------------------------------------------
     def list_tags(self) -> list[dict]:
         return self._request("GET", "/api/tags")

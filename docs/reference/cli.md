@@ -74,6 +74,19 @@ agentic graph                        # the whole before/after DAG (nodes and edg
 agentic tag list                     # tags in use, with task counts
 ```
 
+### Task views
+
+```bash
+agentic view list                     # saved task list views
+agentic view get <view>               # one view and its configuration
+agentic view create "Urgent" --config '{"group_by":"priority","sort_by":"priority","filters":{"priorities":["3"]}}'
+agentic view update <view> --name "Urgent now" --config '{"sort_by":"deadline"}'
+agentic view delete <view>
+```
+
+`--config` takes a JSON object with `filters`, `group_by`, `sub_group_by`, `sort_by`, `sort_dir`, `columns`, and `deadline_window` fields, matching the HTTP API's task view config.
+Omitting `--config` creates a view with the default configuration; `update` leaves the configuration unchanged when it is omitted.
+
 ### Projects
 
 ```bash
@@ -210,5 +223,5 @@ agentic-server rpc serve        # the server's JSON-RPC endpoint on its own
 
 ## Resources
 
-`agentic` exposes these top-level resources: `task`, `project`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`, `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, `graphs`, `events`, `webhooks`, `rpc`, and `health`.
+`agentic` exposes these top-level resources: `task`, `view`, `project`, `tag`, `stack`, `item`, `link`, `person`, `repository`, `worktree`, `run`, `session`, `context`, `harness`, `settings`, `change`, `metrics`, `operation`, `schedule`, `graph`, `graphs`, `events`, `webhooks`, `rpc`, and `health`.
 The Process and On call pages have no CLI command; read them over HTTP (`GET /api/process`, `POST /api/on-call/scan`).

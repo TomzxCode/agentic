@@ -114,6 +114,14 @@ export const api = {
     applyChecklists: (id) => request(`/tasks/${id}/checklist/apply`, { method: 'POST' })
   },
 
+  taskViews: {
+    list: () => request('/task-views'),
+    get: (id) => request(`/task-views/${id}`),
+    create: (body) => request('/task-views', { method: 'POST', body }),
+    update: (id, body) => request(`/task-views/${id}`, { method: 'PATCH', body }),
+    remove: (id) => request(`/task-views/${id}`, { method: 'DELETE' })
+  },
+
   checklistTemplates: {
     list: () => request('/checklist-templates'),
     create: (body) => request('/checklist-templates', { method: 'POST', body }),

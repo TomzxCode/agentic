@@ -3,6 +3,12 @@ import { api } from './api'
 import { itemStatus } from './repositories/parse'
 import { defaultTaskStatuses, parseTaskStatuses, statusEntry } from './statuses'
 import { normalizeTaskColumns } from './taskColumns'
+import {
+  DEFAULT_TASK_VIEW_DEADLINE_WINDOW,
+  captureTaskViewConfig,
+  normalizeTaskViewConfig,
+  sameTaskViewConfig
+} from './taskViews'
 
 // The grouping and sorting chosen on the tasks page are per-device view
 // preferences, so they are remembered in localStorage rather than on the server.
@@ -11,6 +17,7 @@ const SUB_GROUP_BY_KEY = 'agentic.taskSubGroup'
 const TASK_SORT_BY_KEY = 'agentic.taskSortBy'
 const TASK_SORT_DIR_KEY = 'agentic.taskSortDir'
 const TASK_COLUMNS_KEY = 'agentic.taskColumns'
+const TASK_VIEW_KEY = 'agentic.taskView'
 
 function readStored(key, fallback = '') {
   try {
@@ -34,6 +41,12 @@ function writeStored(key, value) {
 function toggleFilterValue(list, value) {
   const current = Array.isArray(list) ? list : []
   return current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value]
+}
+
+function sortTaskViews(views) {
+  return [...views].sort((a, b) =>
+    String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' })
+  )
 }
 
 function readTaskColumns() {
@@ -85,6 +98,15 @@ export const store = reactive({
   taskSortDir: readStored(TASK_SORT_DIR_KEY, 'desc'),
   // The task row fields shown on the tasks page and their order.
   taskColumns: readTaskColumns(),
+  // The upcoming deadlines window in days, captured by a task view.
+  deadlineWindow: DEFAULT_TASK_VIEW_DEADLINE_WINDOW,
+  // Saved task list views and the active one ('' is the All tasks view).
+  taskViews: [],
+  activeTaskViewId: '',
+  lastTaskViewId: readStored(TASK_VIEW_KEY),
+  // The per-device default list configuration kept while a named view is
+  // active, so selecting All tasks restores what the device had before.
+  defaultTaskViewConfig: null,
   // Set by the active task page so the palette can jump to its fields.
   focusField: null,
   // Focus-hint mode: press f to reveal a letter over each control.
@@ -92,6 +114,101 @@ export const store = reactive({
 
   async loadTasks() {
     this.tasks = await api.tasks.list()
+  },
+  async loadTaskViews() {
+    this.taskViews = await api.taskViews.list()
+    return this.taskViews
+  },
+  get activeTaskView() {
+    return this.taskViews.find((view) => view.id === this.activeTaskViewId) || null
+  },
+  get taskViewDirty() {
+    if (!this.activeTaskViewId || !this.activeTaskView) return false
+    return !sameTaskViewConfig(captureTaskViewConfig(this), this.activeTaskView.config)
+  },
+  applyTaskViewConfig(config) {
+    const normalized = normalizeTaskViewConfig(config)
+    const filters = normalized.filters
+    this.searchFilter = filters.search
+    this.tagFilter = [...filters.tags]
+    this.personFilter = [...filters.people]
+    this.statusFilter = [...filters.statuses]
+    this.priorityFilter = [...filters.priorities]
+    this.repositoryFilter = [...filters.repositories]
+    this.projectFilter = [...filters.projects]
+    this.harnessFilter = [...filters.harnesses]
+    this.modelFilter = [...filters.models]
+    this.requesterFilter = [...filters.requesters]
+    this.deadlineFilter = [...filters.deadlines]
+    this.stateFilter = [...filters.states]
+    this.groupBy = normalized.group_by
+    this.subGroupBy = normalized.sub_group_by
+    this.taskSortBy = normalized.sort_by
+    this.taskSortDir = normalized.sort_dir
+    this.taskColumns = normalized.columns.map((column) => ({ ...column }))
+    this.deadlineWindow = normalized.deadline_window
+  },
+  selectTaskView(id) {
+    const targetId = String(id || '')
+    if (!targetId) {
+      if (this.activeTaskViewId) {
+        this.activeTaskViewId = ''
+        if (this.defaultTaskViewConfig) this.applyTaskViewConfig(this.defaultTaskViewConfig)
+        this.defaultTaskViewConfig = null
+      }
+      this.lastTaskViewId = ''
+      writeStored(TASK_VIEW_KEY, '')
+      return true
+    }
+    const view = this.taskViews.find((entry) => entry.id === targetId)
+    if (!view) return false
+    if (!this.activeTaskViewId) this.defaultTaskViewConfig = captureTaskViewConfig(this)
+    this.applyTaskViewConfig(view.config)
+    this.activeTaskViewId = view.id
+    this.lastTaskViewId = view.id
+    writeStored(TASK_VIEW_KEY, view.id)
+    return true
+  },
+  revertTaskView() {
+    const view = this.activeTaskView
+    if (view) this.applyTaskViewConfig(view.config)
+  },
+  async createTaskView(name) {
+    const clean = String(name || '').trim()
+    if (!clean) throw new Error('Name is required')
+    const config = captureTaskViewConfig(this)
+    const view = await api.taskViews.create({ name: clean, config })
+    if (!this.activeTaskViewId) this.defaultTaskViewConfig = config
+    this.taskViews = sortTaskViews([...this.taskViews, view])
+    this.activeTaskViewId = view.id
+    this.lastTaskViewId = view.id
+    writeStored(TASK_VIEW_KEY, view.id)
+    return view
+  },
+  async updateActiveTaskView() {
+    const view = this.activeTaskView
+    if (!view) return null
+    const updated = await api.taskViews.update(view.id, { config: captureTaskViewConfig(this) })
+    this.taskViews = sortTaskViews(this.taskViews.map((entry) => (entry.id === updated.id ? updated : entry)))
+    return updated
+  },
+  async renameTaskView(id, name) {
+    const clean = String(name || '').trim()
+    if (!clean) throw new Error('Name is required')
+    const updated = await api.taskViews.update(id, { name: clean })
+    this.taskViews = sortTaskViews(this.taskViews.map((entry) => (entry.id === updated.id ? updated : entry)))
+    return updated
+  },
+  async deleteTaskView(id) {
+    await api.taskViews.remove(id)
+    this.taskViews = this.taskViews.filter((entry) => entry.id !== id)
+    if (this.activeTaskViewId === id) {
+      this.activeTaskViewId = ''
+      if (this.defaultTaskViewConfig) this.applyTaskViewConfig(this.defaultTaskViewConfig)
+      this.defaultTaskViewConfig = null
+      this.lastTaskViewId = ''
+      writeStored(TASK_VIEW_KEY, '')
+    }
   },
   async loadTags() {
     this.tags = await api.tags.list()
@@ -166,23 +283,23 @@ export const store = reactive({
   // the same field as the current sub-group clears the now-duplicate sub-group.
   setGroupBy(value) {
     this.groupBy = value
-    writeStored(GROUP_BY_KEY, value)
+    if (!this.activeTaskViewId) writeStored(GROUP_BY_KEY, value)
     if (value && this.subGroupBy === value) this.setSubGroupBy('')
   },
   // Set the tasks page sub-grouping and remember it for the next visit.
   setSubGroupBy(value) {
     this.subGroupBy = value === this.groupBy ? '' : value
-    writeStored(SUB_GROUP_BY_KEY, this.subGroupBy)
+    if (!this.activeTaskViewId) writeStored(SUB_GROUP_BY_KEY, this.subGroupBy)
   },
   // Set the tasks page sort field and remember it for the next visit.
   setTaskSortBy(value) {
     this.taskSortBy = value
-    writeStored(TASK_SORT_BY_KEY, value)
+    if (!this.activeTaskViewId) writeStored(TASK_SORT_BY_KEY, value)
   },
   // Set and toggle the tasks page sort direction, remembered per device.
   setTaskSortDir(value) {
     this.taskSortDir = value === 'asc' ? 'asc' : 'desc'
-    writeStored(TASK_SORT_DIR_KEY, this.taskSortDir)
+    if (!this.activeTaskViewId) writeStored(TASK_SORT_DIR_KEY, this.taskSortDir)
   },
   toggleTaskSortDir() {
     this.setTaskSortDir(this.taskSortDir === 'asc' ? 'desc' : 'asc')
@@ -192,7 +309,7 @@ export const store = reactive({
     this.taskColumns = this.taskColumns.map((column) =>
       column.id === id ? { ...column, visible: !column.visible } : column
     )
-    writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
+    if (!this.activeTaskViewId) writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
   },
   // Replace the task column display order with the dragged order.
   reorderTaskColumns(ids) {
@@ -201,11 +318,11 @@ export const store = reactive({
     const seen = new Set(ordered.map((column) => column.id))
     const next = [...ordered, ...this.taskColumns.filter((column) => !seen.has(column.id))]
     this.taskColumns = next
-    writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
+    if (!this.activeTaskViewId) writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
   },
   resetTaskColumns() {
     this.taskColumns = normalizeTaskColumns(null)
-    writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
+    if (!this.activeTaskViewId) writeStored(TASK_COLUMNS_KEY, JSON.stringify(this.taskColumns))
   },
   notify(message, isError = false) {
     this.toast = { message, isError }

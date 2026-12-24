@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, reactive } from 'vue'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 enableAutoUnmount(afterEach)
@@ -14,8 +14,15 @@ const mocks = vi.hoisted(() => ({
   tasksBulkRemove: vi.fn(),
   ganttGet: vi.fn(),
   peopleList: vi.fn(),
-  push: vi.fn()
+  taskViewsList: vi.fn(),
+  taskViewsCreate: vi.fn(),
+  taskViewsUpdate: vi.fn(),
+  taskViewsRemove: vi.fn(),
+  push: vi.fn(),
+  replace: vi.fn()
 }))
+
+const route = reactive({ fullPath: '/', path: '/', query: {} })
 
 vi.mock('../api', () => ({
   api: {
@@ -27,15 +34,25 @@ vi.mock('../api', () => ({
       bulkRemove: mocks.tasksBulkRemove
     },
     gantt: { get: mocks.ganttGet },
-    people: { list: mocks.peopleList }
+    people: { list: mocks.peopleList },
+    taskViews: {
+      list: mocks.taskViewsList,
+      create: mocks.taskViewsCreate,
+      update: mocks.taskViewsUpdate,
+      remove: mocks.taskViewsRemove
+    }
   }
 }))
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+  useRouter: () => ({ push: mocks.push, replace: mocks.replace })
+}))
 
 import TasksView from '../views/TasksView.vue'
 import { store } from '../store'
 import { TASK_COLUMNS, normalizeTaskColumns } from '../taskColumns'
+import { normalizeTaskViewConfig } from '../taskViews'
 
 const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 
@@ -79,12 +96,29 @@ beforeEach(() => {
   store.taskSortBy = 'updated'
   store.taskSortDir = 'desc'
   store.taskColumns = normalizeTaskColumns(null)
+  store.deadlineWindow = 7
+  store.taskViews = []
+  store.activeTaskViewId = ''
+  store.lastTaskViewId = ''
+  store.defaultTaskViewConfig = null
   store.tags = []
   store.people = []
   store.repositories = []
   store.projects = []
   store.harnesses = []
+  route.fullPath = '/'
+  route.path = '/'
+  route.query = {}
   localStorage.clear()
+  mocks.taskViewsList.mockReset()
+  mocks.taskViewsCreate.mockReset()
+  mocks.taskViewsUpdate.mockReset()
+  mocks.taskViewsRemove.mockReset()
+  mocks.replace.mockReset()
+  mocks.taskViewsList.mockImplementation(async () => store.taskViews)
+  mocks.replace.mockImplementation(async (to) => {
+    route.query = { ...(to?.query || {}) }
+  })
   mocks.peopleList.mockResolvedValue([])
 })
 
@@ -1230,5 +1264,182 @@ describe('TasksView', () => {
     await wrapper.findAll('.select-item .row-check')[0].setValue(true)
     await wrapper.find('input[aria-label="Select every shown task"]').setValue(true)
     expect(wrapper.text()).toContain('2 selected')
+  })
+
+  it('loads a named view from the URL, applies its settings, and returns to All tasks', async () => {
+    store.tasks = [
+      { id: 't1', status: 'open', title: 'Open Alpha', next_steps: [], updated_at: null },
+      { id: 't2', status: 'done', title: 'Done Beta', next_steps: [], updated_at: null }
+    ]
+    store.taskViews = [
+      {
+        id: 'v1',
+        name: 'Finished work',
+        config: normalizeTaskViewConfig({
+          filters: { search: 'Beta', statuses: ['done'] },
+          group_by: 'project',
+          sort_by: 'title',
+          sort_dir: 'asc',
+          columns: [{ id: 'title', visible: true }],
+          deadline_window: 14
+        })
+      }
+    ]
+    route.query = { view: 'v1' }
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+
+    expect(store.activeTaskViewId).toBe('v1')
+    expect(store.searchFilter).toBe('Beta')
+    expect(store.statusFilter).toEqual(['done'])
+    expect(store.groupBy).toBe('project')
+    expect(store.taskSortBy).toBe('title')
+    expect(store.taskSortDir).toBe('asc')
+    expect(store.taskColumns[0]).toEqual({ id: 'title', visible: true })
+    expect(store.deadlineWindow).toBe(14)
+    expect(wrapper.get('.task-views-tabs button.active').text()).toBe('Finished work')
+    expect(wrapper.findAll('.select-item .title').map((node) => node.text())).toEqual(['Done Beta'])
+
+    await wrapper
+      .findAll('.task-views-tabs button')
+      .find((button) => button.text() === 'All tasks')
+      .trigger('click')
+    await flushPromises()
+    expect(store.activeTaskViewId).toBe('')
+    expect(store.searchFilter).toBe('')
+    expect(store.statusFilter).toEqual([])
+    expect(store.groupBy).toBe('')
+    expect(store.deadlineWindow).toBe(7)
+    expect(mocks.replace).toHaveBeenCalledWith({ path: '/', query: {} })
+  })
+
+  it('edits a named view without overwriting the device default preferences', async () => {
+    store.tasks = [{ id: 't1', status: 'open', title: 'One', next_steps: [], updated_at: null }]
+    store.taskViews = [
+      {
+        id: 'v1',
+        name: 'Compact',
+        config: normalizeTaskViewConfig({
+          columns: [{ id: 'title', visible: true }]
+        })
+      }
+    ]
+    store.groupBy = 'project'
+    localStorage.setItem('agentic.taskGroup', 'project')
+    route.query = { view: 'v1' }
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    expect(store.groupBy).toBe('')
+    await openDisplay(wrapper)
+    const popup = wrapper.get('[aria-label="Display options"]')
+    const tagsOption = popup.findAll('.task-column-option').find((row) => row.text().includes('Tags'))
+    await tagsOption.get('input[type="checkbox"]').setValue(false)
+    expect(store.taskColumns.find((column) => column.id === 'tags').visible).toBe(false)
+    expect(localStorage.getItem('agentic.taskColumns')).toBeNull()
+    expect(localStorage.getItem('agentic.taskGroup')).toBe('project')
+    expect(wrapper.find('.task-view-dirty').exists()).toBe(true)
+
+    await wrapper
+      .findAll('.task-views-tabs button')
+      .find((button) => button.text() === 'All tasks')
+      .trigger('click')
+    await flushPromises()
+    expect(store.taskColumns.find((column) => column.id === 'tags').visible).toBe(true)
+    expect(store.groupBy).toBe('project')
+  })
+
+  it('falls back to All tasks when the URL names a missing view', async () => {
+    route.query = { view: 'gone' }
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+    expect(store.activeTaskViewId).toBe('')
+    expect(wrapper.get('.task-views-tabs button.active').text()).toBe('All tasks')
+    expect(mocks.replace).toHaveBeenCalledWith({ path: '/', query: {} })
+  })
+
+  it('creates a view from the current settings, saves, reverts, renames, and deletes it', async () => {
+    store.tasks = [{ id: 't1', status: 'open', title: 'One', next_steps: [], updated_at: null }]
+    mocks.taskViewsCreate.mockImplementation(async (body) => ({
+      id: 'v9',
+      name: body.name,
+      config: body.config
+    }))
+    mocks.taskViewsUpdate.mockImplementation(async (id, body) => {
+      const current = store.taskViews.find((view) => view.id === id)
+      return {
+        ...current,
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.config ? { config: body.config } : {})
+      }
+    })
+    mocks.taskViewsRemove.mockResolvedValue()
+    vi.stubGlobal('confirm', () => true)
+    const wrapper = mount(TasksView, stub)
+    await flushPromises()
+
+    store.searchFilter = 'fix'
+    store.priorityFilter = ['3']
+    await nextTick()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Save as view')
+      .trigger('click')
+    await wrapper.get('input[aria-label="View name"]').setValue('Urgent fixes')
+    await wrapper.get('.task-view-form').trigger('submit')
+    await flushPromises()
+
+    expect(mocks.taskViewsCreate).toHaveBeenCalledTimes(1)
+    const createBody = mocks.taskViewsCreate.mock.calls[0][0]
+    expect(createBody.name).toBe('Urgent fixes')
+    expect(createBody.config.filters.search).toBe('fix')
+    expect(createBody.config.filters.priorities).toEqual(['3'])
+    expect(store.activeTaskViewId).toBe('v9')
+    expect(mocks.replace).toHaveBeenCalledWith({ path: '/', query: { view: 'v9' } })
+    expect(wrapper.get('.task-views-tabs button.active').text()).toBe('Urgent fixes')
+
+    store.searchFilter = 'fix crash'
+    await nextTick()
+    expect(wrapper.find('.task-view-dirty').exists()).toBe(true)
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Save')
+      .trigger('click')
+    await flushPromises()
+    expect(mocks.taskViewsUpdate).toHaveBeenCalledWith('v9', {
+      config: expect.objectContaining({
+        filters: expect.objectContaining({ search: 'fix crash' })
+      })
+    })
+    expect(wrapper.find('.task-view-dirty').exists()).toBe(false)
+
+    store.searchFilter = 'something else'
+    await nextTick()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Revert')
+      .trigger('click')
+    expect(store.searchFilter).toBe('fix crash')
+    expect(wrapper.find('.task-view-dirty').exists()).toBe(false)
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Rename')
+      .trigger('click')
+    await wrapper.get('input[aria-label="View name"]').setValue('Renamed view')
+    await wrapper.get('.task-view-form').trigger('submit')
+    await flushPromises()
+    expect(mocks.taskViewsUpdate).toHaveBeenCalledWith('v9', { name: 'Renamed view' })
+    expect(wrapper.get('.task-views-tabs button.active').text()).toBe('Renamed view')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Delete view')
+      .trigger('click')
+    await flushPromises()
+    expect(mocks.taskViewsRemove).toHaveBeenCalledWith('v9')
+    expect(store.activeTaskViewId).toBe('')
+    expect(store.taskViews).toEqual([])
+    expect(wrapper.get('.task-views-tabs button.active').text()).toBe('All tasks')
+    expect(mocks.replace).toHaveBeenLastCalledWith({ path: '/', query: {} })
   })
 })
