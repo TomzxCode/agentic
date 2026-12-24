@@ -572,8 +572,7 @@ export const api = {
 }
 
 export function openRunStream(runId, onEvent, onClose) {
-  const es = new EventSource(`${API}/runs/${runId}/stream`)
-  es.withCredentials = true
+  const es = new EventSource(`${API}/runs/${runId}/stream`, { withCredentials: true })
   es.onmessage = (e) => {
     try {
       const data = JSON.parse(e.data)
@@ -594,8 +593,7 @@ export function openRunStream(runId, onEvent, onClose) {
 }
 
 export function openTaskStream(taskId, onEvent) {
-  const es = new EventSource(`${API}/tasks/${taskId}/stream`)
-  es.withCredentials = true
+  const es = new EventSource(`${API}/tasks/${taskId}/stream`, { withCredentials: true })
   es.onmessage = (e) => {
     try {
       onEvent(JSON.parse(e.data))
@@ -610,8 +608,7 @@ export function openTaskStream(taskId, onEvent) {
 // and when a parked task's date passes, so a page that subscribes needs no
 // manual refresh to see a change made elsewhere.
 export function openStackStream(onEvent) {
-  const es = new EventSource(`${API}/stack/stream`)
-  es.withCredentials = true
+  const es = new EventSource(`${API}/stack/stream`, { withCredentials: true })
   es.onmessage = (e) => {
     try {
       onEvent(JSON.parse(e.data))

@@ -55,15 +55,16 @@ describe('api auth requests', () => {
   it('asks EventSource connections to send credentials', () => {
     const instances = []
     class FakeEventSource {
-      constructor(url) {
+      constructor(url, options) {
         this.url = url
+        this.options = options
         instances.push(this)
       }
       close() {}
     }
     vi.stubGlobal('EventSource', FakeEventSource)
     const close = openStackStream(() => {})
-    expect(instances[0].withCredentials).toBe(true)
+    expect(instances[0].options).toEqual({ withCredentials: true })
     close()
   })
 })
