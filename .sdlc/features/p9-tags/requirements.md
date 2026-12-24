@@ -29,7 +29,6 @@ It is the foundation for tag-driven views (for example a board or a lane per tag
 | FR-3 | Must | The system shall expose the set of tags in use, each with the number of tasks that carry it, ordered by count descending and then case-insensitively by name. |
 | FR-4 | Must | The web app shall let the user add and remove tags on a task and show the task's tags. |
 | FR-5 | Must | The web app shall let the user filter the main tasks list by a tag and show each task's tags in that list; the sidebar entry shows no tags, as governed by FEAT-p10. |
-| FR-6 | Must | The web app shall let the user set tags when creating a task. |
 | FR-7 | Should | The CLI shall list tasks filtered by tag (repeatable, all must match) and list the tags in use with their counts. |
 | FR-8 | Should | Changing a task's tags shall be recorded as a timeline event with the before and after values. |
 
@@ -159,16 +158,6 @@ It is the foundation for tag-driven views (for example a board or a lane per tag
       Then every task is shown again
     ```
 
-- [ ] **FR-6**
-
-    ```gherkin
-    @FR-6
-    Scenario: Set tags when creating a task
-      Given the new task form
-      When the user enters the tag "bug" and creates the task
-      Then the created task carries the tag "bug"
-    ```
-
 - [ ] **FR-7**
 
     ```gherkin
@@ -223,7 +212,7 @@ It is the foundation for tag-driven views (for example a board or a lane per tag
     @NFR-3
     Scenario: Tag controls fit a phone
       Given a viewport 375 px wide
-      When the task detail and the new-task form are shown
+      When the task detail is shown
       Then the tag chips and the tag entry field are visible
       And no horizontal scrolling is needed to reach them
     ```

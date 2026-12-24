@@ -170,12 +170,11 @@ allow only the Google accounts you expect.
    summarize the discussion (if that run fails, use **Name & summarize** in the
    task's Context panel to retry). You can also expand "or pick from a repository",
    choose a registered repo, and pick an issue (filterable, newest first).
-   Optionally assign the task to a **project**, add **tags** to label the
-   task, and set a **deadline** (a date; the
-   time defaults to 17:00, so you usually only pick the date). Tags show as pills
-   on the task and in the sidebar; pick one in the sidebar or on the Tasks page
-   to see only the tasks that carry it. A task with a deadline shows a Due badge
-   on its row, and the Tasks page lists the ones coming up under
+   Optionally assign the task to a **project**. Add tags and set a deadline on
+   the task page later. Tags show as pills on the task and in the sidebar; pick
+   one in the sidebar or on the Tasks page to see only the tasks that carry it.
+   A task with a deadline shows a Due badge on its row, and the Tasks page lists
+   the ones coming up under
    **Upcoming deadlines** (overdue first, with a window selector). Each row on
    the Tasks page also shows its priority as a colored dot (low/medium/high/urgent).
    To defer a task, set **Waiting on** to a person (with an optional **check

@@ -94,7 +94,7 @@ agentic tag list --format json
 ### `agentic task create` / `agentic task update`
 
 **Description:** Existing commands; `--tags` (repeatable) sets the full tag list on a task.
-Serves FR-1, FR-6 (as the CLI path), and FR-8.
+Serves FR-1 and FR-8.
 
 **Synopsis:**
 
@@ -237,7 +237,6 @@ $ echo $?
 | FR-1 | `task create --tags`, `task update --tags` | The API normalizes the list on write |
 | FR-2 | `task list --tag` | Repeatable; every tag must match |
 | FR-3 | `tag list` | Returns `{name, count}`, most used first |
-| FR-6 | `task create --tags` | CLI path for setting tags at creation |
 | FR-7 | `task list --tag`, `tag list` | The CLI surface for filtering and enumeration |
 | FR-8 | `task update --tags` | The API records the before/after on the timeline |
 

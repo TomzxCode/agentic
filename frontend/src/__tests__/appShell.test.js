@@ -170,22 +170,6 @@ describe('App', () => {
     expect(wrapper.get('.side-scroll').text()).toContain('UI task')
   })
 
-  it('creates a task with tags from the modal', async () => {
-    mocks.tasksCreate.mockResolvedValue({ id: 'new3' })
-    store.tags = [{ name: 'bug', count: 1 }]
-    const wrapper = mountApp()
-    await flushPromises()
-
-    await wrapper.get('.new-task').trigger('click')
-    await wrapper.get('input[placeholder="What needs to be solved?"]').setValue('Tagged')
-    await wrapper.get('.modal .tag-input .ss-opt').trigger('click')
-    await wrapper.get('.modal .btn.primary').trigger('click')
-    await flushPromises()
-
-    expect(mocks.tasksCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Tagged', tags: ['bug'] }))
-    expect(mocks.push).toHaveBeenCalledWith('/task/new3')
-  })
-
   it('creates a task in a project without copying its executor defaults', async () => {
     mocks.tasksCreate.mockResolvedValue({ id: 'newp' })
     store.projects = [{ id: 'p1', name: 'Atlas', harness_id: 'h1', model: 'project/model' }]
@@ -233,12 +217,18 @@ describe('App', () => {
     await wrapper.get('.new-task').trigger('click')
     const create = wrapper.get('.modal .btn.primary')
     expect(create.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).not.toContain('Repositories (optional)')
+    expect(wrapper.text()).not.toContain('Deadline (optional)')
+    expect(wrapper.text()).not.toContain('Tags (optional)')
 
     await wrapper.get('input[placeholder="What needs to be solved?"]').setValue('Do the thing')
     await create.trigger('click')
     await flushPromises()
 
     expect(mocks.tasksCreate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Do the thing' }))
+    expect(mocks.tasksCreate.mock.calls[0][0]).not.toHaveProperty('repository_ids')
+    expect(mocks.tasksCreate.mock.calls[0][0]).not.toHaveProperty('deadline')
+    expect(mocks.tasksCreate.mock.calls[0][0]).not.toHaveProperty('tags')
     expect(mocks.push).toHaveBeenCalledWith('/task/new1')
     expect(wrapper.find('.modal').exists()).toBe(false)
   })

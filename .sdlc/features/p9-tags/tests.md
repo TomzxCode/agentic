@@ -50,7 +50,6 @@ Performance (NFR-4) is not asserted by a test; the phone-width check (NFR-3) is 
 | FR-3 | TC-3 |
 | FR-4 | TC-6 |
 | FR-5 | TC-7, TC-8, TC-9 |
-| FR-6 | TC-6 |
 | FR-7 | TC-2 |
 | FR-8 | TC-4 |
 | NFR-1 | TC-3 (no separate table; tags live on the task row) |

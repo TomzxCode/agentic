@@ -62,7 +62,7 @@ No external system or new dependency is introduced.
 ## CLI Design
 
 No blocking finding.
-Every user-facing functional requirement with a CLI surface appears in the traceability table: FR-1, FR-2, FR-3, FR-6, FR-7, FR-8 (FR-4 and FR-5 are web-only).
+Every user-facing functional requirement with a CLI surface appears in the traceability table: FR-1, FR-2, FR-3, FR-7, FR-8 (FR-4 and FR-5 are web-only).
 Exit codes, the stdout/stderr split, and machine-readable output are defined and consistent across commands.
 Command naming, long-option flags, and help style match the existing `agentic` CLI conventions, and the design documents that `task delete` deliberately does not prompt.
 

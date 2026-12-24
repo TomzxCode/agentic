@@ -25,7 +25,7 @@ This feature adds an optional deadline to a task, lets it be set and cleared eve
 |---|---|---|
 | FR-1 | Must | A task shall carry an optional deadline (a date and time); creating or updating a task shall set, change, or clear it, and the task representation shall return it. |
 | FR-2 | Must | The system shall list the in-flight tasks whose deadline falls within a window of days, soonest first, with overdue deadlines always included. |
-| FR-3 | Must | The web app shall let the user set, change, and clear a task's deadline from the task page, and set a deadline when creating a task. |
+| FR-3 | Must | The web app shall let the user set, change, and clear a task's deadline from the task page. |
 | FR-4 | Must | The web app shall show a task's deadline state on its row and list the upcoming deadlines on the tasks page, flagging overdue and due-soon tasks and letting the window change. |
 | FR-5 | Should | The CLI shall set and clear a task's deadline and list the upcoming deadlines within a window. |
 | FR-6 | Should | Setting, changing, or clearing a deadline shall be recorded as a timeline event with the before and after values. |
@@ -52,9 +52,9 @@ This feature adds an optional deadline to a task, lets it be set and cleared eve
 
     ```gherkin
     @FR-1
-    Scenario: Set a deadline on create
-      Given the new task form
-      When the user sets a deadline and creates the task
+    Scenario: Set a deadline on create through the API or CLI
+      Given a task created with a deadline
+      When the task is created
       Then the created task returns that deadline
 
     @FR-1

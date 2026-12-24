@@ -10,7 +10,7 @@ session_link: "http://localhost:10000/?session=ses_ecbf732d0ffed1QhZoN01LtncD"
 
 A deadline is a new nullable `deadline` column on the `Task` row, so no new table is introduced and an existing database gains the column through `db._ensure_columns()`.
 The tasks router accepts `deadline` on create and update (setting or clearing it), normalizes a timezone-naive value to UTC, records the change on the timeline like any other field, and serves the upcoming deadlines through `GET /api/tasks/deadlines`.
-The SPA adds a `DeadlinePicker` (an inline datetime editor) used on the task header and the new-task form, a due-state badge on task rows, and an "Upcoming deadlines" section on the tasks page whose window can be widened.
+The SPA adds a `DeadlinePicker` (an inline datetime editor) used on the task header, a due-state badge on task rows, and an "Upcoming deadlines" section on the tasks page whose window can be widened.
 The CLI adds `--deadline` / `--clear-deadline` to `task create` and `task update`, and a `task deadlines` command.
 
 ## Architecture
@@ -71,7 +71,7 @@ A deadline with no timezone is read as UTC, so the column always holds an aware 
 | `DeadlinePicker.vue` (new) | Inline datetime editor: shows the deadline with its due-state badge, opens a `datetime-local` input, and clears the deadline. A new deadline defaults to today at 17:00 so only the date needs picking; Enter confirms the shown value, and clicking away without a change cancels | FR-3, FR-4 |
 | `TaskView.vue` | Renders `DeadlinePicker` in the task header; saving calls `PATCH /api/tasks/{id}` with the new value; the command palette can jump to it | FR-3 |
 | `TasksView.vue` | An "Upcoming deadlines" section above the in-flight list (soonest first, overdue leading, window selector) plus a due-state badge on each in-flight row | FR-4 |
-| `App.vue` | The new-task form includes a `DeadlinePicker`; the palette gains a "Set deadline" entry for the current task | FR-3 |
+| `App.vue` | The new-task form has no deadline field; the palette gains a "Set deadline" entry for the current task | FR-3 |
 | `store.js` | `deadlineInfo(iso, now)` derives the label and tone; `formatDeadline(iso)` renders it in local time | FR-4 |
 
 The SPA computes the "Upcoming deadlines" section from the tasks it has already loaded (like the tag filter), using the same window rule as the endpoint; it does not call the endpoint, which serves the CLI.

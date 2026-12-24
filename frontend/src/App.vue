@@ -4,12 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from './api'
 import { defaultStatusValue, isClosedStatus, statusesForProject, store, timeAgo } from './store'
 import SearchSelect from './components/SearchSelect.vue'
-import RepositorySelect from './components/RepositorySelect.vue'
 import ExecutorSelect from './components/ExecutorSelect.vue'
 import ModelSelect from './components/ModelSelect.vue'
-import TagInput from './components/TagInput.vue'
 import MentionTextarea from './components/MentionTextarea.vue'
-import DeadlinePicker from './components/DeadlinePicker.vue'
 import StatusSelect from './components/StatusSelect.vue'
 import StatusIcon from './components/StatusIcon.vue'
 import PriorityIcon from './components/PriorityIcon.vue'
@@ -103,9 +100,6 @@ const draft = ref({
   priority: 2,
   harness_id: '',
   model: '',
-  tags: [],
-  deadline: null,
-  repository_ids: [],
   project_id: firstProjectId(),
   github_url: '',
   slack_url: ''
@@ -178,16 +172,6 @@ const statusOptions = computed(() =>
     iconProps: { status: status.value, label: status.label, projectId: draft.value.project_id || '' }
   }))
 )
-// Repositories of the most recently created task, offered as quick picks.
-const lastUsedRepositories = computed(() => {
-  const last = [...store.tasks].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0]
-  if (!last) return []
-  return (last.repository_ids || [])
-    .filter((id) => !(draft.value.repository_ids || []).includes(id))
-    .map((id) => store.repositories.find((r) => r.id === id))
-    .filter(Boolean)
-    .sort((a, b) => a.name.localeCompare(b.name))
-})
 const projectOptions = computed(() => store.projects.map((project) => ({ value: project.id, label: project.name })))
 const draftProject = computed(() => store.projects.find((project) => project.id === draft.value.project_id) || null)
 const draftEffectiveHarnessId = computed(() => {
@@ -299,9 +283,6 @@ function resetDraft() {
     priority: 2,
     harness_id: '',
     model: '',
-    tags: [],
-    deadline: null,
-    repository_ids: [],
     project_id: firstProjectId(),
     github_url: '',
     slack_url: ''
@@ -313,11 +294,6 @@ function resetDraft() {
   importUrl.value = ''
   importKind.value = ''
   importPrefill = { title: '', description: '' }
-}
-
-function addRepository(id) {
-  if (!id) return
-  draft.value.repository_ids = [...draft.value.repository_ids, id]
 }
 
 // Change a task's status straight from the sidebar list.
@@ -430,7 +406,6 @@ async function createTask() {
     const task = await api.tasks.create({
       ...draft.value,
       priority: Number(draft.value.priority),
-      repository_ids: [...draft.value.repository_ids],
       project_id: draft.value.project_id,
       harness_id: draft.value.harness_id || (draft.value.project_id ? null : defaultHarnessId() || null),
       model: draft.value.model || (draft.value.project_id ? null : ''),
@@ -784,34 +759,6 @@ onUnmounted(() => {
             allow-empty
             :empty-label="draftModelLabel"
           />
-        </div>
-        <div class="field">
-          <label>Deadline (optional)</label>
-          <DeadlinePicker v-model="draft.deadline" />
-        </div>
-        <div class="field">
-          <label>Tags (optional)</label>
-          <TagInput v-model="draft.tags" :suggestions="store.tags" placeholder="+ Add tag" />
-        </div>
-        <div class="field">
-          <label>Repositories (optional)</label>
-          <RepositorySelect
-            v-model="draft.repository_ids"
-            :repositories="store.repositories"
-            empty-label="none registered"
-          />
-          <div v-if="lastUsedRepositories.length" class="row" style="margin-top: 6px">
-            <span class="faint">last used:</span>
-            <button
-              v-for="repo in lastUsedRepositories"
-              :key="repo.id"
-              class="chip chip-add"
-              title="Add this repository"
-              @click="addRepository(repo.id)"
-            >
-              + {{ repo.name }}
-            </button>
-          </div>
         </div>
         <div class="row" style="justify-content: flex-end">
           <button class="btn ghost" @click="showNew = false">Cancel</button>

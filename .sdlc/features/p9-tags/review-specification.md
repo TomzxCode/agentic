@@ -25,7 +25,7 @@ Deterministic checks:
 | 4 | `api.yaml` lacked a `session_link` comment | Addressed: `# session_link: ...` is the first line (api.yaml:1), per the YAML convention. `L1 - Cited` |
 | 5 | `api.yaml` bounded `priority` without API enforcement | Addressed: `minimum`/`maximum` removed; `Task.priority` now documents "not range-validated by the API" (api.yaml:158-160), matching the plain `int` with no validator in schemas.py:223. `L1 - Cited` |
 | 6 | NFR-3, NFR-4, and the no-auth constraint were not carried into the spec | Addressed: a Non-Functional Considerations section now maps NFR-1 (data integrity) through NFR-4 (performance) plus Security/no-auth (specification.md:133-139). `L1 - Cited` |
-| 7 | Web UI behavior under-recorded | Addressed: a Web UI section maps each component to its FRs (specification.md:70-81). Verified against the code: `TagInput.vue` chips plus Enter/comma-add and Backspace-remove; `App.vue` sidebar pills, filter row, and new-task modal TagInput (App.vue:425-444, :614); `TaskView.vue` header Tags and PATCH on save (TaskView.vue:185-190, :73-84); `TasksView.vue` pills, filter row, filtered status counts; `store.js` `tags`/`tagFilter`/`loadTags`/`toggleTagFilter`; `api.js` `api.tags.list()`. `L1 - Cited` |
+| 7 | Web UI behavior under-recorded | Addressed: a Web UI section maps each component to its FRs (specification.md:70-81). Verified against the code: `TagInput.vue` chips plus Enter/comma-add and Backspace-remove; `App.vue` sidebar pills and filter row; `TaskView.vue` header Tags and PATCH on save (TaskView.vue:185-190, :73-84); `TasksView.vue` pills, filter row, filtered status counts; `store.js` `tags`/`tagFilter`/`loadTags`/`toggleTagFilter`; `api.js` `api.tags.list()`. `L1 - Cited` |
 
 ## Ambiguities
 
