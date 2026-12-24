@@ -2,141 +2,31 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
-import { REQUIRED_STATUS_VALUES, statusValueFromLabel, uniqueStatusValue } from '../statuses'
 import { store } from '../store'
 import EntityCard from '../components/EntityCard.vue'
-import ExecutorSelect from '../components/ExecutorSelect.vue'
-import ModelSelect from '../components/ModelSelect.vue'
-import RepositorySelect from '../components/RepositorySelect.vue'
 
 const router = useRouter()
 
-const draft = reactive({ name: '', description: '', harness_id: '', model: '', repository_ids: [] })
-const editingId = ref('')
-const editDraft = reactive({ name: '', description: '', harness_id: '', model: '', repository_ids: [] })
-const editStatuses = ref([])
+const draft = reactive({ name: '', description: '' })
 const busy = ref(false)
-let statusSeq = 0
-
-function statusDraft(status) {
-  return {
-    key: ++statusSeq,
-    value: status.value,
-    label: status.label,
-    emoji: status.emoji || '',
-    closed: Boolean(status.closed)
-  }
-}
-
-function requiredStatus(status) {
-  return REQUIRED_STATUS_VALUES.includes(status.value)
-}
-
-function moveStatus(list, index, delta) {
-  const target = index + delta
-  if (target < 0 || target >= list.length) return
-  const next = [...list]
-  const [row] = next.splice(index, 1)
-  next.splice(target, 0, row)
-  list.splice(0, list.length, ...next)
-}
-
-function addStatus(list) {
-  list.push({ key: ++statusSeq, value: '', label: '', emoji: '🏷️', closed: false })
-}
-
-function removeStatus(list, index) {
-  if (requiredStatus(list[index])) return
-  list.splice(index, 1)
-}
-
-function serializedStatuses(list) {
-  if (list.some((status) => !String(status.label || '').trim())) {
-    store.notify('Every status needs a label', true)
-    return null
-  }
-  const statuses = []
-  const used = new Set(list.map((status) => status.value).filter(Boolean))
-  for (const status of list) {
-    let value = status.value
-    if (!value) {
-      value = uniqueStatusValue(
-        statusValueFromLabel(status.label),
-        [...used].map((item) => ({ value: item }))
-      )
-      used.add(value)
-    }
-    statuses.push({
-      value,
-      label: String(status.label).trim(),
-      emoji: String(status.emoji || '').trim(),
-      closed: Boolean(status.closed) || REQUIRED_STATUS_VALUES.includes(value)
-    })
-  }
-  return statuses
-}
 
 async function load() {
   await store.loadProjects().catch((e) => store.notify(e.message, true))
-}
-
-function payloadFor(source, original, statuses) {
-  const body = {
-    name: source.name.trim(),
-    description: source.description,
-    repository_ids: [...(source.repository_ids || [])]
-  }
-  if (statuses) body.task_statuses = statuses
-  if (source.harness_id) body.harness_id = source.harness_id
-  else if (original?.harness_id) body.harness_id = null
-  if (source.model) body.model = source.model
-  else if (original?.model) body.model = null
-  return body
 }
 
 async function create() {
   if (!draft.name.trim() || busy.value) return
   busy.value = true
   try {
-    await api.projects.create(payloadFor(draft, null))
+    await api.projects.create({ name: draft.name.trim(), description: draft.description })
     draft.name = ''
     draft.description = ''
-    draft.harness_id = ''
-    draft.model = ''
-    draft.repository_ids = []
     await load()
     store.notify('Project added')
   } catch (e) {
     store.notify(e.message, true)
   } finally {
     busy.value = false
-  }
-}
-
-function startEdit(project) {
-  editingId.value = project.id
-  editDraft.name = project.name
-  editDraft.description = project.description || ''
-  editDraft.harness_id = project.harness_id || ''
-  editDraft.model = project.model || ''
-  editDraft.repository_ids = [...(project.repository_ids || [])]
-  const statuses = project.task_statuses?.length ? project.task_statuses : store.statuses
-  editStatuses.value = statuses.map(statusDraft)
-}
-
-async function saveEdit(project) {
-  if (!editDraft.name.trim()) {
-    store.notify('Name is required', true)
-    return
-  }
-  const statuses = serializedStatuses(editStatuses.value)
-  if (!statuses) return
-  try {
-    await api.projects.update(project.id, payloadFor(editDraft, project, statuses))
-    editingId.value = ''
-    await load()
-  } catch (e) {
-    store.notify(e.message, true)
   }
 }
 
@@ -172,9 +62,12 @@ function openTasks(project) {
   router.push('/')
 }
 
+function editProject(project) {
+  router.push(`/projects/${project.id}`)
+}
+
 onMounted(async () => {
   await store.loadHarnesses().catch(() => {})
-  await store.loadSettings().catch(() => {})
   await store.loadRepositories().catch(() => {})
   await load()
 })
@@ -195,183 +88,40 @@ onMounted(async () => {
         placeholder="Description (optional)"
         @keyup.enter="create"
       />
-    </div>
-    <div class="row" style="gap: 8px; margin-bottom: 16px; flex-wrap: wrap">
-      <ExecutorSelect
-        v-model="draft.harness_id"
-        class="grow"
-        variant="field"
-        allow-empty
-        empty-label="Default executor"
-        placeholder="Default executor"
-      />
-      <ModelSelect
-        v-model="draft.model"
-        class="grow"
-        variant="field"
-        allow-empty
-        empty-label="Executor default model"
-        placeholder="Default model"
-        :harness-id="draft.harness_id"
-      />
       <button class="btn primary" :disabled="busy || !draft.name.trim()" @click="create">
         <span v-if="busy" class="spinner"></span> Add
       </button>
     </div>
 
-    <div class="field project-repositories-new">
-      <label>Repositories</label>
-      <RepositorySelect
-        v-model="draft.repository_ids"
-        :repositories="store.repositories"
-        empty-label="Add repositories in Settings first."
-      />
-    </div>
-
     <div v-if="!store.projects.length" class="empty">No projects yet.</div>
 
-    <template v-for="project in store.projects" :key="project.id">
-      <EntityCard v-if="editingId !== project.id">
-        <template #title>
-          <span class="title">{{ project.name }}</span>
-        </template>
-        <template #actions>
-          <span v-if="project.harness_id" class="badge">{{ harnessName(project.harness_id) }}</span>
-          <span v-if="project.model" class="badge mono">{{ project.model }}</span>
-          <span v-if="project.repository_ids?.length" class="badge">
-            {{ project.repository_ids.length }} repo{{ project.repository_ids.length === 1 ? '' : 's' }}
-          </span>
-          <span class="badge">{{ project.task_count || 0 }} task{{ project.task_count === 1 ? '' : 's' }}</span>
-          <button class="btn sm ghost" @click="openTasks(project)">Tasks</button>
-          <button class="btn sm" @click="startEdit(project)">Edit</button>
-          <button class="btn sm danger" @click="remove(project)">Delete</button>
-        </template>
-        <div v-if="project.description" class="faint">{{ project.description }}</div>
-        <template #meta>
-          <div v-if="project.repository_ids?.length" class="faint mono project-repo-summary">
-            {{ project.repository_ids.map(repoName).join(' · ') }}
-          </div>
-        </template>
-      </EntityCard>
-
-      <div v-else class="item">
-        <div class="field"><label>Name</label><input v-model="editDraft.name" class="input" /></div>
-        <div class="field"><label>Description</label><input v-model="editDraft.description" class="input" /></div>
-        <div class="row" style="gap: 8px; flex-wrap: wrap">
-          <ExecutorSelect
-            v-model="editDraft.harness_id"
-            class="grow"
-            variant="field"
-            allow-empty
-            empty-label="Default executor"
-          />
-          <ModelSelect
-            v-model="editDraft.model"
-            class="grow"
-            variant="field"
-            allow-empty
-            empty-label="Executor default model"
-            :harness-id="editDraft.harness_id"
-          />
+    <EntityCard v-for="project in store.projects" :key="project.id">
+      <template #title>
+        <span class="title">{{ project.name }}</span>
+      </template>
+      <template #actions>
+        <span v-if="project.harness_id" class="badge">{{ harnessName(project.harness_id) }}</span>
+        <span v-if="project.model" class="badge mono">{{ project.model }}</span>
+        <span v-if="project.repository_ids?.length" class="badge">
+          {{ project.repository_ids.length }} repo{{ project.repository_ids.length === 1 ? '' : 's' }}
+        </span>
+        <span class="badge">{{ project.task_count || 0 }} task{{ project.task_count === 1 ? '' : 's' }}</span>
+        <button class="btn sm ghost" @click="openTasks(project)">Tasks</button>
+        <button class="btn sm" @click="editProject(project)">Edit</button>
+        <button class="btn sm danger" @click="remove(project)">Delete</button>
+      </template>
+      <div v-if="project.description" class="faint">{{ project.description }}</div>
+      <template #meta>
+        <div v-if="project.repository_ids?.length" class="faint mono project-repo-summary">
+          {{ project.repository_ids.map(repoName).join(' · ') }}
         </div>
-        <div class="field project-repositories-edit">
-          <label>Repositories</label>
-          <RepositorySelect
-            v-model="editDraft.repository_ids"
-            :repositories="store.repositories"
-            empty-label="Add repositories in Settings first."
-          />
-        </div>
-        <h2 class="project-statuses-heading">Task statuses</h2>
-        <div v-for="(status, index) in editStatuses" :key="status.key" class="status-row row">
-          <div class="status-order">
-            <button
-              class="btn sm ghost"
-              type="button"
-              title="Move up"
-              :disabled="index === 0"
-              @click="moveStatus(editStatuses, index, -1)"
-            >
-              ↑
-            </button>
-            <button
-              class="btn sm ghost"
-              type="button"
-              title="Move down"
-              :disabled="index === editStatuses.length - 1"
-              @click="moveStatus(editStatuses, index, 1)"
-            >
-              ↓
-            </button>
-          </div>
-          <input v-model="status.emoji" class="input status-emoji-input" placeholder="Emoji" aria-label="Emoji" />
-          <input v-model="status.label" class="input grow" placeholder="Status name" aria-label="Status name" />
-          <code v-if="status.value" class="faint status-value" :title="status.value">{{ status.value }}</code>
-          <label class="row status-closed" :title="requiredStatus(status) ? 'Done and Archived are always closed' : ''">
-            <input v-model="status.closed" type="checkbox" :disabled="requiredStatus(status)" />
-            Closed
-          </label>
-          <button
-            class="btn sm danger"
-            type="button"
-            title="Remove"
-            :disabled="requiredStatus(status)"
-            @click="removeStatus(editStatuses, index)"
-          >
-            ✕
-          </button>
-        </div>
-        <button class="btn" type="button" @click="addStatus(editStatuses)">Add status</button>
-        <div class="row" style="justify-content: flex-end; margin-top: 12px">
-          <button class="btn ghost" @click="editingId = ''">Cancel</button>
-          <button class="btn primary" @click="saveEdit(project)">Save</button>
-        </div>
-      </div>
-    </template>
+      </template>
+    </EntityCard>
   </div>
 </template>
 
 <style scoped>
-.status-row {
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  flex-wrap: wrap;
-}
-.status-order {
-  display: flex;
-  gap: 2px;
-}
-.status-order .btn {
-  min-width: 30px;
-  padding: 4px 6px;
-}
-.status-emoji-input {
-  width: 66px;
-  text-align: center;
-}
-.status-value {
-  font-size: 11px;
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.status-closed {
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.project-repositories-new,
-.project-repositories-edit {
-  margin-bottom: 16px;
-}
 .project-repo-summary {
   white-space: normal;
-}
-.project-statuses-heading {
-  margin: 14px 0 4px;
-  font-size: 14px;
 }
 </style>

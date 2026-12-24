@@ -6,7 +6,7 @@
 
 A developer juggling several initiatives needs a way to keep the tasks of each one together without stuffing that grouping into tags or repository groups.
 A project is a top-level grouping for work: a task belongs to at most one project, and the list shows how many tasks each project holds.
-A project can be associated to one or many repositories, listed on its card and picked when the project is created or edited.
+A project can be associated to one or many repositories, listed on its card and picked when the project is edited.
 A project can also name a default executor and model.
 New tasks created in the project keep their own executor and model null, so they inherit the project defaults instead of copying them.
 Changing the project defaults therefore updates every inheriting task.
@@ -22,10 +22,10 @@ A status still used by a task in the project cannot be removed until those tasks
 
 ### The list (`/projects`)
 
-- The new-project form starts with fields for name, description, default executor, default model, and associated repositories.
+- The new-project form only takes a name and an optional description; default executor, default model, associated repositories, and task statuses are configured later in the project's edit view.
 - Each project card shows its name, description, default executor and model badges, repository count, associated repository names, and task count, with `Tasks`, `Edit`, and `Delete`.
 - `Tasks` opens the task list filtered to that project.
-- `Edit` opens an inline form for the name, description, default executor, default model, associated repositories, and task statuses seeded from the current app statuses; use `Add status`, `↑` / `↓`, `✕`, and the emoji, label, and `Closed` controls to shape the list, then `Save` updates the project.
+- `Edit` opens the project's edit view (`/projects/{id}`) for the name, description, default executor, default model, associated repositories, and task statuses seeded from the current app statuses; use `Add status`, `↑` / `↓`, `✕`, and the emoji, label, and `Closed` controls to shape the list, then `Save` updates the project and returns to the list.
 - `Delete` removes an empty project after confirmation; a project with tasks refuses deletion until its tasks are moved or deleted.
 
 Deleting a project never deletes its tasks.
