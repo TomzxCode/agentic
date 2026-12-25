@@ -189,14 +189,14 @@ importers:
         version: 3.5.48
       vue-router:
         specifier: ^5.7.6
-        version: 5.7.6(@vue/compiler-sfc@3.5.48)(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.4(terser@5.51.2))(vue@3.5.48)
+        version: 5.7.6(@vue/compiler-sfc@3.5.48)(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.5(terser@5.51.2))(vue@3.5.48)
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0)
       '@vitejs/plugin-vue':
         specifier: ^6.1.2
-        version: 6.1.2(vite@8.4.4(terser@5.51.2))(vue@3.5.48)
+        version: 6.1.2(vite@8.4.5(terser@5.51.2))(vue@3.5.48)
       '@vitest/coverage-v8':
         specifier: ^5.0.4
         version: 5.0.4(vitest@5.0.4)
@@ -222,14 +222,14 @@ importers:
         specifier: ^3.10.3
         version: 3.10.3
       vite:
-        specifier: ^8.4.4
-        version: 8.4.4(terser@5.51.2)
+        specifier: ^8.4.5
+        version: 8.4.5(terser@5.51.2)
       vite-plugin-pwa:
         specifier: ^2.0.0
-        version: 2.0.0(vite@8.4.4(terser@5.51.2))(workbox-build@7.4.1)(workbox-window@7.4.1)
+        version: 2.0.0(vite@8.4.5(terser@5.51.2))(workbox-build@7.4.1)(workbox-window@7.4.1)
       vitest:
         specifier: ^5.0.4
-        version: 5.0.4(@vitest/coverage-v8@5.0.4)(jsdom@31.3.0)(vite@8.4.4(terser@5.51.2))
+        version: 5.0.4(@vitest/coverage-v8@5.0.4)(jsdom@31.3.0)(vite@8.4.5(terser@5.51.2))
 
 packages:
 
@@ -996,9 +996,6 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
-
-  '@rolldown/pluginutils@1.1.1':
-    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
@@ -2819,8 +2816,8 @@ packages:
       '@vite-pwa/assets-generator':
         optional: true
 
-  vite@8.4.4:
-    resolution: {integrity: sha512-UTXAyqEBRcwJNo562rfFirbxBDHRJg7RbYGBdSDsBp+UyZQqc3aOX39Mi0ga4gPT8T0/9w8lMTaDC/RTaJO+RQ==}
+  vite@8.4.5:
+    resolution: {integrity: sha512-D1pBGmAqvuYEVw9z3VK+O6fJfBwr5/C8DFo7oTls79y0gf3lLyXI1zGn8T1mQMenZtdcSPtsB6ag0VsX3sLAhA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -3904,8 +3901,6 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.5.1':
     optional: true
 
-  '@rolldown/pluginutils@1.1.1': {}
-
   '@rolldown/pluginutils@1.1.2': {}
 
   '@rollup/plugin-babel@6.1.0(@babel/core@7.29.7)(rollup@4.64.3)':
@@ -4071,10 +4066,10 @@ snapshots:
 
   '@types/web-bluetooth@0.0.21': {}
 
-  '@vitejs/plugin-vue@6.1.2(vite@8.4.4(terser@5.51.2))(vue@3.5.48)':
+  '@vitejs/plugin-vue@6.1.2(vite@8.4.5(terser@5.51.2))(vue@3.5.48)':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.4(terser@5.51.2)
+      vite: 8.4.5(terser@5.51.2)
       vue: 3.5.48
 
   '@vitest/coverage-v8@5.0.4(vitest@5.0.4)':
@@ -4087,7 +4082,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.0.4(@vitest/coverage-v8@5.0.4)(jsdom@31.3.0)(vite@8.4.4(terser@5.51.2))
+      vitest: 5.0.4(@vitest/coverage-v8@5.0.4)(jsdom@31.3.0)(vite@8.4.5(terser@5.51.2))
 
   '@vitest/istanbul-lib-coverage@1.0.2': {}
 
@@ -4095,14 +4090,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 1.0.2
 
-  '@vitest/mocker@5.0.4(vite@8.4.4(terser@5.51.2))':
+  '@vitest/mocker@5.0.4(vite@8.4.5(terser@5.51.2))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.0.4
       estree-walker: 3.0.3
       magic-string: 1.4.3
     optionalDependencies:
-      vite: 8.4.4(terser@5.51.2)
+      vite: 8.4.5(terser@5.51.2)
 
   '@vitest/spy@5.0.4': {}
 
@@ -5447,7 +5442,7 @@ snapshots:
   rolldown@1.5.1:
     dependencies:
       '@oxc-project/types': 0.163.0
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.5.1
       '@rolldown/binding-android-arm64': 1.5.1
@@ -5773,7 +5768,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unplugin@3.7.0(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.4(terser@5.51.2)):
+  unplugin@3.7.0(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.5(terser@5.51.2)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.2
@@ -5782,7 +5777,7 @@ snapshots:
     optionalDependencies:
       rolldown: 1.5.1
       rollup: 4.64.3
-      vite: 8.4.4(terser@5.51.2)
+      vite: 8.4.5(terser@5.51.2)
 
   upath@1.2.0: {}
 
@@ -5798,18 +5793,18 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vite-plugin-pwa@2.0.0(vite@8.4.4(terser@5.51.2))(workbox-build@7.4.1)(workbox-window@7.4.1):
+  vite-plugin-pwa@2.0.0(vite@8.4.5(terser@5.51.2))(workbox-build@7.4.1)(workbox-window@7.4.1):
     dependencies:
       debug: 4.4.3
       pretty-bytes: 6.1.1
       tinyglobby: 0.2.17
-      vite: 8.4.4(terser@5.51.2)
+      vite: 8.4.5(terser@5.51.2)
       workbox-build: 7.4.1
       workbox-window: 7.4.1
     transitivePeerDependencies:
       - supports-color
 
-  vite@8.4.4(terser@5.51.2):
+  vite@8.4.5(terser@5.51.2):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -5821,10 +5816,10 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       terser: 5.51.2
 
-  vitest@5.0.4(@vitest/coverage-v8@5.0.4)(jsdom@31.3.0)(vite@8.4.4(terser@5.51.2)):
+  vitest@5.0.4(@vitest/coverage-v8@5.0.4)(jsdom@31.3.0)(vite@8.4.5(terser@5.51.2)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.0.4(vite@8.4.4(terser@5.51.2))
+      '@vitest/mocker': 5.0.4(vite@8.4.5(terser@5.51.2))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -5835,7 +5830,7 @@ snapshots:
       tinybench: 6.2.2
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.4.4(terser@5.51.2)
+      vite: 8.4.5(terser@5.51.2)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@vitest/coverage-v8': 5.0.4(vitest@5.0.4)
@@ -5857,7 +5852,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  vue-router@5.7.6(@vue/compiler-sfc@3.5.48)(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.4(terser@5.51.2))(vue@3.5.48):
+  vue-router@5.7.6(@vue/compiler-sfc@3.5.48)(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.5(terser@5.51.2))(vue@3.5.48):
     dependencies:
       '@vue-macros/common': 3.1.4(vue@3.5.48)
       '@vue/devtools-api': 8.2.1
@@ -5872,12 +5867,12 @@ snapshots:
       picomatch: 4.0.7
       scule: 1.3.0
       tinyglobby: 0.2.17
-      unplugin: 3.7.0(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.4(terser@5.51.2))
+      unplugin: 3.7.0(rolldown@1.5.1)(rollup@4.64.3)(vite@8.4.5(terser@5.51.2))
       unplugin-utils: 0.3.2
       vue: 3.5.48
     optionalDependencies:
       '@vue/compiler-sfc': 3.5.48
-      vite: 8.4.4(terser@5.51.2)
+      vite: 8.4.5(terser@5.51.2)
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
