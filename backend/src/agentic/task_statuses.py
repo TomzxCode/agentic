@@ -132,10 +132,6 @@ def get_statuses_for_project_id(session: Session, project_id: str | None) -> lis
     return get_task_statuses(session)
 
 
-def get_statuses_for_task(session: Session, task: object) -> list[dict[str, object]]:
-    return get_statuses_for_project_id(session, getattr(task, "project_id", None))
-
-
 def status_values(statuses: list[dict[str, object]]) -> list[str]:
     return [str(status["value"]) for status in statuses]
 

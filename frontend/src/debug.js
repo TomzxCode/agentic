@@ -39,25 +39,6 @@ export function recordApiCall({
   if (debugStats.calls.length > 50) debugStats.calls.shift()
 }
 
-export function resetDebugStats() {
-  seenRequestIds.clear()
-  debugStats.apiCalls = 0
-  debugStats.apiTime = 0
-  debugStats.dbQueries = 0
-  debugStats.dbTime = 0
-  debugStats.lastApiDuration = 0
-  debugStats.lastDbQueries = 0
-  debugStats.lastDbTime = 0
-  debugStats.calls = []
-  debugStats.requests = []
-  debugStats.dbRequests = []
-  debugStats.cliRequests = []
-  debugStats.cliCalls = debugStats.cliRequests
-  debugStats.cliQueries = debugStats.cliRequests
-  debugStats.rpcRequests = debugStats.cliRequests
-  debugStats.rpcCalls = debugStats.cliRequests
-}
-
 export function clearApiCalls() {
   debugStats.requests = []
   debugStats.calls = []

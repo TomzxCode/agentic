@@ -315,20 +315,6 @@ def fetch_github_pull_reviewers_with_record(owner: str, repo: str, number: objec
     return PullRequestReviewers(reviewers=list(reviewers.values()), record=data)
 
 
-def fetch_github_pull_reviewers(owner: str, repo: str, number: object) -> list[dict[str, Any]] | None:
-    """The reviewers assigned to a pull request, via ``ghx``.
-
-    ghx carries the pull request's submitted reviews and the reviewers still
-    requested, so this read needs no second tool. Each reviewer appears once:
-    their latest decisive review state wins over a later plain comment, their
-    last submitted review time is kept, and a reviewer a review is still
-    requested from carries state ``PENDING`` with ``requested`` set. None when
-    the read could not run.
-    """
-    result = fetch_github_pull_reviewers_with_record(owner, repo, number)
-    return result.reviewers if result is not None else None
-
-
 def approve_github_pull_request(owner: str, repo: str, number: int | str, body: str = "") -> str | None:
     """Approve a pull request with `gh`. None on success, otherwise the error.
 
@@ -754,11 +740,6 @@ def pr_slack_link(url: str, title: str) -> str:
     for char in ("|", "<", ">"):
         title = title.replace(char, "-")
     return f"<{url}|{title}>" if title else f"<{url}>"
-
-
-def pr_review_request_message(url: str, title: str) -> str:
-    """The default Slack message a poke sends: a wave, a robot, and the PR link."""
-    return f":wave::robot_face: I would love your review on this PR: {pr_slack_link(url, title)}"
 
 
 def _mergeable_flag(record: dict[str, Any]) -> bool | None:

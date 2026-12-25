@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { itemAuthor, itemState, stateBreakdown } from '../repositories/parse'
-import {
-  groupItemsByRepository,
-  itemsForRepository,
-  filterRepositories,
-  sortRepositories,
-  repositoryRows,
-  sortItems
-} from '../repositories/rows'
+import { groupItemsByRepository, itemsForRepository, repositoryRows, sortItems } from '../repositories/rows'
 
 const repos = [
   { id: 'r1', name: 'api', remote_url: 'https://github.com/acme/api.git', path: '/src/api', default_branch: 'main' },
@@ -57,84 +50,6 @@ describe('itemsForRepository', () => {
   it('returns nothing for a repository without a GitHub remote', () => {
     const items = [{ id: 'i1', source: 'github', url: 'https://github.com/acme/api/issues/1', task_ids: ['t1'] }]
     expect(itemsForRepository(repos[2], items)).toEqual([])
-  })
-})
-
-describe('filterRepositories', () => {
-  const list = [
-    { id: 'r1', name: 'api', path: '/src/api', remote_url: 'https://github.com/acme/api.git' },
-    { id: 'r2', name: 'web', path: '/src/web', remote_url: 'git@github.com:acme/web.git' },
-    { id: 'r3', name: 'tools', path: '/src/tools', remote_url: null }
-  ]
-
-  it('matches the needle against name, path, and remote', () => {
-    expect(filterRepositories(list, { query: 'acme/api' }).map((r) => r.id)).toEqual(['r1'])
-    expect(filterRepositories(list, { query: '/src/tools' }).map((r) => r.id)).toEqual(['r3'])
-    expect(filterRepositories(list, { query: 'WEB' }).map((r) => r.id)).toEqual(['r2'])
-    expect(filterRepositories(list, { query: 'nothing' })).toEqual([])
-  })
-
-  it('filters by whether the remote is GitHub', () => {
-    expect(filterRepositories(list, { remote: 'github' }).map((r) => r.id)).toEqual(['r1', 'r2'])
-    expect(filterRepositories(list, { remote: 'other' }).map((r) => r.id)).toEqual(['r3'])
-  })
-
-  it('passes everything through with no filters', () => {
-    expect(filterRepositories(list, {})).toHaveLength(3)
-    expect(filterRepositories(null, {})).toEqual([])
-  })
-})
-
-describe('sortRepositories', () => {
-  const list = [
-    { id: 'r1', name: 'b', created_at: '2026-01-01T00:00:00Z', issue_count: 2, pull_count: 0 },
-    { id: 'r2', name: 'a', created_at: '2026-01-03T00:00:00Z', issue_count: 0, pull_count: 1 },
-    { id: 'r3', name: 'c', created_at: '2026-01-02T00:00:00Z', issue_count: 0, pull_count: 0 }
-  ]
-  const ids = (repos) => repos.map((r) => r.id)
-
-  it('sorts by name by default', () => {
-    expect(ids(sortRepositories(list))).toEqual(['r2', 'r1', 'r3'])
-    expect(ids(sortRepositories(list, 'name'))).toEqual(['r2', 'r1', 'r3'])
-  })
-
-  it('sorts by associated item count, name breaking ties', () => {
-    expect(ids(sortRepositories(list, 'items'))).toEqual(['r1', 'r2', 'r3'])
-    expect(
-      ids(
-        sortRepositories(
-          [
-            { id: 'x', name: 'z', issue_count: 1 },
-            { id: 'y', name: 'a', issue_count: 1 }
-          ],
-          'items'
-        )
-      )
-    ).toEqual(['y', 'x'])
-  })
-
-  it('sorts by when the repository was added', () => {
-    expect(ids(sortRepositories(list, 'newest'))).toEqual(['r2', 'r3', 'r1'])
-  })
-
-  it('reverses the order when the direction is desc', () => {
-    expect(ids(sortRepositories(list, 'name', 'desc'))).toEqual(['r3', 'r1', 'r2'])
-    expect(ids(sortRepositories(list, 'items', 'asc'))).toEqual(['r3', 'r2', 'r1'])
-    expect(ids(sortRepositories(list, 'newest', 'asc'))).toEqual(['r1', 'r3', 'r2'])
-  })
-
-  it('keeps ties alphabetical ascending in either direction', () => {
-    const tied = [
-      { id: 'x', name: 'z', issue_count: 1 },
-      { id: 'y', name: 'a', issue_count: 1 }
-    ]
-    expect(ids(sortRepositories(tied, 'items', 'desc'))).toEqual(['y', 'x'])
-    expect(ids(sortRepositories(tied, 'items', 'asc'))).toEqual(['y', 'x'])
-  })
-
-  it('does not reorder the input', () => {
-    sortRepositories(list, 'items')
-    expect(ids(list)).toEqual(['r1', 'r2', 'r3'])
   })
 })
 

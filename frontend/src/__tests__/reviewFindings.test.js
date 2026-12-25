@@ -5,7 +5,6 @@ import {
   defaultSelectedFindings,
   findingKey,
   findingsBySeverity,
-  findingSourceLabel,
   findingSources
 } from '../reviewFindings'
 
@@ -61,14 +60,6 @@ describe('findingSources', () => {
   it('returns nothing without findings', () => {
     expect(findingSources([])).toEqual([])
     expect(findingSources(undefined)).toEqual([])
-  })
-})
-
-describe('findingSourceLabel', () => {
-  it('gives a step its short label, or its own name when unknown', () => {
-    expect(findingSourceLabel('analyze-test-coverage')).toBe('Coverage')
-    expect(findingSourceLabel('some-new-skill')).toBe('some-new-skill')
-    expect(findingSourceLabel(null)).toBe('')
   })
 })
 

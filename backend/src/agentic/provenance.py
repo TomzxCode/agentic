@@ -13,8 +13,6 @@ environment declares, which the ACP runner sets to ``agent`` for a harness.
 
 from __future__ import annotations
 
-from collections.abc import Generator
-from contextlib import contextmanager
 from contextvars import ContextVar
 from enum import StrEnum
 
@@ -68,15 +66,6 @@ def current_client() -> OperationClient:
 
 def current_actor() -> OperationActor:
     return _context.get()[1]
-
-
-@contextmanager
-def using(client: OperationClient, actor: OperationActor) -> Generator[None]:
-    token = _context.set((client, actor))
-    try:
-        yield
-    finally:
-        _context.reset(token)
 
 
 def _record(method: str, path: str, status_code: int, client: OperationClient, actor: OperationActor) -> None:

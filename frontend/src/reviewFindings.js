@@ -44,13 +44,6 @@ export const FINDING_SOURCES = [
   { value: 'review-db-changes', label: 'DB' }
 ]
 
-// A step's short label for the source filter; its own name when the list does
-// not name it.
-export function findingSourceLabel(step) {
-  const source = FINDING_SOURCES.find((entry) => entry.value === step)
-  return source ? source.label : String(step || '')
-}
-
 // The sources that actually recorded a finding, with how many each recorded, in
 // the canonical step order. An unrecognized step follows in name order, so a
 // state file from a newer skill is still selectable.

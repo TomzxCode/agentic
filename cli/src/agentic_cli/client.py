@@ -446,9 +446,6 @@ class AgenticClient:
     def create_change(self, **fields: Any) -> dict:
         return self._request("POST", "/api/changes", json=_compact(fields))
 
-    def update_change(self, change_id: str, **fields: Any) -> dict:
-        return self._request("PATCH", f"/api/changes/{change_id}", json=_compact(fields))
-
     def transition_change(self, change_id: str, status: str) -> dict:
         return self._request("POST", f"/api/changes/{change_id}/status", json={"status": status})
 
@@ -682,9 +679,6 @@ class AgenticClient:
                 }
             ),
         )
-
-    def update_webhook_subscription(self, subscription_id: str, **fields: Any) -> dict:
-        return self._request("PATCH", f"/api/webhooks/subscriptions/{subscription_id}", json=_compact(fields))
 
     def delete_webhook_subscription(self, subscription_id: str) -> None:
         self._request("DELETE", f"/api/webhooks/subscriptions/{subscription_id}")

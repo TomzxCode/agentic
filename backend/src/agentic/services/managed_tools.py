@@ -100,17 +100,6 @@ def _answering(port: int) -> bool:
         return False
 
 
-def serve_url(tool: str) -> str:
-    """The base URL a managed tool's serve process answers on.
-
-    Its web UI is there and so is its JSON-RPC endpoint, at ``<url>/rpc``. That
-    is the port the process actually bound once this server started it, and the
-    tool's preferred port before that (a busy preferred port falls back to a free
-    one).
-    """
-    return managed_tools.url(tool)
-
-
 def _relay(stream: Any, out: Any, prefix: str) -> None:
     """Reprint a tool's output on *out*, one prefixed line at a time.
 

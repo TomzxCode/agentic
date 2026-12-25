@@ -37,11 +37,6 @@ _CHECK_INTERVAL = 64 * 1024
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 
 
-def get_log_file() -> Path | None:
-    """Return the path application logs are written to, if any."""
-    return LOG_FILE
-
-
 def debug_enabled() -> bool:
     """Whether the logger is configured to emit debug details."""
     return LOG_LEVEL <= logging.DEBUG

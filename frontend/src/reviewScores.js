@@ -77,12 +77,6 @@ export const RUBRICS = [
 
 export const RUBRIC_GROUPS = ['Assessments', 'Surface reviews', 'Review chain']
 
-const BY_STEP = new Map(RUBRICS.map((rubric) => [rubric.step, rubric]))
-
-export function rubricMeta(step) {
-  return BY_STEP.get(step) || { step, label: step, group: '', description: '' }
-}
-
 // The run's day, UTC, as YYYY-MM-DD. The API dates a run from the marker's
 // reviewed_at, which is already a UTC timestamp.
 export function runDay(run) {

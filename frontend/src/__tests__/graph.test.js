@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { edgePath, layoutGraph, wrapTitle } from '../graph'
+import { layoutGraph, wrapTitle } from '../graph'
 
 const node = (id) => ({ id, title: id })
 
@@ -49,16 +49,6 @@ describe('layoutGraph', () => {
     const { width, height } = layoutGraph([node('a'), node('b')], [])
     expect(width).toBeGreaterThan(0)
     expect(height).toBeGreaterThan(0)
-  })
-})
-
-describe('edgePath', () => {
-  it('runs from the source right edge to the target left edge', () => {
-    const from = { x: 0, y: 0, width: 100, height: 40 }
-    const to = { x: 200, y: 100, width: 100, height: 40 }
-    const path = edgePath(from, to)
-    expect(path.startsWith('M 100 20')).toBe(true)
-    expect(path.endsWith('200 120')).toBe(true)
   })
 })
 

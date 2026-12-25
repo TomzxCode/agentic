@@ -122,15 +122,3 @@ function safeUseRoute() {
     return null
   }
 }
-
-// Aliases for compatibility with different expected names.
-export const usePagePerformance = usePageLoadPerformance
-export const usePerformance = usePageLoadPerformance
-export const usePageLoad = usePageLoadPerformance
-export const useLoadPerformance = usePageLoadPerformance
-
-export function getPageLoadPerformance(...args) {
-  return readPageLoadPerformance(...args)
-}
-export const getPerformance = getPageLoadPerformance
-export const measurePageLoad = getPageLoadPerformance

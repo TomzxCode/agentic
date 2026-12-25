@@ -149,12 +149,6 @@ export function blankEdge() {
   return { id: newId('e'), source: '', sourceFieldId: '', target: '', targetInputId: '', targetFieldId: '' }
 }
 
-// A fresh definition the editor can start from.
-export function blankDefinition() {
-  const first = blankRunNode({ x: 40, y: 60 })
-  return { nodes: [first], edges: [] }
-}
-
 export function normalizeDefinition(raw) {
   const definition = {
     nodes: Array.isArray(raw?.nodes) ? raw.nodes.map((node) => normalizeNode(node)) : [],

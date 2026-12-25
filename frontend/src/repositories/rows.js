@@ -117,56 +117,6 @@ function makeRow(ghx, stored) {
   }
 }
 
-// Filter a repository list: a needle matched against the name, path, and
-// remote, plus whether the repository has a GitHub remote at all ("github") or
-// does not ("other"). An empty needle and an empty remote filter pass everything.
-export function filterRepositories(repositories, { query = '', remote = '' } = {}) {
-  const q = String(query || '')
-    .trim()
-    .toLowerCase()
-  return (repositories || []).filter((repo) => {
-    const isGithub = !!parseRemote(repo?.remote_url)
-    if (remote === 'github' && !isGithub) return false
-    if (remote === 'other' && isGithub) return false
-    if (!q) return true
-    return [repo?.name, repo?.path, repo?.remote_url].some((value) =>
-      String(value || '')
-        .toLowerCase()
-        .includes(q)
-    )
-  })
-}
-
-// The sort orders a repository list supports, with display labels. The keys are
-// direction-neutral on purpose: the separate ascending/descending toggle carries
-// the direction, so "Item count" plus "Desc" reads as "most items first".
-export const REPOSITORY_SORTS = [
-  { value: 'name', label: 'Name' },
-  { value: 'items', label: 'Item count' },
-  { value: 'newest', label: 'Date added' }
-]
-
-// The direction each order reads best in, and the one it returns to when the
-// order changes: alphabetical ascending, counts and dates descending.
-export const REPOSITORY_SORT_DIRECTIONS = { name: 'asc', items: 'desc', newest: 'desc' }
-
-// Sort a repository list: alphabetically, by associated issue and PR count, or
-// by when the repository was added, in the given direction ("asc"/"desc"; the
-// order's default when omitted). Comparators are written ascending and flipped
-// by the direction. Ties stay alphabetical ascending regardless of direction,
-// so a direction flip never scrambles equal rows.
-export function sortRepositories(repositories, sort = 'name', direction) {
-  const sign = (direction || REPOSITORY_SORT_DIRECTIONS[sort] || 'asc') === 'desc' ? -1 : 1
-  const byName = (a, b) => String(a?.name || '').localeCompare(String(b?.name || ''))
-  const items = (repo) => (repo?.issue_count || 0) + (repo?.pull_count || 0)
-  const sorted = [...(repositories || [])]
-  if (sort === 'items') sorted.sort((a, b) => (items(a) - items(b)) * sign || byName(a, b))
-  else if (sort === 'newest')
-    sorted.sort((a, b) => (new Date(a?.created_at || 0) - new Date(b?.created_at || 0)) * sign || byName(a, b))
-  else sorted.sort((a, b) => byName(a, b) * sign)
-  return sorted
-}
-
 // Merge a repository's live GitHub listing (ghx) with the stored items already
 // associated to tasks, so every issue and PR the repository has appears once.
 // A ghx row supplies the current state; a stored item supplies the task links

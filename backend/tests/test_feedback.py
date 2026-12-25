@@ -4,12 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agentic.config import settings
-from agentic.feedback_store import (
-    FEEDBACK_SECTIONS,
-    discover_feedback,
-    parse_feedback,
-    write_decision,
-)
+from agentic.feedback_store import discover_feedback, parse_feedback, write_decision
 from agentic.main import app
 
 FRONTMATTER = """---
@@ -108,7 +103,7 @@ def test_parse_feedback_reads_frontmatter_and_sections(tmp_path):
     assert item.title == "Tighten the error message"
     # Every named section in the file is captured, in the file's order (the
     # section order the view shows).
-    assert list(item.sections) == [name for name in FEEDBACK_SECTIONS if name != "Suggested change"]
+    assert list(item.sections) == ["Comment", "Analysis", "Recommended action", "Suggested reply"]
     assert "please fix this" in item.sections["Comment"]
 
 

@@ -1,6 +1,5 @@
 import { reactive } from 'vue'
 import { api } from './api'
-import { itemStatus } from './repositories/parse'
 import { defaultTaskStatuses, parseTaskStatuses, statusEntry } from './statuses'
 import { normalizeTaskColumns } from './taskColumns'
 import {
@@ -399,10 +398,6 @@ export function statusesForProject(projectId) {
   return store.statuses
 }
 
-export function statusesForTask(task) {
-  return statusesForProject(task?.project_id)
-}
-
 // Task status labels and emoji come from the configured list (the task's
 // project list when it has one). A status the configuration dropped still
 // renders (tasks in it are not silently lost): its raw value is the label.
@@ -414,43 +409,13 @@ export function statusEmoji(status, projectId) {
   return statusEntry(statusesForProject(projectId), status)?.emoji || ''
 }
 
-export function statusClass(status, projectId) {
-  const known = {
-    open: 'badge',
-    in_progress: 'badge run',
-    in_review: 'badge review',
-    rework: 'badge warn',
-    blocked_on_human: 'badge warn',
-    blocked_on_dependencies: 'badge warn',
-    merging: 'badge run',
-    done: 'badge ok',
-    cancelled: 'badge',
-    archived: 'badge'
-  }
-  if (known[status]) return known[status]
-  const entry = statusEntry(statusesForProject(projectId), status)
-  return entry && !entry.closed ? 'badge run' : 'badge'
-}
-
 export function isClosedStatus(status, projectId) {
   return Boolean(statusEntry(statusesForProject(projectId), status)?.closed)
-}
-
-export function statusValues(projectId) {
-  return statusesForProject(projectId).map((status) => status.value)
 }
 
 export function defaultStatusValue(projectId) {
   const statuses = statusesForProject(projectId)
   return statuses.find((status) => !status.closed)?.value || statuses[0]?.value || 'open'
-}
-
-export function closedStatusValues(projectId) {
-  return new Set(
-    statusesForProject(projectId)
-      .filter((status) => status.closed)
-      .map((status) => status.value)
-  )
 }
 
 // Task priority levels, 0 = low, 1 = medium, 2 = high, 3 = urgent. The store
@@ -459,15 +424,6 @@ export const PRIORITY_NAMES = { 0: 'low', 1: 'medium', 2: 'high', 3: 'urgent' }
 
 export function priorityLabel(priority) {
   return PRIORITY_NAMES[Number(priority)] || 'medium'
-}
-
-// A GitHub pull request item's display status, or null when the item is not a
-// PR or carries no fetched state. ghx reports state as OPEN / CLOSED / MERGED,
-// with a separate draft flag for an open PR.
-export function prStatus(item) {
-  const meta = item?.metadata_json || {}
-  if (item?.kind !== 'pull_request' && meta.kind !== 'pull_request') return null
-  return itemStatus(item)
 }
 
 export function timeAgo(iso) {
@@ -564,16 +520,6 @@ export function waitingInfo(task, now = Date.now()) {
   const at = followUpAt ? new Date(followUpAt).getTime() : null
   const due = at !== null && !Number.isNaN(at) && at <= now
   return { personId, name: task.waiting_on_name || null, followUpAt, due }
-}
-
-// Why a task is off the stack right now, or null when it belongs there. The
-// server applies the same rule in `stack.parked_reason`.
-export function parkedInfo(task, now = Date.now()) {
-  const snooze = snoozeInfo(task, now)
-  if (snooze) return { kind: 'snoozed', ...snooze }
-  const waiting = waitingInfo(task, now)
-  if (waiting && (!waiting.followUpAt || !waiting.due)) return { kind: 'waiting', ...waiting }
-  return null
 }
 
 export function formatDuration(ms) {

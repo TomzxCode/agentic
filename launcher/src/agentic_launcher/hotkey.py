@@ -222,13 +222,6 @@ def parse(spec: str) -> HotkeySpec:
     raise HotkeyParseError(f"unrecognized key token {key_token!r} in hotkey {spec!r}")
 
 
-def parse_or_default(spec: str, default: str) -> HotkeySpec:
-    try:
-        return parse(spec)
-    except HotkeyParseError:
-        return parse(default)
-
-
 def modifier_keys(modifier: str) -> Iterable[keyboard.Key]:
     if modifier == "ctrl":
         return (keyboard.Key.ctrl, keyboard.Key.ctrl_l, keyboard.Key.ctrl_r)

@@ -133,22 +133,12 @@ def record_cli_call(cmd, duration_ms: float, mode: str = "cli", exit_code=None) 
     return entry
 
 
-def current_state() -> dict | None:
-    return _debug_state.get()
-
-
 def recent_requests() -> list[dict]:
     return list(reversed(_recent_requests))
 
 
 def recent_cli_calls() -> list[dict]:
     return list(reversed(_recent_cli_calls))
-
-
-# Aliases for callers that name the surface differently.
-recent_cli = recent_cli_calls
-recent_rpc_calls = recent_cli_calls
-recent_cli_requests = recent_cli_calls
 
 
 @event.listens_for(engine, "before_cursor_execute")

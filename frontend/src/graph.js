@@ -122,15 +122,6 @@ export function layoutGraph(nodes, edges, options = {}) {
   }
 }
 
-export function edgePath(from, to) {
-  const x1 = from.x + from.width
-  const y1 = from.y + from.height / 2
-  const x2 = to.x
-  const y2 = to.y + to.height / 2
-  const bend = Math.max(24, Math.abs(x2 - x1) / 2)
-  return `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`
-}
-
 export function wrapTitle(title, maxChars = 24, max = 3) {
   const words = String(title || '')
     .split(/\s+/)

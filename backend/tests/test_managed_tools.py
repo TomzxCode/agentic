@@ -378,16 +378,6 @@ def test_a_tool_that_never_binds_is_reported_as_not_started(monkeypatch):
     assert manager.endpoint("ghx") == ("http://127.0.0.1:8080/rpc", "t0ken")
 
 
-def test_the_web_ui_url_follows_the_port_the_process_bound(monkeypatch):
-    monkeypatch.setattr(settings, "ghx_backend", "managed")
-    monkeypatch.setattr(managed_tools, "_free_port", lambda preferred, exclude: 18081)
-    manager = managed_tools.ManagedToolManager(spawn=_Spawn())
-    manager.start()
-    monkeypatch.setattr(managed_tools, "managed_tools", manager)
-
-    assert managed_tools.serve_url("ghx") == "http://127.0.0.1:18081"
-
-
 def test_link_url_keeps_the_configured_host_and_takes_the_bound_port(monkeypatch):
     monkeypatch.setattr(settings, "ghx_backend", "managed")
     monkeypatch.setattr(managed_tools, "_free_port", lambda preferred, exclude: 18081)

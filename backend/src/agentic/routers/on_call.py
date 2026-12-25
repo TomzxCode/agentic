@@ -14,7 +14,6 @@ from sqlmodel import Session, select
 from ..config import settings
 from ..db import engine
 from ..models.items import Association, SourceItem
-from ..models.system import Setting
 from ..services import shell
 from ..services import slack as slack_service
 from ..services.parsing import parse_slack, slack_external_id
@@ -68,29 +67,6 @@ def _find_thread_item(
             session.commit()
             session.refresh(item)
     return item
-
-
-def _load_resolved(session: Session) -> dict[str, str]:
-    row = session.get(Setting, "on_call_resolved")
-    if row is None or not row.value:
-        return {}
-    try:
-        data = json.loads(row.value)
-        return data if isinstance(data, dict) else {}
-    except (json.JSONDecodeError, TypeError):
-        return {}
-
-
-def _save_resolved(session: Session, data: dict[str, str]) -> None:
-    row = session.get(Setting, "on_call_resolved")
-    value = json.dumps(data)
-    if row is None:
-        row = Setting(key="on_call_resolved", value=value)
-    else:
-        row.value = value
-        row.updated_at = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
-    session.add(row)
-    session.commit()
 
 
 def _legacy_thread_external_ids(raw_channel: str, channel: str, thread_ts: str) -> tuple[str, ...]:
@@ -201,14 +177,6 @@ def scan_channel(payload: OnCallScanRequest) -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         slackx_base = ""
     workspace_url = slack_service.slack_workspace_url() or "https://slack.com/"
-
-    def _slack_url(ts: str) -> str:
-        return f"https://slack.com/archives/{data.get('channel') or channel}/p{ts.replace('.', '')}"
-
-    def _slackx_url(ts: str) -> str | None:
-        if not slackx_base:
-            return None
-        return f"{slackx_base.rstrip('/')}/archives/{data.get('channel') or channel}/p{ts.replace('.', '')}"
 
     # Group replies under their thread root.
     roots: dict[str, dict[str, Any]] = {}

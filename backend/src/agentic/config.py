@@ -283,9 +283,5 @@ class Settings(BaseSettings):
         self.data_dir.mkdir(parents=True, exist_ok=True)
         return f"sqlite:////{(self.data_dir / 'queue.db').as_posix().lstrip('/')}"
 
-    @property
-    def queue_path(self) -> Path:
-        return self.data_dir / "queue.db"
-
 
 settings = Settings()

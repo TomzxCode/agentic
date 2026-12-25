@@ -357,14 +357,6 @@ class ReviewQueueRead(BaseModel):
     prs: list[ReviewPrRead] = []
 
 
-class AssociationRead(ORMModel):
-    id: str
-    task_id: str
-    item_id: str
-    note: str
-    created_at: datetime
-
-
 class AssociationDetail(BaseModel):
     id: str
     note: str

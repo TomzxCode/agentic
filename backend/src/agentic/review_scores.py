@@ -45,7 +45,6 @@ GREEN_CAP = 1.0
 YELLOW_CAP = 0.75
 RED_CAP = 0.25
 
-_GREEN_VERDICTS = {"approved", "pass", "holds", "fast-track", "confirm", "right-thing", "informational"}
 _YELLOW_VERDICTS = {"partial", "partially-right", "unproven", "decide", "investigate"}
 _RED_VERDICTS = {
     "changes-requested",

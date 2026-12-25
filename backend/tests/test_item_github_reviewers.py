@@ -33,9 +33,14 @@ def _pr(client: TestClient, number: int = 42) -> dict:
     ).json()
 
 
+def _reviewers(owner: str, repo: str, number: int) -> list[dict] | None:
+    result = github.fetch_github_pull_reviewers_with_record(owner, repo, number)
+    return result.reviewers if result is not None else None
+
+
 def test_fetch_pull_reviewers_parses_states_and_pending_requests(monkeypatch):
     monkeypatch.setattr(shell, "_run_cli", lambda cmd, timeout=60: _reviews_payload())
-    reviews = github.fetch_github_pull_reviewers("acme", "api", 42)
+    reviews = _reviewers("acme", "api", 42)
     assert reviews == [
         {"login": "alice", "state": "APPROVED", "submitted_at": "2026-01-02T00:00:00Z", "requested": False},
         {"login": "bob", "state": "COMMENTED", "submitted_at": "2026-01-01T00:00:00Z", "requested": False},
@@ -57,7 +62,7 @@ def test_fetch_pull_reviewers_lists_each_reviewer_once(monkeypatch):
         }
     )
     monkeypatch.setattr(shell, "_run_cli", lambda cmd, timeout=60: payload)
-    assert github.fetch_github_pull_reviewers("acme", "api", 42) == [
+    assert _reviewers("acme", "api", 42) == [
         # A later plain comment does not undo Alice's approval; Bob's newest
         # decisive state replaces his earlier one; each keeps their last time.
         {"login": "alice", "state": "APPROVED", "submitted_at": "2026-01-04T00:00:00Z", "requested": False},
@@ -78,7 +83,7 @@ def test_fetch_pull_reviewers_marks_a_re_requested_reviewer_pending(monkeypatch)
     monkeypatch.setattr(shell, "_run_cli", lambda cmd, timeout=60: payload)
     # The reviewer reviewed before and is asked again: one row says they owe a
     # review, and still carries when they last reviewed.
-    assert github.fetch_github_pull_reviewers("acme", "api", 42) == [
+    assert _reviewers("acme", "api", 42) == [
         {"login": "alice", "state": "PENDING", "submitted_at": "2026-01-02T00:00:00Z", "requested": True},
     ]
 
@@ -100,7 +105,7 @@ def test_fetch_pull_reviewers_leaves_the_author_out(monkeypatch):
     monkeypatch.setattr(shell, "_run_cli", lambda cmd, timeout=60: payload)
     # The author cannot be poked on their own pull request, whether they left a
     # review or GitHub still lists them as a requested reviewer.
-    assert github.fetch_github_pull_reviewers("acme", "api", 42) == [
+    assert _reviewers("acme", "api", 42) == [
         {"login": "bob", "state": "APPROVED", "submitted_at": "2026-01-02T00:00:00Z", "requested": False},
         {"login": "carol", "state": "PENDING", "submitted_at": None, "requested": True},
     ]
@@ -114,13 +119,13 @@ def test_fetch_pull_reviewers_reads_through_ghx(monkeypatch):
         return _reviews_payload()
 
     monkeypatch.setattr(shell, "_run_cli", fake)
-    assert github.fetch_github_pull_reviewers("acme", "api", 42) is not None
+    assert _reviewers("acme", "api", 42) is not None
     assert seen == [["ghx", "pr", "view", "42", "--repo", "acme/api", "--json"]]
 
 
 def test_fetch_pull_reviewers_is_none_when_ghx_cannot_run(monkeypatch):
     monkeypatch.setattr(shell, "_run_cli", lambda cmd, timeout=60: None)
-    assert github.fetch_github_pull_reviewers("acme", "api", 42) is None
+    assert _reviewers("acme", "api", 42) is None
 
 
 def test_github_reviewers_endpoint_lists_reviews(monkeypatch):

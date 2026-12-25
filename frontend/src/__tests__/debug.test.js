@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { debugStats, refreshDebugRequests, resetDebugStats, clearApiCalls, clearDbQueries } from '../debug.js'
+import { debugStats, refreshDebugRequests, clearApiCalls, clearDbQueries } from '../debug.js'
 
 function snapshot(data) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => data }))
 }
 
-beforeEach(() => resetDebugStats())
+beforeEach(() => {
+  clearApiCalls()
+  clearDbQueries()
+})
 afterEach(() => vi.unstubAllGlobals())
 
 it('retains API and DB history across overlapping and empty snapshots', async () => {
@@ -33,8 +36,8 @@ it('retains history beyond 200 requests', async () => {
 })
 
 it('clears API history independently without restoring cleared entries on refresh', async () => {
-  const first = { id: 'first', db_queries: 1, queries: [{ sql: 'SELECT 1' }] }
-  const second = { id: 'second', db_queries: 2 }
+  const first = { id: 'third-first', db_queries: 1, queries: [{ sql: 'SELECT 1' }] }
+  const second = { id: 'third-second', db_queries: 2 }
   snapshot([first])
   await refreshDebugRequests()
   clearApiCalls()
@@ -47,8 +50,8 @@ it('clears API history independently without restoring cleared entries on refres
 })
 
 it('clears DB history independently without restoring cleared entries on refresh', async () => {
-  const first = { id: 'first', db_queries: 1, queries: [{ sql: 'SELECT 1' }] }
-  const second = { id: 'second', db_queries: 2 }
+  const first = { id: 'fourth-first', db_queries: 1, queries: [{ sql: 'SELECT 1' }] }
+  const second = { id: 'fourth-second', db_queries: 2 }
   snapshot([first])
   await refreshDebugRequests()
   clearDbQueries()

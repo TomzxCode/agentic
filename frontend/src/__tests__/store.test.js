@@ -5,10 +5,7 @@ import {
   formatDateTime,
   formatDeadline,
   formatDuration,
-  parkedInfo,
-  prStatus,
   snoozeInfo,
-  statusClass,
   statusDurations,
   statusEmoji,
   statusLabel,
@@ -42,7 +39,7 @@ describe('configured statuses', () => {
     store.statuses = defaultTaskStatuses()
   })
 
-  it('reads labels, emoji, and the badge style from the configured list', () => {
+  it('reads labels and emoji from the configured list', () => {
     store.statuses = [
       { value: 'deployed', label: 'Deployed', emoji: '🚀', closed: false },
       { value: 'done', label: 'Finished', emoji: '✅', closed: true },
@@ -50,25 +47,10 @@ describe('configured statuses', () => {
     ]
     expect(statusLabel('deployed')).toBe('Deployed')
     expect(statusEmoji('deployed')).toBe('🚀')
-    expect(statusClass('deployed')).toBe('badge run')
-    expect(statusClass('done')).toBe('badge ok')
   })
 })
 
-describe('statusClass', () => {
-  it('returns the badge styling for each status', () => {
-    expect(statusClass('open')).toBe('badge')
-    expect(statusClass('in_progress')).toBe('badge run')
-    expect(statusClass('in_review')).toBe('badge review')
-    expect(statusClass('rework')).toBe('badge warn')
-    expect(statusClass('blocked_on_human')).toBe('badge warn')
-    expect(statusClass('blocked_on_dependencies')).toBe('badge warn')
-    expect(statusClass('merging')).toBe('badge run')
-    expect(statusClass('done')).toBe('badge ok')
-    expect(statusClass('cancelled')).toBe('badge')
-    expect(statusClass('archived')).toBe('badge')
-  })
-
+describe('project statuses', () => {
   it('uses a project status vocabulary for its tasks', () => {
     store.projects = [
       {
@@ -86,50 +68,6 @@ describe('statusClass', () => {
     expect(statusEmoji('shipped', 'p1')).toBe('🚀')
     expect(statusLabel('ready')).toBe('ready')
     store.projects = []
-  })
-
-  it('defaults unknown statuses to the plain badge', () => {
-    expect(statusClass('weird')).toBe('badge')
-  })
-})
-
-describe('prStatus', () => {
-  const pr = (over = {}) => ({ kind: 'pull_request', metadata_json: { state: 'OPEN' }, ...over })
-
-  it('is null for non-PR items or ones without a fetched state', () => {
-    expect(prStatus(null)).toBeNull()
-    expect(prStatus({ kind: 'issue', metadata_json: { state: 'OPEN' } })).toBeNull()
-    expect(prStatus({ kind: 'pull_request', metadata_json: {} })).toBeNull()
-  })
-
-  it('maps each PR state to a label and badge class', () => {
-    expect(prStatus(pr())).toEqual({ state: 'open', label: 'Open', className: 'st-open' })
-    expect(prStatus(pr({ metadata_json: { state: 'MERGED' } }))).toEqual({
-      state: 'merged',
-      label: 'Merged',
-      className: 'st-merged'
-    })
-    expect(prStatus(pr({ metadata_json: { state: 'CLOSED' } }))).toEqual({
-      state: 'closed',
-      label: 'Closed',
-      className: 'st-closed'
-    })
-  })
-
-  it('shows an open PR flagged as a draft as Draft', () => {
-    expect(prStatus(pr({ metadata_json: { state: 'OPEN', is_draft: true } }))).toEqual({
-      state: 'draft',
-      label: 'Draft',
-      className: 'st-draft'
-    })
-  })
-
-  it('accepts the kind recorded in the fetched metadata', () => {
-    expect(prStatus({ kind: '', metadata_json: { kind: 'pull_request', state: 'MERGED' } })).toEqual({
-      state: 'merged',
-      label: 'Merged',
-      className: 'st-merged'
-    })
   })
 })
 
@@ -362,17 +300,5 @@ describe('waiting, snooze, and parking', () => {
     expect(waitingInfo({ ...waiting, follow_up_at: '2026-10-19T12:00:00Z' }, now).due).toBe(true)
     expect(waitingInfo({ ...waiting, follow_up_at: null }, now).due).toBe(false)
     expect(waitingInfo({}, now)).toBeNull()
-  })
-
-  it('parkedInfo prefers an active snooze, then an unfinished wait', () => {
-    expect(parkedInfo({ snoozed_until: '2026-10-21T12:00:00Z' }, now)).toMatchObject({ kind: 'snoozed' })
-    expect(parkedInfo({ waiting_on_person_id: 'p1', follow_up_at: '2026-10-21T12:00:00Z' }, now)).toMatchObject({
-      kind: 'waiting'
-    })
-    // No follow-up means the wait has no end until it is cleared.
-    expect(parkedInfo({ waiting_on_person_id: 'p1' }, now)).toMatchObject({ kind: 'waiting' })
-    // A passed follow-up puts the task back on the stack.
-    expect(parkedInfo({ waiting_on_person_id: 'p1', follow_up_at: '2026-10-19T12:00:00Z' }, now)).toBeNull()
-    expect(parkedInfo({}, now)).toBeNull()
   })
 })

@@ -16,10 +16,7 @@ def test_resolve_maps_declared_values_and_falls_back():
     assert provenance.resolve("desktop", "robot") == (OperationClient.api, OperationActor.human)
 
 
-def test_using_sets_and_restores_the_context():
-    assert provenance.current() == (OperationClient.api, OperationActor.human)
-    with provenance.using(OperationClient.cli, OperationActor.agent):
-        assert provenance.current() == (OperationClient.cli, OperationActor.agent)
+def test_current_defaults_to_api_and_human():
     assert provenance.current() == (OperationClient.api, OperationActor.human)
 
 

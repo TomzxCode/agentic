@@ -75,10 +75,6 @@ class WebhooksFake:
             "enabled": True if enabled is None else enabled,
         }
 
-    def update_webhook_subscription(self, subscription_id, **fields):
-        fields = {key: value for key, value in fields.items() if value is not None}
-        return {**subscription(), **fields}
-
     def delete_webhook_subscription(self, subscription_id):
         return None
 

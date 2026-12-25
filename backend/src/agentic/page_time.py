@@ -20,7 +20,6 @@ from datetime import UTC, date, datetime, time, timedelta
 from .models.system import PageVisit
 
 DEFAULT_WINDOW_DAYS = 7
-WINDOW_OPTIONS = (1, 7, 30, 90)
 
 # A visit shorter than this is a redirect or a double navigation, not time
 # spent; one longer than a day means a client lost track of the tab.

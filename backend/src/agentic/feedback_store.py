@@ -30,16 +30,6 @@ from pathlib import Path
 
 import yaml
 
-#: The order the sections are shown in, the "Comment" first. A section the file
-#: carries that is not listed here is still shown, after these.
-FEEDBACK_SECTIONS: tuple[str, ...] = (
-    "Comment",
-    "Analysis",
-    "Recommended action",
-    "Suggested reply",
-    "Suggested change",
-)
-
 #: The glob that finds the analysis files under the store root.
 FEEDBACK_GLOB = "**/pull-requests/*/feedback/*.md"
 
