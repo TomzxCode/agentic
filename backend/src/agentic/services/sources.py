@@ -18,7 +18,7 @@ from .slack import _fetch_slack
 log = structlog.get_logger(__name__)
 
 # The item sources backed by an issue/PR provider adapter.
-PROVIDER_SOURCES = ("github", "gitlab", "gitea", "linear")
+PROVIDER_SOURCES = ("github", "gitlab", "gitea", "bitbucket", "azure_devops", "jira", "linear")
 
 # How much of a file or directory listing is kept as an item's content.
 _PATH_CONTENT_LIMIT = 20_000

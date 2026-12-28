@@ -4,11 +4,26 @@ import { statusLabel, timeAgo } from '../store'
 import { changeStatusBadge } from '../changes'
 import { parseIssueUrl } from '../repositories/parse'
 
-const PROVIDER_LABELS = { github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', linear: 'Linear' }
+const PROVIDER_LABELS = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  gitea: 'Gitea',
+  bitbucket: 'Bitbucket',
+  azure_devops: 'Azure DevOps',
+  jira: 'Jira',
+  linear: 'Linear'
+}
 
 function internalIssuePath(url) {
   const parsed = url ? parseIssueUrl(url) : null
-  if (!parsed || !parsed.repo || parsed.owner.includes('/') || !/^\d+$/.test(String(parsed.number))) return ''
+  if (
+    !parsed ||
+    parsed.provider !== 'github' ||
+    !parsed.repo ||
+    parsed.owner.includes('/') ||
+    !/^\d+$/.test(String(parsed.number))
+  )
+    return ''
   const base = parsed.kind === 'pr' ? 'pr' : 'issue'
   return `/${base}/${parsed.owner}/${parsed.repo}/${parsed.number}`
 }

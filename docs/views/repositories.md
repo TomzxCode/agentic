@@ -1,6 +1,6 @@
 # Repositories
 
-`/repositories` registers the local git checkouts Agentic works in, and `/repositories/:id` shows one repository's GitHub, GitLab, or Gitea issues and pull requests overlaid with what is already linked to tasks.
+`/repositories` registers the local git checkouts Agentic works in, and `/repositories/:id` shows one repository's GitHub, GitLab, Gitea/Forgejo, Bitbucket, or Azure DevOps issues and pull requests overlaid with what is already linked to tasks.
 
 ![The repositories list, with each checkout's path, branch, issue and pull request counts, remote, and actions](../assets/views/repositories.png)
 

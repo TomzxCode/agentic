@@ -10,6 +10,7 @@ class ProviderInfo(BaseModel):
 
     name: str
     capabilities: list[str] = []
+    hosts: list[str] = []
 
 
 class ProviderItemRead(BaseModel):

@@ -142,16 +142,31 @@ def test_policies_from_settings_maps_sources_to_keys():
         "github_refresh_policy": "1d=2h",
         "gitlab_refresh_policy": "1d=3h",
         "gitea_refresh_policy": "1d=4h",
-        "linear_refresh_policy": "1d=5h",
+        "bitbucket_refresh_policy": "1d=5h",
+        "azure_devops_refresh_policy": "1d=6h",
+        "jira_refresh_policy": "1d=7h",
+        "linear_refresh_policy": "1d=8h",
     }
     assert policies_from_settings(effective) == {
         "slack": "1d=1h",
         "github": "1d=2h",
         "gitlab": "1d=3h",
         "gitea": "1d=4h",
-        "linear": "1d=5h",
+        "bitbucket": "1d=5h",
+        "azure_devops": "1d=6h",
+        "jira": "1d=7h",
+        "linear": "1d=8h",
     }
-    assert policies_from_settings({}) == {"slack": "", "github": "", "gitlab": "", "gitea": "", "linear": ""}
+    assert policies_from_settings({}) == {
+        "slack": "",
+        "github": "",
+        "gitlab": "",
+        "gitea": "",
+        "bitbucket": "",
+        "azure_devops": "",
+        "jira": "",
+        "linear": "",
+    }
 
 
 def test_describe_policy_reports_bands():

@@ -5,10 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from . import refs
+from .azure_devops import AzureDevOpsProvider
 from .base import ItemRef, Provider, ProviderError, ProviderUnsupported, RemoteRef
+from .bitbucket import BitbucketProvider
 from .gitea import GiteaProvider
 from .github import GitHubProvider
 from .gitlab import GitLabProvider
+from .jira import JiraProvider
 from .linear import LinearProvider
 
 _PROVIDERS: dict[str, Provider] = {
@@ -17,6 +20,9 @@ _PROVIDERS: dict[str, Provider] = {
         GitHubProvider(),
         GitLabProvider(),
         GiteaProvider(),
+        BitbucketProvider(),
+        AzureDevOpsProvider(),
+        JiraProvider(),
         LinearProvider(),
     )
 }
@@ -31,6 +37,10 @@ def get_provider(name: str) -> Provider:
 
 def all_providers() -> tuple[Provider, ...]:
     return tuple(_PROVIDERS.values())
+
+
+def provider_hosts(provider_name: str) -> tuple[str, ...]:
+    return refs.provider_hosts(provider_name)
 
 
 def require_capability(provider: Provider, capability: str) -> None:

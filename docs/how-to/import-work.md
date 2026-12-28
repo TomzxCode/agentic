@@ -8,7 +8,7 @@ You want a task that already carries its upstream context, instead of retyping a
 
 - A running API (see the [tutorial](../tutorials/getting-started.md)).
 - `ghx` on your `PATH` to fetch GitHub issues and pull requests.
-- A GitLab, Gitea, or Linear API token set under **Settings → Issue providers** (or through `AGENTIC_GITLAB_TOKEN`, `AGENTIC_GITEA_TOKEN`, or `AGENTIC_LINEAR_TOKEN`) to fetch issues and pull requests from those providers, with hosts for self-hosted instances.
+- A provider token set under **Settings → Issue providers** (or through the matching `AGENTIC_*_TOKEN` variable) for GitLab, Gitea/Forgejo, Bitbucket, Azure DevOps, Jira, or Linear, plus hosts for self-hosted instances. GitHub Enterprise Server hosts go under **Settings → GitHub**.
 - `slackx` on your `PATH` to fetch Slack threads.
 
 ## Steps
@@ -17,11 +17,11 @@ You want a task that already carries its upstream context, instead of retyping a
 
    ![The new-task form, with the import field at the top and a repository picker below it](../assets/new-task.png)
 
-2. Paste a GitHub, GitLab, Gitea, or Linear issue or pull request URL into the import field.
+2. Paste a GitHub, GitLab, Gitea/Forgejo, Bitbucket, Azure DevOps, Jira, or Linear issue or pull request URL into the import field.
    Agentic detects the provider from the URL, prefills the title and description, and links the issue to the task as an item.
 3. To import a Slack thread instead, paste its permalink.
    Agentic gathers the thread with `slackx` and runs an agent to name the task and summarize the discussion.
-4. To browse a repository instead of pasting, expand **or pick from a repository**, choose a registered repository on GitHub, GitLab, or Gitea, and pick an issue from the filterable, newest-first list.
+4. To browse a repository instead of pasting, expand **or pick from a repository**, choose a registered repository on GitHub, GitLab, Gitea/Forgejo, Bitbucket, or Azure DevOps, and pick an issue from the filterable, newest-first list.
 5. Save the task. Tags and a deadline can be set later on the task page.
 6. Add more context later from the task's **Items** panel: paste an issue or Slack permalink, a Google Drive doc, a URL, a note, or a path to a local file or directory.
    Agentic infers the source from what you paste.

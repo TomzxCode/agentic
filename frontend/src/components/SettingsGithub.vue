@@ -17,11 +17,16 @@ const props = defineProps({
   active: { type: Boolean, default: false }
 })
 
-const form = reactive({ github_login: '', review_scan_default: 'include' })
+const form = reactive({ github_login: '', github_hosts: '', review_scan_default: 'include' })
 const detectedLogin = ref('')
 const savingLogin = ref(false)
 const savedLogin = ref(false)
 let loginSavedTimer
+const hostsInitial = ref('')
+const savingHosts = ref(false)
+const savedHosts = ref(false)
+let hostsSavedTimer
+const reviewScanInitial = ref('include')
 
 const CACHE_INTERVAL_KEY = 'ghx_cache_refresh_interval'
 const cache = reactive({ interval: '' })
@@ -93,9 +98,12 @@ watch(
   () => props.overrides,
   (overrides) => {
     form.github_login = overrides.github_login ?? ''
+    form.github_hosts = overrides.github_hosts ?? ''
+    hostsInitial.value = form.github_hosts
     // Only show a detected value when the user has not overridden it.
     detectedLogin.value = overrides.github_login ? '' : props.effective?.github_login || ''
     form.review_scan_default = overrides.review_scan_default ?? 'include'
+    reviewScanInitial.value = form.review_scan_default
     cache.interval = overrides[CACHE_INTERVAL_KEY] ?? ''
   },
   { immediate: true }
@@ -127,6 +135,22 @@ async function saveLogin() {
   }
 }
 
+async function saveHosts() {
+  if (String(form.github_hosts ?? '').trim() === String(hostsInitial.value ?? '').trim()) return
+  savingHosts.value = true
+  try {
+    await api.settings.update({ github_hosts: form.github_hosts.trim() })
+    savedHosts.value = true
+    clearTimeout(hostsSavedTimer)
+    hostsSavedTimer = setTimeout(() => (savedHosts.value = false), 1500)
+    await store.loadSettings().catch(() => {})
+  } catch (e) {
+    store.notify(e.message, true)
+  } finally {
+    savingHosts.value = false
+  }
+}
+
 // A malformed duration is rejected by the server and reported, leaving the
 // stored value alone.
 async function saveCacheInterval() {
@@ -144,9 +168,11 @@ async function saveCacheInterval() {
 }
 
 async function saveDefault() {
+  if (form.review_scan_default === reviewScanInitial.value) return
   savingDefault.value = true
   try {
     await api.settings.update({ review_scan_default: form.review_scan_default })
+    reviewScanInitial.value = form.review_scan_default
     savedDefault.value = true
     clearTimeout(defaultSavedTimer)
     defaultSavedTimer = setTimeout(() => (savedDefault.value = false), 1500)
@@ -185,6 +211,25 @@ async function saveDefault() {
           Detected from <code>gh</code>: <code>{{ detectedLogin }}</code>.
         </template>
         Leave blank to use that, or set a login to override it.
+      </p>
+    </div>
+
+    <div class="field">
+      <label>
+        GitHub hosts
+        <span v-if="savingHosts" class="faint">saving…</span>
+        <span v-else-if="savedHosts" class="faint">saved</span>
+      </label>
+      <input
+        v-model="form.github_hosts"
+        class="input"
+        placeholder="github.com"
+        aria-label="GitHub hosts"
+        @blur="saveHosts"
+      />
+      <p class="faint" style="margin: 4px 0 0">
+        Comma-separated hostnames, including GitHub Enterprise Server instances. Authenticate enterprise hosts with
+        <code>gh auth login --hostname &lt;host&gt;</code> and <code>ghx</code>.
       </p>
     </div>
 

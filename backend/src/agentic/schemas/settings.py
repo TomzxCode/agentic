@@ -28,10 +28,19 @@ class SettingsRead(BaseModel):
 
 class SettingsUpdate(BaseModel):
     github_login: str | None = None
+    github_hosts: str | None = None
     gitlab_token: str | None = None
     gitlab_hosts: str | None = None
     gitea_token: str | None = None
     gitea_hosts: str | None = None
+    bitbucket_username: str | None = None
+    bitbucket_token: str | None = None
+    bitbucket_hosts: str | None = None
+    azure_devops_token: str | None = None
+    azure_devops_hosts: str | None = None
+    jira_email: str | None = None
+    jira_token: str | None = None
+    jira_hosts: str | None = None
     linear_token: str | None = None
     openchamber_url: str | None = None
     openchamber_session_path: str | None = None
@@ -62,6 +71,9 @@ class SettingsUpdate(BaseModel):
     github_refresh_policy: str | None = None
     gitlab_refresh_policy: str | None = None
     gitea_refresh_policy: str | None = None
+    bitbucket_refresh_policy: str | None = None
+    azure_devops_refresh_policy: str | None = None
+    jira_refresh_policy: str | None = None
     linear_refresh_policy: str | None = None
     # How often the background job runs `ghx cache` ("15m", "1h"; empty
     # disables the scheduled pass). Pages read ghx's cache; the Refresh section

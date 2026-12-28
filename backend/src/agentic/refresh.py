@@ -33,7 +33,7 @@ _DURATION_RE = re.compile(r"(?P<value>\d+(?:\.\d+)?)\s*(?P<unit>[smhdw])", re.IG
 _UNIT_SECONDS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
 
 # Sources whose content comes from a remote service, so a refresh actually does work.
-REFRESHABLE_SOURCES = ("slack", "github", "gitlab", "gitea", "linear")
+REFRESHABLE_SOURCES = ("slack", "github", "gitlab", "gitea", "bitbucket", "azure_devops", "jira", "linear")
 
 # The setting key that holds each source's policy, so the router, the background
 # loop, and the CLI agree on where a source's schedule is configured.
@@ -42,6 +42,9 @@ POLICY_SETTING_KEYS = {
     "github": "github_refresh_policy",
     "gitlab": "gitlab_refresh_policy",
     "gitea": "gitea_refresh_policy",
+    "bitbucket": "bitbucket_refresh_policy",
+    "azure_devops": "azure_devops_refresh_policy",
+    "jira": "jira_refresh_policy",
     "linear": "linear_refresh_policy",
 }
 

@@ -65,7 +65,14 @@ function itemAppUrl(item) {
   const repository = repositoryFor(item)
   if (!repository) return null
   const parsed = parseIssueUrl(item?.url)
-  if (!parsed || parsed.owner.includes('/') || !parsed.repo || !/^\d+$/.test(String(parsed.number))) return null
+  if (
+    !parsed ||
+    parsed.provider !== 'github' ||
+    parsed.owner.includes('/') ||
+    !parsed.repo ||
+    !/^\d+$/.test(String(parsed.number))
+  )
+    return null
   return parsed.kind === 'pr'
     ? `/pr/${parsed.owner}/${parsed.repo}/${parsed.number}`
     : `/issue/${parsed.owner}/${parsed.repo}/${parsed.number}`

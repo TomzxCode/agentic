@@ -13,7 +13,7 @@ import structlog
 
 from ..parallel import run_parallel
 from . import shell
-from .parsing import parse_github
+from .parsing import parse_github, parse_issue_url
 
 log = structlog.get_logger(__name__)
 
@@ -29,12 +29,33 @@ def github_owner_repo(value: str | None) -> tuple[str, str] | None:
     return match.group(1), match.group(2)
 
 
-def list_github_issues(owner: str, repo: str, state: str = "open", limit: int = 20) -> list[dict[str, Any]] | None:
+def _repo_spec(owner: str, repo: str, host: str = "github.com") -> str:
+    """The repository selector gh and ghx take (host-prefixed off github.com)."""
+    host = (host or "github.com").strip().lower()
+    if host == "github.com":
+        return f"{owner}/{repo}"
+    return f"{host}/{owner}/{repo}"
+
+
+def list_github_issues(
+    owner: str, repo: str, state: str = "open", limit: int = 20, host: str = "github.com"
+) -> list[dict[str, Any]] | None:
     """List issues for a repository via ghx. None on failure."""
     limit = max(1, min(limit, 1000))
     # ghx's --json is a boolean that emits the whole object list.
     raw = shell._run_cli(
-        ["ghx", "issue", "list", "--repo", f"{owner}/{repo}", "--state", state, "--limit", str(limit), "--json"],
+        [
+            "ghx",
+            "issue",
+            "list",
+            "--repo",
+            _repo_spec(owner, repo, host),
+            "--state",
+            state,
+            "--limit",
+            str(limit),
+            "--json",
+        ],
         timeout=60,
     )
     if not raw:
@@ -55,7 +76,9 @@ def list_github_issues(owner: str, repo: str, state: str = "open", limit: int = 
     return issues
 
 
-def list_github_pulls(owner: str, repo: str, state: str = "open", limit: int = 100) -> list[dict[str, Any]] | None:
+def list_github_pulls(
+    owner: str, repo: str, state: str = "open", limit: int = 100, host: str = "github.com"
+) -> list[dict[str, Any]] | None:
     """List a repository's pull requests via ghx. None on failure."""
     limit = max(1, min(limit, 1000))
     raw = shell._run_cli(
@@ -64,7 +87,7 @@ def list_github_pulls(owner: str, repo: str, state: str = "open", limit: int = 1
             "pr",
             "list",
             "--repo",
-            f"{owner}/{repo}",
+            _repo_spec(owner, repo, host),
             "--state",
             state,
             "--limit",
@@ -102,7 +125,9 @@ def list_github_pulls(owner: str, repo: str, state: str = "open", limit: int = 1
     return pulls
 
 
-def refresh_github_cache(owner: str, repo: str, timeout: int = 300, types: str = "both") -> bool:
+def refresh_github_cache(
+    owner: str, repo: str, timeout: int = 300, types: str = "both", host: str = "github.com"
+) -> bool:
     """Refresh a repository's issues and PRs through ghx.
 
     ``ghx cache`` runs a delta fetch from the last cache write, so an unchanged
@@ -117,7 +142,7 @@ def refresh_github_cache(owner: str, repo: str, timeout: int = 300, types: str =
     hours, so a caller on a request path checks ``list_cached_repositories``
     first.
     """
-    argv = ["ghx", "cache", "--repo", f"{owner}/{repo}"]
+    argv = ["ghx", "cache", "--repo", _repo_spec(owner, repo, host)]
     if types != "both":
         argv += ["--type", types]
     return shell._run_cli(argv, timeout=timeout) is not None
@@ -159,7 +184,9 @@ def list_cached_repositories(timeout: int = 30) -> set[str] | None:
     return cached
 
 
-def list_github_repo_items(owner: str, repo: str, state: str = "all", limit: int = 1000) -> dict[str, Any] | None:
+def list_github_repo_items(
+    owner: str, repo: str, state: str = "all", limit: int = 1000, host: str = "github.com"
+) -> dict[str, Any] | None:
     """Every issue and pull request of a repository via ghx, tagged with its kind.
 
     Returns ``{"items": [...], "failed": [...]}`` where ``failed`` names each
@@ -169,8 +196,8 @@ def list_github_repo_items(owner: str, repo: str, state: str = "all", limit: int
     """
     issues, pulls = run_parallel(
         [
-            lambda: list_github_issues(owner, repo, state=state, limit=limit),
-            lambda: list_github_pulls(owner, repo, state=state, limit=limit),
+            lambda: list_github_issues(owner, repo, state=state, limit=limit, host=host),
+            lambda: list_github_pulls(owner, repo, state=state, limit=limit, host=host),
         ]
     )
     if issues is None and pulls is None:
@@ -187,10 +214,12 @@ def list_github_repo_items(owner: str, repo: str, state: str = "all", limit: int
     return {"items": listed_issues + list(pulls or []), "failed": failed}
 
 
-def fetch_github_issue(owner: str, repo: str, number: object, kind: str = "issue") -> dict[str, Any] | None:
+def fetch_github_issue(
+    owner: str, repo: str, number: object, kind: str = "issue", host: str = "github.com"
+) -> dict[str, Any] | None:
     """Fetch a single issue or PR via ghx. None on failure."""
     sub = "pr" if kind == "pull_request" else "issue"
-    raw = shell._run_cli(["ghx", sub, "view", str(number), "--repo", f"{owner}/{repo}", "--json"])
+    raw = shell._run_cli(["ghx", sub, "view", str(number), "--repo", _repo_spec(owner, repo, host), "--json"])
     if not raw:
         return None
     data = json.loads(raw)
@@ -238,10 +267,10 @@ class PullRequestReviewers:
     record: dict[str, Any]
 
 
-def fetch_github_pull_record(owner: str, repo: str, number: object) -> dict[str, Any] | None:
+def fetch_github_pull_record(owner: str, repo: str, number: object, host: str = "github.com") -> dict[str, Any] | None:
     """One pull request's raw ghx record, or None when the read could not run."""
     raw = shell._run_cli(
-        ["ghx", "pr", "view", str(number), "--repo", f"{owner}/{repo}", "--json"],
+        ["ghx", "pr", "view", str(number), "--repo", _repo_spec(owner, repo, host), "--json"],
         timeout=60,
     )
     if not raw:
@@ -253,21 +282,25 @@ def fetch_github_pull_record(owner: str, repo: str, number: object) -> dict[str,
     return data if isinstance(data, dict) else None
 
 
-def fetch_github_pull_review_reference(owner: str, repo: str, number: object) -> datetime | None:
+def fetch_github_pull_review_reference(
+    owner: str, repo: str, number: object, host: str = "github.com"
+) -> datetime | None:
     """When the pull request's review wait started, or None when it is unknown.
 
     This is the latest ready-for-review event, falling back to the opening time,
     the same reference the review SLOs use.
     """
-    record = fetch_github_pull_record(owner, repo, number)
+    record = fetch_github_pull_record(owner, repo, number, host=host)
     if record is None:
         return None
     return _optional_instant(_ready_for_review_at(record)) or _optional_instant(record.get("createdAt"))
 
 
-def fetch_github_pull_reviewers_with_record(owner: str, repo: str, number: object) -> PullRequestReviewers | None:
+def fetch_github_pull_reviewers_with_record(
+    owner: str, repo: str, number: object, host: str = "github.com"
+) -> PullRequestReviewers | None:
     """A pull request's reviewers and the raw ghx record, or None on failure."""
-    data = fetch_github_pull_record(owner, repo, number)
+    data = fetch_github_pull_record(owner, repo, number, host=host)
     if data is None:
         return None
     author = str((data.get("author") or {}).get("login") or "").strip().lower()
@@ -315,7 +348,9 @@ def fetch_github_pull_reviewers_with_record(owner: str, repo: str, number: objec
     return PullRequestReviewers(reviewers=list(reviewers.values()), record=data)
 
 
-def approve_github_pull_request(owner: str, repo: str, number: int | str, body: str = "") -> str | None:
+def approve_github_pull_request(
+    owner: str, repo: str, number: int | str, body: str = "", host: str = "github.com"
+) -> str | None:
     """Approve a pull request with `gh`. None on success, otherwise the error.
 
     ghx reads from its cache and has no direct approve command, so this write
@@ -323,7 +358,7 @@ def approve_github_pull_request(owner: str, repo: str, number: int | str, body: 
     request's review decision: an approval from the user does not make it
     APPROVED while another required review is missing.
     """
-    cmd = ["gh", "pr", "review", str(number), "--repo", f"{owner}/{repo}", "--approve"]
+    cmd = ["gh", "pr", "review", str(number), "--repo", _repo_spec(owner, repo, host), "--approve"]
     if body.strip():
         cmd += ["--body", body]
     result = shell.run_cli_raw(cmd)
@@ -337,7 +372,9 @@ def approve_github_pull_request(owner: str, repo: str, number: int | str, body: 
     return None
 
 
-def comment_github_pull_request(owner: str, repo: str, number: int | str, body: str) -> str | None:
+def comment_github_pull_request(
+    owner: str, repo: str, number: int | str, body: str, host: str = "github.com"
+) -> str | None:
     """Add a top-level comment to a pull request with `ghx`. None on success.
 
     ghx writes the comment and keeps it in its own cache, so the conversation
@@ -345,7 +382,7 @@ def comment_github_pull_request(owner: str, repo: str, number: int | str, body: 
     returns the reason instead of reading as a silent success.
     """
     result = shell.run_cli_raw(
-        ["ghx", "pr", "comment", str(number), "--repo", f"{owner}/{repo}", "--body", body],
+        ["ghx", "pr", "comment", str(number), "--repo", _repo_spec(owner, repo, host), "--body", body],
     )
     if result is None:
         log.info("github pull comment failed", error="ghx is not installed")
@@ -357,14 +394,16 @@ def comment_github_pull_request(owner: str, repo: str, number: int | str, body: 
     return None
 
 
-def create_github_issue(owner: str, repo: str, title: str, body: str = "") -> dict[str, Any] | None:
+def create_github_issue(
+    owner: str, repo: str, title: str, body: str = "", host: str = "github.com"
+) -> dict[str, Any] | None:
     """Create an issue in a repository with `gh`. None on failure.
 
     ghx has no issue-create command, so creating one goes through `gh` instead.
     `gh issue create` prints the new issue's URL.
     """
     result = shell.run_cli_raw(
-        ["gh", "issue", "create", "--repo", f"{owner}/{repo}", "--title", title, "--body", body],
+        ["gh", "issue", "create", "--repo", _repo_spec(owner, repo, host), "--title", title, "--body", body],
     )
     if result is None:
         log.info("github issue create failed", error="gh is not installed")
@@ -373,11 +412,13 @@ def create_github_issue(owner: str, repo: str, title: str, body: str = "") -> di
         log.info("github issue create failed", error=result.stderr.strip())
         return None
     url = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else ""
-    parsed = parse_github(url)
-    if not parsed:
+    parsed = parse_github(url) or parse_issue_url(url)
+    match = re.search(r"/(\d+)(?:/|$)", url)
+    number = parsed["number"] if parsed else (match.group(1) if match else None)
+    if number is None:
         return None
     return {
-        "number": int(parsed["number"]),
+        "number": int(number),
         "title": title,
         "url": url,
         "state": "OPEN",
@@ -725,9 +766,11 @@ def _ready_to_merge(row: dict[str, Any]) -> bool:
     )
 
 
-def fetch_pull_row(owner: str, repo: str, number: object, login: str = "") -> dict[str, Any] | None:
+def fetch_pull_row(
+    owner: str, repo: str, number: object, login: str = "", host: str = "github.com"
+) -> dict[str, Any] | None:
     """One pull request as a row with its current state, or None when unreadable."""
-    record = fetch_github_pull_record(owner, repo, number)
+    record = fetch_github_pull_record(owner, repo, number, host=host)
     if record is None:
         return None
     return _pull_row(record, f"{owner}/{repo}", login)
@@ -1177,10 +1220,10 @@ def fetch_github_cycle_time(
 
 
 def _fetch_github(url: str, result: dict[str, Any]) -> None:
-    parsed = parse_github(url)
-    if not parsed:
+    parsed = parse_issue_url(url)
+    if not parsed or parsed["provider"] != "github":
         return
-    issue = fetch_github_issue(parsed["owner"], parsed["repo"], parsed["number"], parsed["kind"])
+    issue = fetch_github_issue(parsed["owner"], parsed["repo"], parsed["number"], parsed["kind"], host=parsed["host"])
     if issue is None:
         if not shell._cli_available("ghx"):
             result["error"] = "ghx is not installed; install it to fetch GitHub issues and pull requests"

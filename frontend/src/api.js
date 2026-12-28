@@ -464,6 +464,35 @@ export const api = {
     }
   },
 
+  providers: {
+    list: () => request('/providers'),
+    item: (url) => request(`/providers/item?${new URLSearchParams({ url }).toString()}`),
+    issues: ({ repository_id, provider, host, owner, repo, state = 'open', limit = 20 } = {}) => {
+      const qs = new URLSearchParams()
+      if (repository_id) qs.set('repository_id', repository_id)
+      if (provider) qs.set('provider', provider)
+      if (host) qs.set('host', host)
+      if (owner) qs.set('owner', owner)
+      if (repo) qs.set('repo', repo)
+      qs.set('state', state)
+      qs.set('limit', String(limit))
+      return request(`/providers/issues?${qs.toString()}`)
+    },
+    createIssue: (body) => request('/providers/issues', { method: 'POST', body }),
+    repository: ({ repository_id, provider, host, owner, repo, state = 'all', limit = 1000 } = {}) => {
+      const qs = new URLSearchParams()
+      if (repository_id) qs.set('repository_id', repository_id)
+      if (provider) qs.set('provider', provider)
+      if (host) qs.set('host', host)
+      if (owner) qs.set('owner', owner)
+      if (repo) qs.set('repo', repo)
+      qs.set('state', state)
+      qs.set('limit', String(limit))
+      return request(`/providers/repository?${qs.toString()}`)
+    },
+    commentPull: (body) => request('/providers/pull/comment', { method: 'POST', body })
+  },
+
   github: {
     issues: ({ repository_id, owner, repo, state = 'open', limit = 20 } = {}) => {
       const qs = new URLSearchParams()

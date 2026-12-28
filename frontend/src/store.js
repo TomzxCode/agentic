@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { api } from './api'
+import { setProviderHosts } from './repositories/parse'
 import { defaultTaskStatuses, parseTaskStatuses, statusEntry } from './statuses'
 import { normalizeTaskColumns } from './taskColumns'
 import {
@@ -234,6 +235,13 @@ export const store = reactive({
   },
   async loadSettings() {
     this.settings = (await api.settings.get()).effective
+    if (typeof api.providers?.list === 'function') {
+      try {
+        setProviderHosts(await api.providers.list())
+      } catch {
+        // Provider hosts are best effort; built-in hostnames still parse.
+      }
+    }
     this.statuses = parseTaskStatuses(this.settings.task_statuses)
     const known = new Set(this.statuses.map((status) => status.value))
     if (this.statusFilter.some((status) => !known.has(status))) {
@@ -378,7 +386,10 @@ export async function resolveSlackNames(values = []) {
 export const SOURCE_LABELS = {
   github: 'GitHub',
   gitlab: 'GitLab',
-  gitea: 'Gitea',
+  gitea: 'Gitea / Forgejo',
+  bitbucket: 'Bitbucket',
+  azure_devops: 'Azure DevOps',
+  jira: 'Jira',
   linear: 'Linear',
   slack: 'Slack',
   gdrive: 'Google Drive',
@@ -388,7 +399,21 @@ export const SOURCE_LABELS = {
   file: 'Path'
 }
 
-export const SOURCE_ORDER = ['github', 'gitlab', 'gitea', 'linear', 'slack', 'gdrive', 'url', 'note', 'commit', 'file']
+export const SOURCE_ORDER = [
+  'github',
+  'gitlab',
+  'gitea',
+  'bitbucket',
+  'azure_devops',
+  'jira',
+  'linear',
+  'slack',
+  'gdrive',
+  'url',
+  'note',
+  'commit',
+  'file'
+]
 
 export function sourceLabel(source) {
   return SOURCE_LABELS[source] || source

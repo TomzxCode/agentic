@@ -127,7 +127,9 @@ def get_task_links(task_id: str, session: Session = Depends(get_session)) -> Git
     pull_calls = []
     for provider, parsed, _ in pull_links:
         if provider.name == "github":
-            pull_calls.append(lambda parsed=parsed: fetch_pull_row(parsed.owner, parsed.repo, parsed.number, login))
+            pull_calls.append(
+                lambda parsed=parsed: fetch_pull_row(parsed.owner, parsed.repo, parsed.number, login, host=parsed.host)
+            )
         else:
             pull_calls.append(
                 lambda provider=provider, parsed=parsed: _generic_pull_row(parsed, provider.fetch_item(parsed))
@@ -207,7 +209,7 @@ def get_pull_request_reviewers(url: str, session: Session = Depends(get_session)
     reports its error rather than reading as "no reviewers".
     """
     _, ref = _pull_request_fields(url, github_only=True)
-    result = fetch_github_pull_reviewers_with_record(ref.owner, ref.repo, ref.number)
+    result = fetch_github_pull_reviewers_with_record(ref.owner, ref.repo, ref.number, host=ref.host)
     if result is None:
         return ItemGithubReviewers(
             error="Could not read this pull request's reviewers (is `ghx` installed and authenticated?)"
@@ -233,7 +235,10 @@ def comment_on_pull_request(payload: GithubPullCommentRequest) -> GithubPullComm
     if not body:
         raise HTTPException(status_code=400, detail="A comment body is required")
     if provider.name == "github":
-        error = comment_github_pull_request(ref.owner, ref.repo, ref.number, body)
+        if ref.host == "github.com":
+            error = comment_github_pull_request(ref.owner, ref.repo, ref.number, body)
+        else:
+            error = comment_github_pull_request(ref.owner, ref.repo, ref.number, body, host=ref.host)
     else:
         if CAP_COMMENT_PULL not in provider.capabilities:
             raise HTTPException(
@@ -289,7 +294,12 @@ def create_issue(payload: GithubIssueCreate, session: Session = Depends(get_sess
         raise HTTPException(status_code=400, detail="A title is required")
     provider, remote = _resolve_target(session, payload.repository_id, payload.owner, payload.repo)
     if provider.name == "github":
-        issue = create_github_issue(remote.owner, remote.repo, payload.title.strip(), payload.body or "")
+        if remote.host == "github.com":
+            issue = create_github_issue(remote.owner, remote.repo, payload.title.strip(), payload.body or "")
+        else:
+            issue = create_github_issue(
+                remote.owner, remote.repo, payload.title.strip(), payload.body or "", host=remote.host
+            )
         failure = "Could not create the issue (is `gh` installed and authenticated?)"
     else:
         if CAP_CREATE_ISSUE not in provider.capabilities:
@@ -319,7 +329,10 @@ def list_issues(
     """List issues for a registered repository (or an explicit owner/repo)."""
     provider, remote = _resolve_target(session, repository_id, owner, repo)
     if provider.name == "github":
-        issues = list_github_issues(remote.owner, remote.repo, state=state, limit=limit)
+        if remote.host == "github.com":
+            issues = list_github_issues(remote.owner, remote.repo, state=state, limit=limit)
+        else:
+            issues = list_github_issues(remote.owner, remote.repo, state=state, limit=limit, host=remote.host)
         failure = "Could not read GitHub issues (is `ghx` installed and authenticated?)"
     else:
         if CAP_ISSUES not in provider.capabilities:
@@ -355,7 +368,10 @@ def list_repository(
     """
     provider, remote = _resolve_target(session, repository_id, owner, repo)
     if provider.name == "github":
-        listing = list_github_repo_items(remote.owner, remote.repo, state=state, limit=limit)
+        if remote.host == "github.com":
+            listing = list_github_repo_items(remote.owner, remote.repo, state=state, limit=limit)
+        else:
+            listing = list_github_repo_items(remote.owner, remote.repo, state=state, limit=limit, host=remote.host)
         failure = "Could not read GitHub issues (is `ghx` installed and authenticated?)"
     else:
         if CAP_ISSUES not in provider.capabilities or CAP_PULLS not in provider.capabilities:

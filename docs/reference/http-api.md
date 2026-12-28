@@ -158,14 +158,14 @@ A manual item has no template and always applies.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/providers` | The configured issue/PR providers (GitHub, GitLab, Gitea, Linear) and each one's capabilities. |
+| `GET` | `/api/providers` | The configured issue/PR providers (GitHub, GitLab, Gitea, Bitbucket, Azure DevOps, Jira, Linear), each one's capabilities, and configured hostnames. |
 | `GET` | `/api/providers/item?url=` | Fetch one issue or pull request from any supported provider URL. |
 | `GET` | `/api/providers/issues` | List a repository's issues, by `repository_id` or by `provider`, `owner`, and `repo` (optional `host`), with `state` and `limit`. |
 | `POST` | `/api/providers/issues` | Create an issue in a repository's provider from a title and body. |
 | `GET` | `/api/providers/repository` | List every issue and pull request of a repository, all states by default, syncing the state fields back onto stored items. |
 | `POST` | `/api/providers/pull/comment` | Leave a top-level comment on a pull request from any provider that supports comments. |
 
-The legacy `/api/github/issue`, `/api/github/issues`, `/api/github/repository`, and `/api/github/pull/comment` routes accept the same URLs and repositories; a registered repository's remote selects its provider. Linear issues are addressed by URL and have no repository listing, issue creation, or pull requests.
+The legacy `/api/github/issue`, `/api/github/issues`, `/api/github/repository`, and `/api/github/pull/comment` routes accept the same URLs and repositories; a registered repository's remote selects its provider. Jira and Linear issues are addressed by URL and have no repository listing, issue creation, or pull requests; Bitbucket Data Center has pull requests only.
 
 ## Review queue
 

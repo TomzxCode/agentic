@@ -4,6 +4,7 @@ import {
   parseIssueUrl,
   parseRemote,
   parseRemoteInfo,
+  setProviderHosts,
   remoteLabel,
   itemKind,
   itemNumber,
@@ -68,6 +69,79 @@ describe('parseIssueUrl', () => {
       number: 'ENG-123'
     })
   })
+
+  it('parses Bitbucket Cloud and Data Center URLs', () => {
+    expect(parseIssueUrl('https://bitbucket.org/ws/repo/pull-requests/12')).toMatchObject({
+      provider: 'bitbucket',
+      owner: 'ws',
+      repo: 'repo',
+      kind: 'pr',
+      number: '12'
+    })
+    expect(
+      parseIssueUrl('https://bitbucket.example.com/projects/PROJ/repos/repo/pull-requests/9/overview')
+    ).toMatchObject({
+      provider: 'bitbucket',
+      owner: 'proj',
+      repo: 'repo',
+      kind: 'pr',
+      number: '9'
+    })
+  })
+
+  it('parses Azure DevOps work items and pull requests', () => {
+    expect(parseIssueUrl('https://dev.azure.com/acme/Platform/_workitems/edit/42')).toMatchObject({
+      provider: 'azure_devops',
+      host: 'dev.azure.com',
+      owner: 'acme/platform',
+      repo: '',
+      kind: 'issue',
+      number: '42'
+    })
+    expect(parseIssueUrl('https://acme.visualstudio.com/Platform/_git/api/pullrequest/7')).toMatchObject({
+      provider: 'azure_devops',
+      host: 'dev.azure.com',
+      owner: 'acme/platform',
+      repo: 'api',
+      kind: 'pr',
+      number: '7'
+    })
+  })
+
+  it('parses Jira Cloud and self-hosted issue URLs', () => {
+    expect(parseIssueUrl('https://acme.atlassian.net/browse/ENG-42')).toMatchObject({
+      provider: 'jira',
+      owner: 'acme',
+      repo: '',
+      kind: 'issue',
+      number: 'ENG-42'
+    })
+    expect(parseIssueUrl('https://jira.example.com/browse/OPS-7')).toMatchObject({
+      provider: 'jira',
+      owner: '',
+      kind: 'issue',
+      number: 'OPS-7'
+    })
+    expect(parseIssueUrl('https://github.example.com/o/r/issues/5')).toMatchObject({ provider: 'github' })
+    expect(parseIssueUrl('https://codeberg.org/o/r/pulls/3')).toMatchObject({ provider: 'gitea' })
+  })
+
+  it('uses configured provider hosts for unfamiliar hostnames', () => {
+    setProviderHosts([
+      { name: 'github', hosts: ['github.com', 'ghe.example.com'] },
+      { name: 'jira', hosts: ['tickets.example.com'] }
+    ])
+    try {
+      expect(parseIssueUrl('https://ghe.example.com/o/r/issues/5')).toMatchObject({ provider: 'github' })
+      expect(parseIssueUrl('https://tickets.example.com/browse/OPS-7')).toMatchObject({ provider: 'jira' })
+      expect(parseRemoteInfo('git@ghe.example.com:o/r.git')).toMatchObject({
+        provider: 'github',
+        host: 'ghe.example.com'
+      })
+    } finally {
+      setProviderHosts([])
+    }
+  })
 })
 
 describe('parseGithubUrl', () => {
@@ -110,6 +184,43 @@ describe('parseRemote', () => {
     })
     expect(parseRemote('https://example.com/acme/api.git')).toBeNull()
     expect(parseRemote(null)).toBeNull()
+  })
+
+  it('parses Bitbucket, Azure DevOps, Codeberg, and GitHub Enterprise remotes', () => {
+    expect(parseRemoteInfo('https://bitbucket.org/ws/repo.git')).toEqual({
+      provider: 'bitbucket',
+      host: 'bitbucket.org',
+      owner: 'ws',
+      repo: 'repo'
+    })
+    expect(parseRemoteInfo('https://bitbucket.example.com/scm/PROJ/repo.git')).toMatchObject({
+      provider: 'bitbucket',
+      owner: 'proj',
+      repo: 'repo'
+    })
+    expect(parseRemoteInfo('https://dev.azure.com/acme/Platform/_git/api')).toEqual({
+      provider: 'azure_devops',
+      host: 'dev.azure.com',
+      owner: 'acme/platform',
+      repo: 'api'
+    })
+    expect(parseRemoteInfo('https://acme.visualstudio.com/Platform/_git/api')).toEqual({
+      provider: 'azure_devops',
+      host: 'dev.azure.com',
+      owner: 'acme/platform',
+      repo: 'api'
+    })
+    expect(parseRemoteInfo('git@ssh.dev.azure.com:v3/acme/Platform/api')).toEqual({
+      provider: 'azure_devops',
+      host: 'dev.azure.com',
+      owner: 'acme/platform',
+      repo: 'api'
+    })
+    expect(parseRemoteInfo('https://codeberg.org/o/r.git')).toMatchObject({ provider: 'gitea' })
+    expect(parseRemoteInfo('git@github.example.com:o/r.git')).toMatchObject({
+      provider: 'github',
+      host: 'github.example.com'
+    })
   })
 })
 

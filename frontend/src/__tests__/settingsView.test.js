@@ -368,7 +368,7 @@ describe('SettingsView', () => {
     expect(wrapper.text()).toContain('GitHub issues/PRs')
 
     const inputs = wrapper.findAll('input[placeholder="1d=1h,7d=6h,30d=1d,*=7d"]')
-    expect(inputs.length).toBe(5)
+    expect(inputs.length).toBe(8)
     await inputs[0].setValue('1d=3h')
     await inputs[0].trigger('blur')
     await flushPromises()
@@ -393,6 +393,9 @@ describe('SettingsView', () => {
     expect(mocks.settingsPreviewPolicy).toHaveBeenCalledWith('1d=1h')
     expect(wrapper.text()).toContain('GitLab issues/MRs')
     expect(wrapper.text()).toContain('Gitea issues/PRs')
+    expect(wrapper.text()).toContain('Bitbucket issues/PRs')
+    expect(wrapper.text()).toContain('Azure DevOps issues/PRs')
+    expect(wrapper.text()).toContain('Jira issues')
     expect(wrapper.text()).toContain('Linear issues')
 
     const gitlabToken = wrapper.get('input[aria-label="GitLab API token"]')
@@ -404,11 +407,11 @@ describe('SettingsView', () => {
 
     // An untouched blank field does not write an empty override over the env.
     mocks.settingsUpdate.mockClear()
-    await wrapper.get('input[aria-label="Gitea API token"]').trigger('blur')
+    await wrapper.get('input[aria-label="Gitea / Forgejo API token"]').trigger('blur')
     await flushPromises()
     expect(mocks.settingsUpdate).not.toHaveBeenCalled()
 
-    const hosts = wrapper.get('input[aria-label="GitLab hosts"]')
+    const hosts = wrapper.get('input[aria-label="GitLab Hosts"]')
     expect(hosts.attributes('placeholder')).toBe('gitlab.com')
     await hosts.setValue('gitlab.com,gitlab.internal')
     await hosts.trigger('blur')
@@ -432,6 +435,24 @@ describe('SettingsView', () => {
     await input.trigger('blur')
     await flushPromises()
     expect(mocks.settingsUpdate).toHaveBeenCalledWith({ github_login: 'tomzx' })
+  })
+
+  it('saves GitHub Enterprise hosts from the GitHub section', async () => {
+    mocks.settingsGet.mockResolvedValue({ defaults: {}, overrides: { github_hosts: 'github.com' } })
+    mocks.settingsUpdate.mockResolvedValue({})
+    const wrapper = mountView()
+    await flushPromises()
+
+    const githubNav = wrapper.findAll('.settings-nav-item').find((b) => b.text() === 'GitHub')
+    await githubNav.trigger('click')
+    await flushPromises()
+
+    const hosts = wrapper.get('input[aria-label="GitHub hosts"]')
+    expect(hosts.element.value).toBe('github.com')
+    await hosts.setValue('github.com,ghe.example.com')
+    await hosts.trigger('blur')
+    await flushPromises()
+    expect(mocks.settingsUpdate).toHaveBeenCalledWith({ github_hosts: 'github.com,ghe.example.com' })
   })
 
   it('edits user-defined agent prompts and saves them as JSON', async () => {
@@ -502,7 +523,7 @@ describe('SettingsView', () => {
     await flushPromises()
 
     const buttons = wrapper.findAll('button').filter((b) => b.text() === 'Force refresh')
-    expect(buttons.length).toBe(5)
+    expect(buttons.length).toBe(8)
     await buttons[0].trigger('click')
     await flushPromises()
     expect(mocks.itemsRefreshSource).toHaveBeenCalledWith('slack')

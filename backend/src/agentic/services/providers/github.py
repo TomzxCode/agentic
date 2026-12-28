@@ -62,7 +62,7 @@ class GitHubProvider:
     def fetch_item(self, ref: ItemRef) -> dict[str, Any] | None:
         from .. import github as github_service
 
-        item = github_service.fetch_github_issue(ref.owner, ref.repo, ref.number, ref.kind)
+        item = github_service.fetch_github_issue(ref.owner, ref.repo, ref.number, ref.kind, host=ref.host)
         return None if item is None else self._normalize(ref, item)
 
     def _listing(self, ref: RemoteRef, item: dict[str, Any], kind: str) -> dict[str, Any]:
@@ -83,19 +83,23 @@ class GitHubProvider:
     def list_issues(self, remote: RemoteRef, state: str = "open", limit: int = 20) -> list[dict[str, Any]] | None:
         from .. import github as github_service
 
-        issues = github_service.list_github_issues(remote.owner, remote.repo, state=state, limit=limit)
+        issues = github_service.list_github_issues(
+            remote.owner, remote.repo, state=state, limit=limit, host=remote.host
+        )
         return None if issues is None else [self._listing(remote, item, ISSUE) for item in issues]
 
     def list_pulls(self, remote: RemoteRef, state: str = "open", limit: int = 100) -> list[dict[str, Any]] | None:
         from .. import github as github_service
 
-        pulls = github_service.list_github_pulls(remote.owner, remote.repo, state=state, limit=limit)
+        pulls = github_service.list_github_pulls(remote.owner, remote.repo, state=state, limit=limit, host=remote.host)
         return None if pulls is None else [self._listing(remote, item, PULL_REQUEST) for item in pulls]
 
     def list_repo_items(self, remote: RemoteRef, state: str = "all", limit: int = 1000) -> dict[str, Any] | None:
         from .. import github as github_service
 
-        listing = github_service.list_github_repo_items(remote.owner, remote.repo, state=state, limit=limit)
+        listing = github_service.list_github_repo_items(
+            remote.owner, remote.repo, state=state, limit=limit, host=remote.host
+        )
         if listing is None:
             return None
         items = []
@@ -107,10 +111,10 @@ class GitHubProvider:
     def create_issue(self, remote: RemoteRef, title: str, body: str = "") -> dict[str, Any] | None:
         from .. import github as github_service
 
-        issue = github_service.create_github_issue(remote.owner, remote.repo, title, body)
+        issue = github_service.create_github_issue(remote.owner, remote.repo, title, body, host=remote.host)
         return None if issue is None else self._listing(remote, issue, ISSUE)
 
     def comment_pull(self, ref: ItemRef, body: str) -> str | None:
         from .. import github as github_service
 
-        return github_service.comment_github_pull_request(ref.owner, ref.repo, ref.number, body)
+        return github_service.comment_github_pull_request(ref.owner, ref.repo, ref.number, body, host=ref.host)

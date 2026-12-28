@@ -21,8 +21,8 @@ All sections stay mounted, so switching back and forth does not lose what you ty
 | `Session links` | The OpenChamber base URL, the OpenChamber session path, the terminal URL template, and the editor URL template. |
 | `Local tools` | The ghx and slackx web UI base URLs. |
 | `Slack` | The Slack recipient ids, the bot token, `Send test notification`, and the Slack thread refresh policy. |
-| `GitHub` | The GitHub login that counts as you, the GitHub issue/PR refresh policy, the ghx cache refresh cadence, and which repositories the review scan considers. |
-| `Issue providers` | API tokens, self-hosted host lists, and refresh policies for GitLab, Gitea, and Linear. |
+| `GitHub` | The GitHub login that counts as you, GitHub hostnames including GitHub Enterprise Server, the GitHub issue/PR refresh policy, the ghx cache refresh cadence, and which repositories the review scan considers. |
+| `Issue providers` | API tokens, usernames or emails, self-hosted host lists, and refresh policies for GitLab, Gitea/Forgejo, Bitbucket, Azure DevOps, Jira, and Linear. |
 | `Agent harnesses` | Per harness: its resume command, its model, and which harness is the default. Also adds a harness. |
 | `Agent prompts` | The prompt buttons the agent panel shows, their item kind, their label, and their template. |
 | `Task statuses` | The ordered status vocabulary, each with an emoji and label, plus whether it is closed. |
@@ -67,6 +67,9 @@ The status line reads `Last run: <age> · N refreshed · M failed · forced · N
 `Your GitHub login` is who counts as you: a merged pull request this login authored and a task links becomes a change, and the inbox and repository views only offer to record changes for its pull requests.
 Blank falls back to the authenticated `gh` account, which the placeholder shows when it can be detected.
 
+`GitHub hosts` lists the GitHub hostnames Agentic recognizes, `github.com` plus any GitHub Enterprise Server instances.
+Enterprise hosts authenticate through `gh` and `ghx` (`gh auth login --hostname <host>`).
+
 `GitHub issues/PRs` is the same kind of refresh policy as the Slack one, with its own preview, status line, and `Force refresh` button.
 
 `GitHub cache refresh` is the cadence of the one background job that runs `ghx cache` over the registered GitHub repositories, a duration such as `15m` or `1h`; blank stops it.
@@ -79,10 +82,20 @@ The per-repository choice saves when it changes, as a `PATCH` on that repository
 
 ### Issue providers
 
-Each of GitLab, Gitea, and Linear has an `API token` field and a refresh-policy field; GitLab and Gitea also have a `Hosts` field for comma-separated hostnames, including self-hosted instances.
-Saved values override the matching `AGENTIC_*_TOKEN` or `AGENTIC_*_HOSTS` environment variable; leaving a field blank removes the override so the environment value or the provider's default host applies again.
+Each provider has its credentials and `Hosts` field (where one applies) plus a refresh-policy field.
+
+| Provider | Fields |
+| --- | --- |
+| GitLab | API token, hosts (`gitlab.com` by default) |
+| Gitea / Forgejo | API token, hosts (`gitea.com,codeberg.org` by default) |
+| Bitbucket | Username, API token, hosts (`bitbucket.org` for Cloud; other listed hosts are Data Center) |
+| Azure DevOps | Personal access token, hosts (`dev.azure.com`; `*.visualstudio.com` is also recognized) |
+| Jira | Email, API token, hosts (`*.atlassian.net` works without listing; list self-hosted hosts) |
+| Linear | API token |
+
+Saved values override the matching `AGENTIC_*_TOKEN`, `AGENTIC_*_HOSTS`, username, or email environment variable; leaving a field blank removes the override so the environment value or the provider's default host applies again.
 The refresh policy works like the Slack and GitHub ones, with its own preview, status line, and `Force refresh` button.
-GitLab and Gitea tokens need API read/write access for issues and pull or merge requests; a Linear token reads issues by URL.
+Jira and Linear read issues by URL and have no repository listing or pull requests; Bitbucket Data Center has pull requests only.
 
 ### Agent harnesses
 

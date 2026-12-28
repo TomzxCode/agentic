@@ -73,7 +73,7 @@ def record_merged_pr_changes(
         return []
 
     wanted = set(item_ids) if item_ids is not None else None
-    provider_sources = ("github", "gitlab", "gitea", "linear")
+    provider_sources = ("github", "gitlab", "gitea", "bitbucket", "azure_devops", "jira", "linear")
     candidates = [
         item
         for item in session.exec(select(SourceItem).where(col(SourceItem.source).in_(provider_sources))).all()

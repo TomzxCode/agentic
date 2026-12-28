@@ -45,11 +45,17 @@ def _first_host(value: str, default: str) -> str:
 
 def default_host(provider_name: str) -> str:
     if provider_name == "github":
-        return "github.com"
+        return _first_host(settings.github_hosts, "github.com")
     if provider_name == "gitlab":
         return _first_host(settings.gitlab_hosts, "gitlab.com")
     if provider_name == "gitea":
-        return _first_host(settings.gitea_hosts, "gitea.com")
+        return _first_host(settings.gitea_hosts, "gitea.com,codeberg.org")
+    if provider_name == "bitbucket":
+        return _first_host(settings.bitbucket_hosts, "bitbucket.org")
+    if provider_name == "azure_devops":
+        return _first_host(settings.azure_devops_hosts, "dev.azure.com")
+    if provider_name == "jira":
+        return _first_host(settings.jira_hosts, "atlassian.net")
     if provider_name == "linear":
         return "linear.app"
     return ""
@@ -109,7 +115,11 @@ def _require(provider: Provider, capability: str) -> None:
 def list_providers() -> list[ProviderInfo]:
     """The configured issue/PR providers and what each one supports."""
     return [
-        ProviderInfo(name=provider.name, capabilities=sorted(provider.capabilities))
+        ProviderInfo(
+            name=provider.name,
+            capabilities=sorted(provider.capabilities),
+            hosts=list(registry.provider_hosts(provider.name)),
+        )
         for provider in registry.all_providers()
     ]
 
@@ -138,7 +148,10 @@ def list_issues(
     """List a repository's issues from its provider."""
     provider_obj, remote = resolve_remote(session, repository_id, provider, host, owner, repo)
     _require(provider_obj, CAP_ISSUES)
-    issues = provider_obj.list_issues(remote, state=state, limit=limit)
+    try:
+        issues = provider_obj.list_issues(remote, state=state, limit=limit)
+    except ProviderUnsupported as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if issues is None:
         raise HTTPException(status_code=502, detail=f"Could not read {provider_obj.name} issues")
     return [ProviderItemRead.model_validate(item) for item in issues]
@@ -175,7 +188,10 @@ def list_repository(
     provider_obj, remote = resolve_remote(session, repository_id, provider, host, owner, repo)
     _require(provider_obj, CAP_ISSUES)
     _require(provider_obj, CAP_PULLS)
-    listing = provider_obj.list_repo_items(remote, state=state, limit=limit)
+    try:
+        listing = provider_obj.list_repo_items(remote, state=state, limit=limit)
+    except ProviderUnsupported as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if listing is None:
         raise HTTPException(status_code=502, detail=f"Could not read {provider_obj.name} issues and pull requests")
     items = list(listing.get("items") or [])

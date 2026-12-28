@@ -83,14 +83,39 @@ class Settings(BaseSettings):
     # the authenticated `gh` account (see ``detect_github_login``).
     github_login: str = ""
 
+    # GitHub hosts: github.com plus any GitHub Enterprise Server hostnames.
+    # Enterprise authentication stays with gh/ghx (`gh auth login --hostname`).
+    github_hosts: str = "github.com"
+
     # Issue and pull request providers beyond GitHub. Tokens authenticate the
     # REST or GraphQL API; host lists are comma-separated hostnames (the public
     # instance plus any self-hosted ones). GitLab projects may live in nested
-    # groups; Gitea hosts default to gitea.com.
+    # groups; Gitea hosts include Gitea, Forgejo, and Codeberg instances.
     gitlab_token: str = Field(default="", validation_alias=AliasChoices("AGENTIC_GITLAB_TOKEN", "GITLAB_TOKEN"))
     gitlab_hosts: str = "gitlab.com"
     gitea_token: str = Field(default="", validation_alias=AliasChoices("AGENTIC_GITEA_TOKEN", "GITEA_TOKEN"))
-    gitea_hosts: str = "gitea.com"
+    gitea_hosts: str = "gitea.com,codeberg.org"
+    bitbucket_username: str = ""
+    bitbucket_token: str = Field(
+        default="",
+        validation_alias=AliasChoices("AGENTIC_BITBUCKET_TOKEN", "BITBUCKET_TOKEN"),
+    )
+    bitbucket_hosts: str = "bitbucket.org"
+    azure_devops_token: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "AGENTIC_AZURE_DEVOPS_TOKEN",
+            "AZURE_DEVOPS_EXT_PAT",
+            "AZURE_DEVOPS_TOKEN",
+        ),
+    )
+    azure_devops_hosts: str = "dev.azure.com"
+    jira_email: str = Field(default="", validation_alias=AliasChoices("AGENTIC_JIRA_EMAIL", "JIRA_EMAIL"))
+    jira_token: str = Field(
+        default="",
+        validation_alias=AliasChoices("AGENTIC_JIRA_TOKEN", "JIRA_API_TOKEN", "JIRA_TOKEN"),
+    )
+    jira_hosts: str = ""
     linear_token: str = Field(
         default="",
         validation_alias=AliasChoices("AGENTIC_LINEAR_TOKEN", "LINEAR_API_KEY", "LINEAR_TOKEN"),
@@ -182,6 +207,9 @@ class Settings(BaseSettings):
     github_refresh_policy: str = ""
     gitlab_refresh_policy: str = ""
     gitea_refresh_policy: str = ""
+    bitbucket_refresh_policy: str = ""
+    azure_devops_refresh_policy: str = ""
+    jira_refresh_policy: str = ""
     linear_refresh_policy: str = ""
     # How often (seconds) the API checks for due items. 0 disables the loop.
     item_refresh_tick: int = 300

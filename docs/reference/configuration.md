@@ -39,10 +39,19 @@ Without `AGENTIC_AUTH_ENABLED=true` the server keeps its trusted-network behavio
 | `AGENTIC_AUTH_REDIRECT_URL` | (derived) | OAuth callback URL Google redirects to. Empty uses the server's `/api/auth/callback` URL. |
 | `AGENTIC_AUTH_SESSION_TTL_DAYS` | `30` | Days a sign-in session remains valid. |
 | `AGENTIC_GITHUB_LOGIN` | (empty) | The GitHub login that counts as "you": a merged PR this account authored and a task links is recorded as a change automatically, and the inbox and a repository's pull requests only offer to record a change for the same PRs. Empty auto-detects the authenticated `gh` account. |
+| `AGENTIC_GITHUB_HOSTS` | `github.com` | Comma-separated GitHub hostnames, including GitHub Enterprise Server instances. Enterprise hosts use `gh`/`ghx` authentication (`gh auth login --hostname`). |
 | `AGENTIC_GITLAB_TOKEN` | (empty) | GitLab API token for issue and merge request reads and writes. Also read as `GITLAB_TOKEN`. |
 | `AGENTIC_GITLAB_HOSTS` | `gitlab.com` | Comma-separated GitLab hostnames, including self-hosted instances; a GitLab URL or remote only resolves to the GitLab adapter on these hosts. |
-| `AGENTIC_GITEA_TOKEN` | (empty) | Gitea or Forgejo API token for issue and pull request reads and writes. Also read as `GITEA_TOKEN`. |
-| `AGENTIC_GITEA_HOSTS` | `gitea.com` | Comma-separated Gitea/Forgejo hostnames, including self-hosted instances. |
+| `AGENTIC_GITEA_TOKEN` | (empty) | Gitea, Forgejo, or Codeberg API token for issue and pull request reads and writes. Also read as `GITEA_TOKEN`. |
+| `AGENTIC_GITEA_HOSTS` | `gitea.com,codeberg.org` | Comma-separated Gitea/Forgejo/Codeberg hostnames, including self-hosted instances. |
+| `AGENTIC_BITBUCKET_USERNAME` | (empty) | Bitbucket Cloud username for an app password; leave empty for access tokens and Data Center personal access tokens. |
+| `AGENTIC_BITBUCKET_TOKEN` | (empty) | Bitbucket access token, app password, or Data Center personal access token. Also read as `BITBUCKET_TOKEN`. |
+| `AGENTIC_BITBUCKET_HOSTS` | `bitbucket.org` | Comma-separated Bitbucket hostnames; `bitbucket.org` is Cloud, other listed hosts are Data Center. |
+| `AGENTIC_AZURE_DEVOPS_TOKEN` | (empty) | Azure DevOps personal access token for work items and pull requests. Also read as `AZURE_DEVOPS_EXT_PAT` or `AZURE_DEVOPS_TOKEN`. |
+| `AGENTIC_AZURE_DEVOPS_HOSTS` | `dev.azure.com` | Comma-separated Azure DevOps hostnames; `*.visualstudio.com` URLs are also recognized. |
+| `AGENTIC_JIRA_EMAIL` | (empty) | Jira Cloud account email for an API token; leave empty for Data Center personal access tokens. |
+| `AGENTIC_JIRA_TOKEN` | (empty) | Jira Cloud API token or Data Center personal access token. Also read as `JIRA_API_TOKEN` or `JIRA_TOKEN`. |
+| `AGENTIC_JIRA_HOSTS` | (empty) | Comma-separated self-hosted Jira hostnames; `*.atlassian.net` Cloud hosts work without listing. |
 | `AGENTIC_LINEAR_TOKEN` | (empty) | Linear API key for reading issues by URL. Also read as `LINEAR_API_KEY` or `LINEAR_TOKEN`. |
 | `SLACK_TOKEN` | (empty) | Slack token the item view's poke action sends with. Also read as `AGENTIC_SLACK_TOKEN`. A web token (`xoxc-`) needs `SLACK_COOKIE` (the `xoxd-` value); a bot token (`xoxb-`) does not. Empty disables poking. |
 | `SLACK_COOKIE` | (empty) | The `xoxd-` cookie that goes with an `xoxc-` web token. Also read as `AGENTIC_SLACK_COOKIE`. |
@@ -79,7 +88,10 @@ Without `AGENTIC_AUTH_ENABLED=true` the server keeps its trusted-network behavio
 | `AGENTIC_SLACK_REFRESH_POLICY` | (empty) | When to re-fetch Slack threads, for example `1d=1h,7d=6h,30d=1d,*=7d`. Empty disables it. |
 | `AGENTIC_GITHUB_REFRESH_POLICY` | (empty) | When to re-fetch GitHub issues and pull requests, in the same format. Empty disables it. |
 | `AGENTIC_GITLAB_REFRESH_POLICY` | (empty) | When to re-fetch GitLab issues and merge requests, in the same format. Empty disables it. |
-| `AGENTIC_GITEA_REFRESH_POLICY` | (empty) | When to re-fetch Gitea issues and pull requests, in the same format. Empty disables it. |
+| `AGENTIC_GITEA_REFRESH_POLICY` | (empty) | When to re-fetch Gitea, Forgejo, and Codeberg issues and pull requests, in the same format. Empty disables it. |
+| `AGENTIC_BITBUCKET_REFRESH_POLICY` | (empty) | When to re-fetch Bitbucket issues and pull requests, in the same format. Empty disables it. |
+| `AGENTIC_AZURE_DEVOPS_REFRESH_POLICY` | (empty) | When to re-fetch Azure DevOps work items and pull requests, in the same format. Empty disables it. |
+| `AGENTIC_JIRA_REFRESH_POLICY` | (empty) | When to re-fetch Jira issues, in the same format. Empty disables it. |
 | `AGENTIC_LINEAR_REFRESH_POLICY` | (empty) | When to re-fetch Linear issues, in the same format. Empty disables it. |
 | `AGENTIC_ITEM_REFRESH_TICK` | `300` | Seconds between checks for items that are due. `0` disables the loop. |
 | `AGENTIC_GHX_CACHE_REFRESH_INTERVAL` | `15m` | How often the background ghx cache pass runs, as a duration such as `15m`. Empty disables the pass, and pages then read whatever the cache already holds. |

@@ -2,7 +2,7 @@
 
 ## Problem
 
-Slack threads and issues from GitHub, GitLab, Gitea, or Linear go stale at different rates, and you do not want to re-fetch every one by hand.
+Slack threads and issues from GitHub, GitLab, Gitea/Forgejo, Bitbucket, Azure DevOps, Jira, or Linear go stale at different rates, and you do not want to re-fetch every one by hand.
 
 ## Prerequisites
 
@@ -11,7 +11,7 @@ Slack threads and issues from GitHub, GitLab, Gitea, or Linear go stale at diffe
 
 ## Steps
 
-1. Open **Settings → Slack** for the Slack policy, **Settings → GitHub** for the GitHub policy, or **Settings → Issue providers** for the GitLab, Gitea, and Linear policies.
+1. Open **Settings → Slack** for the Slack policy, **Settings → GitHub** for the GitHub policy, or **Settings → Issue providers** for the GitLab, Gitea, Bitbucket, Azure DevOps, Jira, and Linear policies.
    Each source shows a live preview of its policy as you type.
 2. Set a policy for each source you refresh.
    A policy is a comma-separated list of `age=interval` bands, with an optional `*` fallback:

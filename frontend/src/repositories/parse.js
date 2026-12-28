@@ -2,10 +2,51 @@
 // state helpers shared by the repositories views and the rest of the app.
 // Everything here is pure.
 
-export const PROVIDER_SOURCES = ['github', 'gitlab', 'gitea', 'linear']
+export const PROVIDER_SOURCES = ['github', 'gitlab', 'gitea', 'bitbucket', 'azure_devops', 'jira', 'linear']
 
 export function isProviderSource(source) {
   return PROVIDER_SOURCES.includes(String(source || '').toLowerCase())
+}
+
+// Hostnames configured in the backend (for example a GitHub Enterprise Server
+// or self-hosted Gitea host) so a URL on an unfamiliar host still resolves to
+// the right provider. Seeded from /api/providers when settings load.
+let configuredProviderByHost = new Map()
+
+export function setProviderHosts(providers) {
+  const next = new Map()
+  for (const provider of providers || []) {
+    const name = String(provider?.name || '').toLowerCase()
+    if (!name) continue
+    for (const host of provider?.hosts || []) {
+      const key = String(host || '')
+        .trim()
+        .toLowerCase()
+      if (key) next.set(key, name)
+    }
+  }
+  configuredProviderByHost = next
+}
+
+function configuredProvider(host) {
+  return configuredProviderByHost.get(String(host || '').toLowerCase()) || null
+}
+
+function providerHint(host) {
+  return configuredProvider(host)
+}
+
+function providerForRemoteHost(host) {
+  const configured = providerHint(host)
+  if (configured) return configured
+  if (host === 'github.com' || host === 'www.github.com' || host.includes('github')) return 'github'
+  if (host.includes('gitlab')) return 'gitlab'
+  if (host.includes('gitea') || host.includes('forgejo') || host === 'codeberg.org') return 'gitea'
+  if (host === 'bitbucket.org' || host.includes('bitbucket')) return 'bitbucket'
+  if (host === 'dev.azure.com' || host.endsWith('.visualstudio.com') || host === 'ssh.dev.azure.com') {
+    return 'azure_devops'
+  }
+  return null
 }
 
 function urlParts(url) {
@@ -29,8 +70,9 @@ export function parseIssueUrl(url) {
   const parts = urlParts(url)
   if (!parts) return null
   const { host, segments } = parts
+  const hint = providerHint(host)
 
-  if (host === 'github.com' || host === 'www.github.com') {
+  if (hint === 'github' || host === 'github.com' || host === 'www.github.com' || host.includes('github')) {
     if (segments.length < 4) return null
     const [owner, repo, pathKind, number] = segments
     if ((pathKind !== 'issues' && pathKind !== 'pull') || !/^\d+$/.test(number)) return null
@@ -46,7 +88,7 @@ export function parseIssueUrl(url) {
 
   // GitLab uses /-/issues/<n> and /-/merge_requests/<n> under the project path.
   const dash = segments.indexOf('-')
-  if (dash >= 2) {
+  if ((hint === 'gitlab' || !hint) && dash >= 2) {
     const pathKind = segments[dash + 1]
     const number = segments[dash + 2]
     if ((pathKind === 'issues' || pathKind === 'merge_requests') && /^\d+$/.test(number || '')) {
@@ -62,10 +104,97 @@ export function parseIssueUrl(url) {
     }
   }
 
+  // Jira Cloud and Data Center issue pages use /browse/KEY-123.
+  const browse = segments.indexOf('browse')
+  if (browse >= 0 && browse + 1 < segments.length) {
+    const identifier = segments[browse + 1].toUpperCase()
+    if (
+      /^[A-Z][A-Z0-9_]*-\d+$/.test(identifier) &&
+      (hint === 'jira' || host.endsWith('.atlassian.net') || host.includes('jira'))
+    ) {
+      return {
+        provider: 'jira',
+        host,
+        owner: host.endsWith('.atlassian.net') ? host.split('.')[0].toLowerCase() : '',
+        repo: '',
+        kind: 'issue',
+        number: identifier
+      }
+    }
+  }
+
+  if (
+    host === 'bitbucket.org' ||
+    (hint === 'bitbucket' && host !== 'bitbucket.org' && segments[0].toLowerCase() !== 'projects')
+  ) {
+    if (segments.length < 4) return null
+    const [owner, repo, pathKind, number] = segments
+    if ((pathKind !== 'pull-requests' && pathKind !== 'issues') || !/^\d+$/.test(number)) return null
+    return {
+      provider: 'bitbucket',
+      host,
+      owner: owner.toLowerCase(),
+      repo: repo.toLowerCase(),
+      kind: pathKind === 'pull-requests' ? 'pr' : 'issue',
+      number
+    }
+  }
+  if (hint === 'bitbucket' || host.includes('bitbucket')) {
+    if (
+      segments.length >= 6 &&
+      segments[0].toLowerCase() === 'projects' &&
+      segments[2].toLowerCase() === 'repos' &&
+      segments[4].toLowerCase() === 'pull-requests' &&
+      /^\d+$/.test(segments[5])
+    ) {
+      return {
+        provider: 'bitbucket',
+        host,
+        owner: segments[1].toLowerCase(),
+        repo: segments[3].toLowerCase(),
+        kind: 'pr',
+        number: segments[5]
+      }
+    }
+  }
+
+  if (hint === 'azure_devops' || host === 'dev.azure.com' || host.endsWith('.visualstudio.com')) {
+    const isVisual = host.endsWith('.visualstudio.com')
+    const org = isVisual ? host.split('.')[0] : segments[0]?.toLowerCase() || ''
+    const projectOffset = isVisual ? 0 : 1
+    const project = segments[projectOffset]?.toLowerCase() || ''
+    if (project && segments[projectOffset + 1] === '_git') {
+      const repo = segments[projectOffset + 2]
+      if (segments[projectOffset + 3] === 'pullrequest' && /^\d+$/.test(segments[projectOffset + 4] || '')) {
+        return {
+          provider: 'azure_devops',
+          host: 'dev.azure.com',
+          owner: `${org}/${project}`,
+          repo: repo.toLowerCase(),
+          kind: 'pr',
+          number: segments[projectOffset + 4]
+        }
+      }
+    }
+    if (project && segments[projectOffset + 1] === '_workitems' && segments[projectOffset + 2] === 'edit') {
+      if (/^\d+$/.test(segments[projectOffset + 3] || '')) {
+        return {
+          provider: 'azure_devops',
+          host: 'dev.azure.com',
+          owner: `${org}/${project}`,
+          repo: '',
+          kind: 'issue',
+          number: segments[projectOffset + 3]
+        }
+      }
+    }
+    return null
+  }
+
   if (segments.length >= 4) {
     const [owner, repo, pathKind, number] = segments
     if ((pathKind === 'issues' || pathKind === 'pulls') && /^\d+$/.test(number)) {
-      const provider = host.includes('gitlab') ? 'gitlab' : 'gitea'
+      const provider = hint === 'gitea' || hint === 'gitlab' ? hint : host.includes('gitlab') ? 'gitlab' : 'gitea'
       return {
         provider,
         host,
@@ -126,20 +255,52 @@ function remoteParts(remote) {
     .replace(/\.git$/i, '')
   const segments = path.split('/').filter(Boolean)
   if (!host || segments.length < 2) return null
-  let provider = null
-  if (host === 'github.com' || host === 'www.github.com') provider = 'github'
-  else if (host.includes('gitlab')) provider = 'gitlab'
-  else if (host.includes('gitea') || host.includes('forgejo')) provider = 'gitea'
-  if (!provider) return null
-  if (provider === 'gitlab') {
-    return {
-      provider,
-      host,
-      owner: segments.slice(0, -1).join('/'),
-      repo: segments[segments.length - 1]
-    }
+  const provider = providerForRemoteHost(host)
+  if (provider === 'github') {
+    return { provider: 'github', host, owner: segments[0], repo: segments[1] }
   }
-  return { provider, host, owner: segments[0], repo: segments[1] }
+  if (provider === 'gitlab') {
+    return { provider: 'gitlab', host, owner: segments.slice(0, -1).join('/'), repo: segments[segments.length - 1] }
+  }
+  if (provider === 'gitea') {
+    return { provider: 'gitea', host, owner: segments[0], repo: segments[1] }
+  }
+  if (provider === 'bitbucket') {
+    if (host === 'bitbucket.org') {
+      return { provider: 'bitbucket', host, owner: segments[0], repo: segments[1] }
+    }
+    if (segments[0].toLowerCase() === 'scm' && segments.length >= 3) {
+      return { provider: 'bitbucket', host, owner: segments[1], repo: segments[2] }
+    }
+    return { provider: 'bitbucket', host, owner: segments[0], repo: segments[1] }
+  }
+  if (provider === 'azure_devops') {
+    if (host === 'ssh.dev.azure.com') {
+      if (segments.length >= 4 && segments[0].toLowerCase() === 'v3') {
+        return {
+          provider: 'azure_devops',
+          host: 'dev.azure.com',
+          owner: `${segments[1]}/${segments[2]}`,
+          repo: segments[3]
+        }
+      }
+      return null
+    }
+    const gitIndex = segments.findIndex((segment) => segment.toLowerCase() === '_git')
+    if (gitIndex < 1 || gitIndex + 1 >= segments.length) return null
+    const repo = segments[gitIndex + 1]
+    if (host.endsWith('.visualstudio.com')) {
+      const org = host.split('.')[0]
+      return {
+        provider: 'azure_devops',
+        host: 'dev.azure.com',
+        owner: `${org}/${segments.slice(0, gitIndex).join('/')}`,
+        repo
+      }
+    }
+    return { provider: 'azure_devops', host: 'dev.azure.com', owner: segments.slice(0, gitIndex).join('/'), repo }
+  }
+  return null
 }
 
 // Parse a git remote (https, http, ssh://, or git@) into {provider, host,
