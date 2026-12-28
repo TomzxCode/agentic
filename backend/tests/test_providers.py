@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 from agentic.config import settings
+from agentic.db import engine
 from agentic.main import app
+from agentic.models.system import Setting
 from agentic.services import sources
 from agentic.services.providers import gitea, gitlab, linear, registry
 from agentic.services.providers.base import ProviderUnsupported, RemoteRef
@@ -487,6 +490,56 @@ def test_provider_comment_for_a_gitlab_merge_request(monkeypatch):
         issue_url = "https://gitlab.com/group/proj/-/issues/12"
         assert client.post("/api/providers/pull/comment", json={"url": issue_url, "body": "x"}).status_code == 400
         assert client.post("/api/providers/pull/comment", json={"url": url, "body": " "}).status_code == 400
+
+
+def test_provider_settings_overrides_drive_adapters(monkeypatch):
+    monkeypatch.setattr(settings, "gitlab_token", "env-token")
+    monkeypatch.setattr(settings, "gitlab_hosts", "gitlab.com")
+    monkeypatch.setattr(settings, "gitea_token", "env-gitea")
+    monkeypatch.setattr(settings, "gitea_hosts", "gitea.com")
+    monkeypatch.setattr(settings, "linear_token", "env-linear")
+    keys = ("gitlab_token", "gitlab_hosts", "gitea_token", "gitea_hosts", "linear_token")
+    try:
+        with TestClient(app) as client:
+            initial = client.get("/api/settings").json()
+            assert set(keys) <= set(initial["effective"])
+            assert initial["effective"]["gitlab_token"] == "env-token"
+
+            saved = client.patch(
+                "/api/settings",
+                json={
+                    "gitlab_token": "stored-gitlab",
+                    "gitlab_hosts": "gitlab.internal",
+                    "gitea_token": "stored-gitea",
+                    "gitea_hosts": "gitea.internal",
+                    "linear_token": "stored-linear",
+                },
+            ).json()
+            assert saved["effective"]["gitlab_hosts"] == "gitlab.internal"
+            assert saved["overrides"]["gitea_hosts"] == "gitea.internal"
+
+            provider, _ = _resolved("https://gitlab.internal/group/proj/-/issues/1")
+            assert provider.name == "gitlab"
+            assert gitlab._headers() == {"PRIVATE-TOKEN": "stored-gitlab"}
+            assert gitea._headers() == {"Authorization": "token stored-gitea"}
+            assert linear._headers() == {"Authorization": "stored-linear"}
+            remote = registry.parse_remote_url("https://gitea.internal/o/r.git")
+            assert remote is not None and remote.provider == "gitea"
+            gitlab_remote = registry.parse_remote_url("https://gitlab.internal/group/sub/proj.git")
+            assert gitlab_remote is not None and gitlab_remote.provider == "gitlab"
+
+            # Clearing a field removes the override so the environment applies.
+            cleared = client.patch("/api/settings", json={"gitlab_token": ""}).json()
+            assert "gitlab_token" not in cleared["overrides"]
+            assert cleared["effective"]["gitlab_token"] == "env-token"
+            assert gitlab._headers() == {"PRIVATE-TOKEN": "env-token"}
+    finally:
+        with Session(engine) as session:
+            for key in keys:
+                row = session.get(Setting, key)
+                if row is not None:
+                    session.delete(row)
+            session.commit()
 
 
 def test_provider_catalog_and_validation():

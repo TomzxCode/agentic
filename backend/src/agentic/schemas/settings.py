@@ -28,6 +28,11 @@ class SettingsRead(BaseModel):
 
 class SettingsUpdate(BaseModel):
     github_login: str | None = None
+    gitlab_token: str | None = None
+    gitlab_hosts: str | None = None
+    gitea_token: str | None = None
+    gitea_hosts: str | None = None
+    linear_token: str | None = None
     openchamber_url: str | None = None
     openchamber_session_path: str | None = None
     terminal_url_template: str | None = None

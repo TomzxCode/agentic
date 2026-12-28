@@ -45,6 +45,11 @@ OVERRIDABLE_KEYS = (
     "gitlab_refresh_policy",
     "gitea_refresh_policy",
     "linear_refresh_policy",
+    "gitlab_token",
+    "gitlab_hosts",
+    "gitea_token",
+    "gitea_hosts",
+    "linear_token",
     "ghx_cache_refresh_interval",
     "review_scan_default",
     "review_slo",
@@ -93,6 +98,11 @@ def parse_agent_prompts(raw: str) -> list[dict[str, str]]:
 def env_defaults() -> dict[str, str]:
     return {
         "github_login": settings.github_login,
+        "gitlab_token": settings.gitlab_token,
+        "gitlab_hosts": settings.gitlab_hosts,
+        "gitea_token": settings.gitea_token,
+        "gitea_hosts": settings.gitea_hosts,
+        "linear_token": settings.linear_token,
         "openchamber_url": settings.openchamber_url,
         "openchamber_session_path": settings.openchamber_session_path,
         "terminal_url_template": settings.terminal_url_template,
@@ -144,6 +154,17 @@ RPC_SETTING_KEYS = (
     "slackx_rpc_token",
 )
 
+# The provider credentials and host lists. Clearing one of these in Settings
+# removes the override so the environment value, or the provider's default host,
+# applies again; an empty string is not stored for them.
+PROVIDER_SETTING_KEYS = (
+    "gitlab_token",
+    "gitlab_hosts",
+    "gitea_token",
+    "gitea_hosts",
+    "linear_token",
+)
+
 
 def get_rpc_overrides() -> dict[str, str]:
     """The stored rpc transport overrides, read fresh from the setting table.
@@ -163,6 +184,26 @@ def get_rpc_overrides() -> dict[str, str]:
         log.debug("rpc settings store not ready")
         return {}
     return {row.key: row.value for row in rows if row.value is not None}
+
+
+def runtime_setting(key: str) -> str:
+    """One settings value read outside a request session, overrides first.
+
+    Opens its own session for the setting table, falling back to the
+    environment/default when the table is not ready yet. Used by the provider
+    adapters (URL parsing, API tokens), which have no request session at hand.
+    """
+    default = str(getattr(settings, key, "") or "")
+    from .db import engine
+
+    try:
+        with Session(engine) as session:
+            row = session.get(Setting, key)
+    except OperationalError:
+        return default
+    if row is not None and row.value:
+        return row.value
+    return default
 
 
 def get_settings(session: Session) -> dict[str, str]:
@@ -193,6 +234,11 @@ def resolve_github_login(session: Session) -> str:
 def update_settings(session: Session, values: dict[str, str | None]) -> dict[str, str]:
     for key, value in values.items():
         if key not in OVERRIDABLE_KEYS or value is None:
+            continue
+        if key in PROVIDER_SETTING_KEYS and str(value).strip() == "":
+            row = session.get(Setting, key)
+            if row is not None:
+                session.delete(row)
             continue
         row = session.get(Setting, key)
         if row is None:

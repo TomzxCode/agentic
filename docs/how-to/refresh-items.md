@@ -11,8 +11,7 @@ Slack threads and issues from GitHub, GitLab, Gitea, or Linear go stale at diffe
 
 ## Steps
 
-1. Open **Settings → Slack** for the Slack policy, or **Settings → GitHub** for the GitHub policy.
-   GitLab, Gitea, and Linear policies are set through the API or environment variables (`gitlab_refresh_policy`, `gitea_refresh_policy`, `linear_refresh_policy`, and the matching `AGENTIC_*_REFRESH_POLICY` variables).
+1. Open **Settings → Slack** for the Slack policy, **Settings → GitHub** for the GitHub policy, or **Settings → Issue providers** for the GitLab, Gitea, and Linear policies.
    Each source shows a live preview of its policy as you type.
 2. Set a policy for each source you refresh.
    A policy is a comma-separated list of `age=interval` bands, with an optional `*` fallback:

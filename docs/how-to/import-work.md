@@ -8,7 +8,7 @@ You want a task that already carries its upstream context, instead of retyping a
 
 - A running API (see the [tutorial](../tutorials/getting-started.md)).
 - `ghx` on your `PATH` to fetch GitHub issues and pull requests.
-- A `AGENTIC_GITLAB_TOKEN`, `AGENTIC_GITEA_TOKEN`, or `AGENTIC_LINEAR_TOKEN` to fetch issues and pull requests from those providers (and `AGENTIC_GITLAB_HOSTS` or `AGENTIC_GITEA_HOSTS` for self-hosted instances).
+- A GitLab, Gitea, or Linear API token set under **Settings → Issue providers** (or through `AGENTIC_GITLAB_TOKEN`, `AGENTIC_GITEA_TOKEN`, or `AGENTIC_LINEAR_TOKEN`) to fetch issues and pull requests from those providers, with hosts for self-hosted instances.
 - `slackx` on your `PATH` to fetch Slack threads.
 
 ## Steps

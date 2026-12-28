@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...config import settings
+from ... import settings_store
 from ...parallel import run_parallel
 from . import refs
 from .base import (
@@ -22,7 +22,7 @@ from .http import request_json, request_list
 
 
 def _headers() -> dict[str, str]:
-    token = (settings.gitea_token or "").strip()
+    token = (settings_store.runtime_setting("gitea_token") or "").strip()
     return {"Authorization": f"token {token}"} if token else {}
 
 

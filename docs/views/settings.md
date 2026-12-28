@@ -22,6 +22,7 @@ All sections stay mounted, so switching back and forth does not lose what you ty
 | `Local tools` | The ghx and slackx web UI base URLs. |
 | `Slack` | The Slack recipient ids, the bot token, `Send test notification`, and the Slack thread refresh policy. |
 | `GitHub` | The GitHub login that counts as you, the GitHub issue/PR refresh policy, the ghx cache refresh cadence, and which repositories the review scan considers. |
+| `Issue providers` | API tokens, self-hosted host lists, and refresh policies for GitLab, Gitea, and Linear. |
 | `Agent harnesses` | Per harness: its resume command, its model, and which harness is the default. Also adds a harness. |
 | `Agent prompts` | The prompt buttons the agent panel shows, their item kind, their label, and their template. |
 | `Task statuses` | The ordered status vocabulary, each with an emoji and label, plus whether it is closed. |
@@ -75,6 +76,13 @@ A repository is refreshed with a delta when ghx already has a completed cache fo
 `Repositories with no policy of their own` chooses whether the review scan includes a repository that has no policy of its own: `Include` (scan every repository except the excluded ones) or `Exclude` (scan only the repositories marked include).
 Each repository then has its own `Default`, `Include`, or `Exclude`.
 The per-repository choice saves when it changes, as a `PATCH` on that repository, and the review scan under **Review requests** follows it.
+
+### Issue providers
+
+Each of GitLab, Gitea, and Linear has an `API token` field and a refresh-policy field; GitLab and Gitea also have a `Hosts` field for comma-separated hostnames, including self-hosted instances.
+Saved values override the matching `AGENTIC_*_TOKEN` or `AGENTIC_*_HOSTS` environment variable; leaving a field blank removes the override so the environment value or the provider's default host applies again.
+The refresh policy works like the Slack and GitHub ones, with its own preview, status line, and `Force refresh` button.
+GitLab and Gitea tokens need API read/write access for issues and pull or merge requests; a Linear token reads issues by URL.
 
 ### Agent harnesses
 

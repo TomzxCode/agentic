@@ -8,6 +8,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'tools', label: 'Local tools', icon: 'server' },
   { id: 'slack', label: 'Slack', icon: 'slack' },
   { id: 'github', label: 'GitHub', icon: 'github' },
+  { id: 'providers', label: 'Issue providers', icon: 'providers' },
   { id: 'harnesses', label: 'Agent harnesses', icon: 'harness' },
   { id: 'prompts', label: 'Agent prompts', icon: 'prompt' },
   { id: 'statuses', label: 'Task statuses', icon: 'status' },

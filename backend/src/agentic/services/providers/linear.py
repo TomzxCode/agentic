@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...config import settings
+from ... import settings_store
 from . import refs
 from .base import (
     CAP_ISSUES,
@@ -38,7 +38,7 @@ query Issue($id: String!) {
 
 
 def _headers() -> dict[str, str]:
-    token = (settings.linear_token or "").strip()
+    token = (settings_store.runtime_setting("linear_token") or "").strip()
     if not token:
         return {}
     return {"Authorization": token}

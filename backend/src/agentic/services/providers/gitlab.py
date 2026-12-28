@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote
 
-from ...config import settings
+from ... import settings_store
 from ...parallel import run_parallel
 from . import refs
 from .base import (
@@ -36,7 +36,7 @@ def _state_param(state: str, *, allow_merged: bool) -> str:
 
 
 def _headers() -> dict[str, str]:
-    token = (settings.gitlab_token or "").strip()
+    token = (settings_store.runtime_setting("gitlab_token") or "").strip()
     return {"PRIVATE-TOKEN": token} if token else {}
 
 

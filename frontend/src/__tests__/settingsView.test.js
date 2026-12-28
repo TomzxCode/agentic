@@ -138,7 +138,7 @@ describe('SettingsView', () => {
     await flushPromises()
 
     const items = wrapper.findAll('.settings-nav-item')
-    expect(items.length).toBe(12)
+    expect(items.length).toBe(13)
     for (const item of items) {
       expect(item.find('svg').exists()).toBe(true)
     }
@@ -368,11 +368,52 @@ describe('SettingsView', () => {
     expect(wrapper.text()).toContain('GitHub issues/PRs')
 
     const inputs = wrapper.findAll('input[placeholder="1d=1h,7d=6h,30d=1d,*=7d"]')
-    expect(inputs.length).toBe(2)
+    expect(inputs.length).toBe(5)
     await inputs[0].setValue('1d=3h')
     await inputs[0].trigger('blur')
     await flushPromises()
     expect(mocks.settingsUpdate).toHaveBeenCalledWith({ slack_refresh_policy: '1d=3h' })
+  })
+
+  it('edits issue provider credentials, hosts, and refresh policies', async () => {
+    mocks.settingsGet.mockResolvedValue({
+      defaults: { gitlab_hosts: 'gitlab.com', gitea_hosts: 'gitea.com' },
+      overrides: { gitlab_token: 'old-token', gitlab_refresh_policy: '1d=1h' }
+    })
+    mocks.settingsUpdate.mockResolvedValue({})
+    mocks.settingsPreviewPolicy.mockResolvedValue({ valid: true, enabled: true, tiers: [], fallback_seconds: null })
+    const wrapper = mountView()
+    await flushPromises()
+
+    const nav = wrapper.findAll('.settings-nav-item').find((b) => b.text() === 'Issue providers')
+    expect(nav).toBeTruthy()
+    await nav.trigger('click')
+    await flushPromises()
+
+    expect(mocks.settingsPreviewPolicy).toHaveBeenCalledWith('1d=1h')
+    expect(wrapper.text()).toContain('GitLab issues/MRs')
+    expect(wrapper.text()).toContain('Gitea issues/PRs')
+    expect(wrapper.text()).toContain('Linear issues')
+
+    const gitlabToken = wrapper.get('input[aria-label="GitLab API token"]')
+    expect(gitlabToken.element.value).toBe('old-token')
+    await gitlabToken.setValue('new-token')
+    await gitlabToken.trigger('blur')
+    await flushPromises()
+    expect(mocks.settingsUpdate).toHaveBeenCalledWith({ gitlab_token: 'new-token' })
+
+    // An untouched blank field does not write an empty override over the env.
+    mocks.settingsUpdate.mockClear()
+    await wrapper.get('input[aria-label="Gitea API token"]').trigger('blur')
+    await flushPromises()
+    expect(mocks.settingsUpdate).not.toHaveBeenCalled()
+
+    const hosts = wrapper.get('input[aria-label="GitLab hosts"]')
+    expect(hosts.attributes('placeholder')).toBe('gitlab.com')
+    await hosts.setValue('gitlab.com,gitlab.internal')
+    await hosts.trigger('blur')
+    await flushPromises()
+    expect(mocks.settingsUpdate).toHaveBeenCalledWith({ gitlab_hosts: 'gitlab.com,gitlab.internal' })
   })
 
   it('saves the GitHub login from the GitHub section', async () => {
@@ -461,7 +502,7 @@ describe('SettingsView', () => {
     await flushPromises()
 
     const buttons = wrapper.findAll('button').filter((b) => b.text() === 'Force refresh')
-    expect(buttons.length).toBe(2)
+    expect(buttons.length).toBe(5)
     await buttons[0].trigger('click')
     await flushPromises()
     expect(mocks.itemsRefreshSource).toHaveBeenCalledWith('slack')

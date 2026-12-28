@@ -168,6 +168,14 @@ const ICONS = {
       }
     ]
   ],
+  // Issue providers: two connected source nodes, distinct from the GitHub mark.
+  providers: [
+    ['rect', { x: 3.5, y: 4.5, width: 6.5, height: 5.5, rx: 1.6 }],
+    ['rect', { x: 14, y: 14, width: 6.5, height: 5.5, rx: 1.6 }],
+    ['path', { d: 'M10 7.25h4.5a2 2 0 0 1 2 2V14' }],
+    ['circle', { cx: 6.75, cy: 7.25, r: 0.8, fill: 'currentColor', stroke: 'none' }],
+    ['circle', { cx: 17.25, cy: 16.75, r: 0.8, fill: 'currentColor', stroke: 'none' }]
+  ],
   harness: [
     ['rect', { x: 4, y: 8, width: 16, height: 11, rx: 3 }],
     ['path', { d: 'M12 4v4M8 12.5h.01M16 12.5h.01M9.5 16h5' }]

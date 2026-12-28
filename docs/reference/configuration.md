@@ -119,7 +119,7 @@ On the managed transport, the effective web UI URL keeps the configured host but
 
 The GitHub login is editable under **Settings → GitHub**; leave it blank to fall back to the authenticated `gh` account.
 
-The refresh policies are editable under **Settings → Slack** (the Slack threads policy) and **Settings → GitHub** (the GitHub issues/PRs policy); the GitLab, Gitea, and Linear policies are set through `PATCH /api/settings`, `agentic settings set`, or their `AGENTIC_*_REFRESH_POLICY` variables.
+The refresh policies are editable under **Settings → Slack** (the Slack threads policy), **Settings → GitHub** (the GitHub issues/PRs policy), and **Settings → Issue providers** (the GitLab, Gitea, and Linear policies). The provider tokens and host lists are also editable under **Settings → Issue providers**; a blank field removes the override so the environment value or default host applies.
 
 The GitHub cache refresh is the one background job that runs `ghx cache`, editable under **Settings → GitHub** as `ghx_cache_refresh_interval` (a duration such as `15m`; blank disables it), or through `AGENTIC_GHX_CACHE_REFRESH_INTERVAL`.
 No page, endpoint, or CLI command refreshes a repository's cache: the pages read what that job last wrote.

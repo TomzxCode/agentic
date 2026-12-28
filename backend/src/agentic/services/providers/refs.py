@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-from ...config import settings
 from .base import ISSUE, PULL_REQUEST, ItemRef, RemoteRef
 
 _LINEAR_IDENTIFIER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*-\d+$")
@@ -19,6 +18,20 @@ def _hosts(value: str | None) -> tuple[str, ...]:
         if host and host not in hosts:
             hosts.append(host)
     return tuple(hosts)
+
+
+def _configured_hosts(key: str, default: str) -> tuple[str, ...]:
+    from ... import settings_store
+
+    return _hosts(settings_store.runtime_setting(key) or default)
+
+
+def _gitlab_hosts() -> tuple[str, ...]:
+    return _configured_hosts("gitlab_hosts", "gitlab.com")
+
+
+def _gitea_hosts() -> tuple[str, ...]:
+    return _configured_hosts("gitea_hosts", "gitea.com")
 
 
 def _url_parts(url: str) -> tuple[str, list[str]] | None:
@@ -71,7 +84,7 @@ def _parse_gitlab_url(url: str) -> ItemRef | None:
     if parts is None:
         return None
     host, segments = parts
-    if host not in _hosts(settings.gitlab_hosts):
+    if host not in _gitlab_hosts():
         return None
     for index in range(len(segments) - 1, 1, -1):
         marker = segments[index]
@@ -104,7 +117,7 @@ def _parse_gitea_url(url: str) -> ItemRef | None:
     if parts is None:
         return None
     host, segments = parts
-    if host not in _hosts(settings.gitea_hosts) or len(segments) < 4:
+    if host not in _gitea_hosts() or len(segments) < 4:
         return None
     owner, repo, path_kind, number = segments[:4]
     if path_kind not in ("issues", "pulls") or not number.isdigit():
@@ -197,9 +210,9 @@ def parse_remote(remote_url: str | None) -> RemoteRef | None:
     host, segments = parts
     if host == "github.com":
         return RemoteRef(provider="github", host=host, owner=segments[0], repo=segments[1])
-    if host in _hosts(settings.gitlab_hosts):
+    if host in _gitlab_hosts():
         owner = "/".join(segments[:-1])
         return RemoteRef(provider="gitlab", host=host, owner=owner, repo=segments[-1])
-    if host in _hosts(settings.gitea_hosts):
+    if host in _gitea_hosts():
         return RemoteRef(provider="gitea", host=host, owner=segments[0], repo=segments[1])
     return None

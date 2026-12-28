@@ -9,6 +9,7 @@ import SettingsSessionLinks from '../components/SettingsSessionLinks.vue'
 import SettingsToolServers from '../components/SettingsToolServers.vue'
 import SettingsSlack from '../components/SettingsSlack.vue'
 import SettingsGithub from '../components/SettingsGithub.vue'
+import SettingsProviders from '../components/SettingsProviders.vue'
 import SettingsHarnesses from '../components/SettingsHarnesses.vue'
 import SettingsPrompts from '../components/SettingsPrompts.vue'
 import SettingsStatuses from '../components/SettingsStatuses.vue'
@@ -101,6 +102,12 @@ onMounted(load)
           :defaults="settings.defaults"
           :effective="settings.effective"
           :active="active === 'github'"
+        />
+        <SettingsProviders
+          v-show="active === 'providers'"
+          :overrides="settings.overrides"
+          :defaults="settings.defaults"
+          :active="active === 'providers'"
         />
         <SettingsHarnesses v-show="active === 'harnesses'" />
         <SettingsPrompts v-show="active === 'prompts'" :overrides="settings.overrides" :defaults="settings.defaults" />
