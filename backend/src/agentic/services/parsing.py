@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .providers import refs as provider_refs
+
 GITHUB_RE = re.compile(r"github\.com/(?P<owner>[^/]+)/(?P<repo>[^/]+)/(?P<kind>issues|pull)/(?P<num>\d+)")
 
 
@@ -39,6 +41,22 @@ def parse_github(url: str) -> dict[str, str] | None:
         "kind": kind,
         "number": match.group("num"),
         "external_id": f"{match.group('owner')}/{match.group('repo')}#{match.group('num')}",
+    }
+
+
+def parse_issue_url(url: str | None) -> dict[str, str] | None:
+    """Parse an issue/PR URL from any supported provider into its coordinates."""
+    ref = provider_refs.parse_item_url(url or "")
+    if ref is None:
+        return None
+    return {
+        "provider": ref.provider,
+        "host": ref.host,
+        "owner": ref.owner,
+        "repo": ref.repo,
+        "kind": ref.kind,
+        "number": ref.number,
+        "external_id": ref.external_id,
     }
 
 

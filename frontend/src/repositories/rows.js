@@ -2,32 +2,52 @@
 // repository detail view. Pure: the views hand it repositories and items already
 // loaded in the store, so no request or backend change is involved.
 
-import { itemKind, itemNumber, parseGithubUrl, parseRemote, stateBreakdown } from './parse'
+import { isProviderSource, itemKind, itemNumber, parseIssueUrl, parseRemoteInfo, stateBreakdown } from './parse'
 
-// The GitHub issue/PR items a repository owns: source "github", associated to
-// at least one task, with a URL whose owner/repo matches the repository remote.
-// Each returned item carries a normalized kind and number.
+function itemTarget(item) {
+  if (!isProviderSource(item?.source) || !(item.task_ids || []).length) return null
+  const parsed = parseIssueUrl(item.url)
+  if (!parsed || !parsed.repo) return null
+  return parsed
+}
+
+function remoteTarget(remote) {
+  const parsed = parseRemoteInfo(remote)
+  if (!parsed || parsed.provider === 'linear') return null
+  return parsed
+}
+
+function sameRepository(parsed, remote) {
+  return (
+    parsed.provider === remote.provider &&
+    parsed.host === remote.host &&
+    parsed.owner === remote.owner &&
+    parsed.repo === remote.repo
+  )
+}
+
+// The issue/PR items a repository owns: a provider source, associated to at
+// least one task, with a URL whose provider coordinates match the repository
+// remote. Each returned item carries a normalized kind and number.
 export function itemsForRepository(repository, items) {
-  const remote = parseRemote(repository?.remote_url)
+  const remote = remoteTarget(repository?.remote_url)
   if (!remote) return []
-  const key = `${remote.owner}/${remote.repo}`
   return (items || [])
-    .filter((item) => item?.source === 'github' && (item.task_ids || []).length)
     .map((item) => {
-      const parsed = parseGithubUrl(item.url)
-      if (!parsed || `${parsed.owner}/${parsed.repo}` !== key) return null
+      const parsed = itemTarget(item)
+      if (!parsed || !sameRepository(parsed, remote)) return null
       return { ...item, kind: itemKind(item), number: itemNumber(item) }
     })
     .filter(Boolean)
 }
 
 // Group items by repository into one summary per registered repository:
-// the repository's fields, its derived owner/repo (null when not GitHub), its
-// items, and its issue/PR counts. An item appears under every repository whose
-// remote matches it.
+// the repository's fields, its derived owner/repo (null when not a code host),
+// its items, and its issue/PR counts. An item appears under every repository
+// whose remote matches it.
 export function groupItemsByRepository(repositories, items) {
   const summaries = (repositories || []).map((repository) => {
-    const remote = parseRemote(repository.remote_url)
+    const remote = remoteTarget(repository.remote_url)
     return {
       ...repository,
       owner: remote?.owner || null,
@@ -40,16 +60,17 @@ export function groupItemsByRepository(repositories, items) {
 
   const byKey = new Map()
   for (const summary of summaries) {
-    if (!summary.owner || !summary.repo) continue
-    const key = `${summary.owner}/${summary.repo}`
+    const remote = remoteTarget(summary.remote_url)
+    if (!remote) continue
+    const key = `${remote.provider}:${remote.host}:${remote.owner}/${remote.repo}`
     byKey.set(key, [...(byKey.get(key) || []), summary])
   }
 
   for (const item of items || []) {
-    if (item?.source !== 'github' || !(item.task_ids || []).length) continue
-    const parsed = parseGithubUrl(item.url)
+    const parsed = itemTarget(item)
     if (!parsed) continue
-    const targets = byKey.get(`${parsed.owner}/${parsed.repo}`)
+    const key = `${parsed.provider}:${parsed.host}:${parsed.owner}/${parsed.repo}`
+    const targets = byKey.get(key)
     if (!targets?.length) continue
     const kind = itemKind(item)
     if (kind !== 'issue' && kind !== 'pr') continue

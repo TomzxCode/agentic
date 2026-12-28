@@ -2,18 +2,19 @@
 
 ## Problem
 
-Slack threads and GitHub issues go stale at different rates, and you do not want to re-fetch every one by hand.
+Slack threads and issues from GitHub, GitLab, Gitea, or Linear go stale at different rates, and you do not want to re-fetch every one by hand.
 
 ## Prerequisites
 
 - A running API (see the [tutorial](../tutorials/getting-started.md)).
-- `slackx` and/or `ghx` on your `PATH` for the sources you want refreshed.
+- `slackx`, `ghx`, or a provider token for the sources you want refreshed.
 
 ## Steps
 
 1. Open **Settings → Slack** for the Slack policy, or **Settings → GitHub** for the GitHub policy.
+   GitLab, Gitea, and Linear policies are set through the API or environment variables (`gitlab_refresh_policy`, `gitea_refresh_policy`, `linear_refresh_policy`, and the matching `AGENTIC_*_REFRESH_POLICY` variables).
    Each source shows a live preview of its policy as you type.
-2. Set a policy for Slack and a policy for GitHub.
+2. Set a policy for each source you refresh.
    A policy is a comma-separated list of `age=interval` bands, with an optional `*` fallback:
 
    ```text
@@ -45,4 +46,4 @@ After a pass, the refreshed items carry newer fetched content, and items whose p
 
 ## Related
 
-- [Configuration reference](../reference/configuration.md) lists `AGENTIC_SLACK_REFRESH_POLICY`, `AGENTIC_GITHUB_REFRESH_POLICY`, and `AGENTIC_ITEM_REFRESH_TICK`.
+- [Configuration reference](../reference/configuration.md) lists `AGENTIC_SLACK_REFRESH_POLICY`, `AGENTIC_GITHUB_REFRESH_POLICY`, `AGENTIC_GITLAB_REFRESH_POLICY`, `AGENTIC_GITEA_REFRESH_POLICY`, `AGENTIC_LINEAR_REFRESH_POLICY`, and `AGENTIC_ITEM_REFRESH_TICK`.

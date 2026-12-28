@@ -11,10 +11,14 @@ import httpx
 import structlog
 
 from .github import _fetch_github
-from .parsing import GOOGLE_DOC_RE, looks_like_url, parse_github, parse_path, parse_slack
+from .parsing import GOOGLE_DOC_RE, looks_like_url, parse_issue_url, parse_path, parse_slack
+from .providers.registry import fetch_item_by_url
 from .slack import _fetch_slack
 
 log = structlog.get_logger(__name__)
+
+# The item sources backed by an issue/PR provider adapter.
+PROVIDER_SOURCES = ("github", "gitlab", "gitea", "linear")
 
 # How much of a file or directory listing is kept as an item's content.
 _PATH_CONTENT_LIMIT = 20_000
@@ -43,9 +47,9 @@ def infer_item_source(
         }
     text = (url or "").strip()
     if text and looks_like_url(text):
-        github = parse_github(text)
-        if github:
-            return {"source": "github", "kind": github["kind"], "external_id": github["external_id"]}
+        issue = parse_issue_url(text)
+        if issue:
+            return {"source": issue["provider"], "kind": issue["kind"], "external_id": issue["external_id"]}
         slack = parse_slack(text)
         if slack:
             return {"source": "slack", "kind": "thread", "external_id": slack["external_id"]}
@@ -76,7 +80,11 @@ def fetch_source(
         if source == "file":
             _fetch_path(path or external_id or url, result)
         elif source == "github" and url:
+            # Kept on the original helper so callers/tests that stub the GitHub
+            # fetcher keep going through this source.
             _fetch_github(url, result)
+        elif source in PROVIDER_SOURCES and url:
+            _fetch_provider_item(source, url, result)
         elif source == "slack" and url:
             _fetch_slack(url, result)
         elif url and (source in ("url", "gdrive") or source == "web"):
@@ -173,6 +181,30 @@ def _file_preview(path: Path) -> tuple[str, bool]:
     except OSError as exc:
         return f"Could not read {path}: {exc}", False
     return data.decode("utf-8", errors="replace"), False
+
+
+def _fetch_provider_item(source: str, url: str, result: dict[str, Any]) -> None:
+    """Fetch one issue or PR through its provider adapter."""
+    parsed = parse_issue_url(url)
+    item = fetch_item_by_url(url)
+    if item is None:
+        result["error"] = (
+            f"could not fetch the {source} issue or pull request (check the {source} token and host settings)"
+        )
+        return
+    result["title"] = item.get("title") or result["title"]
+    result["metadata"] = {
+        **(parsed or {}),
+        "provider": item.get("provider") or (parsed or {}).get("provider") or source,
+        "state": item.get("state") or "",
+        "number": item.get("number"),
+        "is_draft": bool(item.get("is_draft")),
+        "merged_at": item.get("merged_at"),
+        "created_at": item.get("created_at"),
+        "author": item.get("author"),
+    }
+    result["content"] = item.get("body") or ""
+    result["people"] = item.get("people") or []
 
 
 def _fetch_url(url: str, result: dict[str, Any]) -> None:

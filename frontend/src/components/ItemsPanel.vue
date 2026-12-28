@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { api } from '../api'
 import { changeCreateBody, changeReferencesItem, isPullRequestItem } from '../changes'
 import { sourceLabel, store, timeAgo } from '../store'
-import { parseGithubUrl, parseRemote } from '../repositories/parse'
+import { parseIssueUrl, parseRemoteInfo } from '../repositories/parse'
 import ItemCard from './ItemCard.vue'
 import ItemToolLinks from './ItemToolLinks.vue'
 
@@ -38,17 +38,22 @@ function itemUrl(item) {
   return item?.url || null
 }
 
-// The repository registered for a GitHub issue or pull request, when the app
-// tracks the repository its URL names. Non-GitHub items and untracked
-// repositories resolve to null, so no link is offered for them.
+// The repository registered for an issue or pull request, when the app tracks
+// the repository its URL names. Untracked repositories resolve to null, so no
+// link is offered for them.
 function repositoryFor(item) {
-  const parsed = parseGithubUrl(item?.url)
-  if (!parsed) return null
-  const key = `${parsed.owner}/${parsed.repo}`
+  const parsed = parseIssueUrl(item?.url)
+  if (!parsed || !parsed.repo) return null
   return (
     (store.repositories || []).find((repository) => {
-      const remote = parseRemote(repository?.remote_url)
-      return !!remote && `${remote.owner}/${remote.repo}` === key
+      const remote = parseRemoteInfo(repository?.remote_url)
+      return (
+        !!remote &&
+        remote.provider === parsed.provider &&
+        remote.host === parsed.host &&
+        remote.owner === parsed.owner &&
+        remote.repo === parsed.repo
+      )
     }) || null
   )
 }
@@ -59,8 +64,8 @@ function repositoryFor(item) {
 function itemAppUrl(item) {
   const repository = repositoryFor(item)
   if (!repository) return null
-  const parsed = parseGithubUrl(item?.url)
-  if (!parsed) return null
+  const parsed = parseIssueUrl(item?.url)
+  if (!parsed || parsed.owner.includes('/') || !parsed.repo || !/^\d+$/.test(String(parsed.number))) return null
   return parsed.kind === 'pr'
     ? `/pr/${parsed.owner}/${parsed.repo}/${parsed.number}`
     : `/issue/${parsed.owner}/${parsed.repo}/${parsed.number}`

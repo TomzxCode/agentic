@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   parseGithubUrl,
+  parseIssueUrl,
   parseRemote,
+  parseRemoteInfo,
   remoteLabel,
   itemKind,
   itemNumber,
@@ -14,15 +16,57 @@ import {
 } from '../repositories/parse'
 
 describe('remoteLabel', () => {
-  it('names a GitHub remote in its own casing, for display', () => {
+  it('names a supported remote in its own casing, for display', () => {
     expect(remoteLabel('git@github.com:TomzxCode/agentic.git')).toBe('TomzxCode/agentic')
     expect(remoteLabel('https://github.com/Acme/API')).toBe('Acme/API')
+    expect(remoteLabel('https://gitlab.com/acme/api.git')).toBe('acme/api')
   })
 
-  it('is null for a remote that is not GitHub', () => {
-    expect(remoteLabel('https://gitlab.com/acme/api.git')).toBeNull()
+  it('is null for a remote that is not a supported host', () => {
+    expect(remoteLabel('https://example.com/acme/api.git')).toBeNull()
     expect(remoteLabel('')).toBeNull()
     expect(remoteLabel(undefined)).toBeNull()
+  })
+})
+
+describe('parseIssueUrl', () => {
+  it('parses a GitLab issue or merge request, including nested groups', () => {
+    expect(parseIssueUrl('https://gitlab.com/group/proj/-/issues/12')).toEqual({
+      provider: 'gitlab',
+      host: 'gitlab.com',
+      owner: 'group',
+      repo: 'proj',
+      kind: 'issue',
+      number: '12'
+    })
+    expect(parseIssueUrl('https://gitlab.com/group/sub/proj/-/merge_requests/4')).toMatchObject({
+      provider: 'gitlab',
+      owner: 'group/sub',
+      repo: 'proj',
+      kind: 'pr',
+      number: '4'
+    })
+  })
+
+  it('parses a Gitea issue or pull request', () => {
+    expect(parseIssueUrl('https://gitea.com/o/r/pulls/7')).toMatchObject({
+      provider: 'gitea',
+      owner: 'o',
+      repo: 'r',
+      kind: 'pr',
+      number: '7'
+    })
+  })
+
+  it('parses a Linear issue identifier', () => {
+    expect(parseIssueUrl('https://linear.app/acme/issue/ENG-123/fix-the-parser')).toEqual({
+      provider: 'linear',
+      host: 'linear.app',
+      owner: 'acme',
+      repo: '',
+      kind: 'issue',
+      number: 'ENG-123'
+    })
   })
 })
 
@@ -56,8 +100,15 @@ describe('parseRemote', () => {
     expect(parseRemote('ssh://git@github.com/acme/api')).toEqual({ owner: 'acme', repo: 'api' })
   })
 
-  it('returns null for a non-GitHub remote', () => {
-    expect(parseRemote('https://gitlab.com/acme/api.git')).toBeNull()
+  it('parses a GitLab remote and reports its provider and host', () => {
+    expect(parseRemote('https://gitlab.com/acme/api.git')).toEqual({ owner: 'acme', repo: 'api' })
+    expect(parseRemoteInfo('https://gitlab.com/acme/api.git')).toEqual({
+      provider: 'gitlab',
+      host: 'gitlab.com',
+      owner: 'acme',
+      repo: 'api'
+    })
+    expect(parseRemote('https://example.com/acme/api.git')).toBeNull()
     expect(parseRemote(null)).toBeNull()
   })
 })

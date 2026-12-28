@@ -25,7 +25,8 @@ from ..schemas.tasks import (
     TimelineRead,
     WorktreeRead,
 )
-from ..services.github import github_owner_repo
+from ..services.parsing import parse_issue_url
+from ..services.providers import registry
 from ..services.sources import fetch_source
 from .people_links import link_item_people_to_task, link_people_to_item
 from .people_service import (
@@ -59,20 +60,26 @@ def _set_task_repositories(session: Session, task_id: str, repository_ids: list[
 
 
 def _repository_for_item(session: Session, item: SourceItem) -> Repository | None:
-    """The repository a source item belongs to, matched by its GitHub owner/repo.
+    """The repository a source item belongs to, matched by its provider coordinates.
 
-    GitHub issue and PR links carry the repository they live in, so a task that
-    tracks one can be pointed at the matching local checkout automatically.
+    Issue and PR links carry the repository they live in, so a task that tracks
+    one can be pointed at the matching local checkout automatically.
     """
-    if item.source != "github":
+    parsed = parse_issue_url(item.url or "")
+    if parsed is None:
         return None
-    target = github_owner_repo(item.url)
-    if target is None:
-        return None
-    wanted = (target[0].lower(), target[1].lower())
+    wanted = (
+        parsed["provider"],
+        parsed["host"].lower(),
+        parsed["owner"].lower(),
+        parsed["repo"].lower(),
+    )
     for repository in session.exec(select(Repository)).all():
-        remote = github_owner_repo(repository.remote_url)
-        if remote and (remote[0].lower(), remote[1].lower()) == wanted:
+        remote = registry.parse_remote_url(repository.remote_url)
+        if remote is None:
+            continue
+        candidate = (remote.provider, remote.host.lower(), remote.owner.lower(), remote.repo.lower())
+        if candidate == wanted:
             return repository
     return None
 

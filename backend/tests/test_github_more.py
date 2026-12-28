@@ -21,11 +21,11 @@ def test_issues_endpoint_by_repository(monkeypatch, tmp_path):
 
         assert client.get("/api/github/issues", params={"repository_id": "nope"}).status_code == 404
 
-        # A repository without a GitHub remote cannot list issues.
+        # A repository without a supported issue provider remote cannot list issues.
         other_dir = tmp_path / "other"
         (other_dir / ".git").mkdir(parents=True)
         other = client.post(
-            "/api/repositories", json={"path": str(other_dir), "remote_url": "https://gitlab.com/x/y"}
+            "/api/repositories", json={"path": str(other_dir), "remote_url": "https://example.com/x/y"}
         ).json()
         assert client.get("/api/github/issues", params={"repository_id": other["id"]}).status_code == 400
 

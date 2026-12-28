@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
-import { parseGithubUrl } from '../repositories/parse'
+import { parseIssueUrl } from '../repositories/parse'
 import { store } from '../store'
 import { taskIssues } from '../reviews'
 import AgentPanel from './AgentPanel.vue'
@@ -41,17 +41,17 @@ watch(
 const agentTask = computed(() => {
   if (resolvedTask.value) return resolvedTask.value
   const tracked = (store.items || []).find((item) => item.url === props.url)
-  const parsed = parseGithubUrl(props.url)
+  const parsed = parseIssueUrl(props.url)
   let item = tracked
   if (!item) {
-    item = { source: 'github', kind: 'issue', url: props.url, title: '', metadata_json: {} }
+    item = { source: parsed?.provider || 'github', kind: 'issue', url: props.url, title: '', metadata_json: {} }
   }
   const meta = { ...(item.metadata_json || {}) }
   if (parsed && !meta.owner) {
     meta.owner = parsed.owner
     meta.repo = parsed.repo
-    meta.number = Number(parsed.number)
-    meta.kind = parsed.kind
+    meta.number = /^\d+$/.test(parsed.number) ? Number(parsed.number) : parsed.number
+    meta.kind = parsed.kind === 'pr' ? 'pull_request' : 'issue'
   }
   item = { ...item, metadata_json: meta }
   return { id: '', title: '', associations: [{ item }] }
@@ -124,7 +124,7 @@ watch(
 // used as a standalone view, or the task's linked issues with their state.
 const issues = computed(() => {
   if (props.url) {
-    const parsed = parseGithubUrl(props.url)
+    const parsed = parseIssueUrl(props.url)
     if (!parsed || parsed.kind !== 'issue') return []
     const tracked = (store.items || []).find((item) => item.url === props.url)
     return [
@@ -132,7 +132,7 @@ const issues = computed(() => {
         key: `${parsed.owner}/${parsed.repo}/${parsed.number}`,
         owner: parsed.owner,
         repo: parsed.repo,
-        number: Number(parsed.number),
+        number: /^\d+$/.test(parsed.number) ? Number(parsed.number) : parsed.number,
         url: props.url,
         item: tracked || null,
         item_id: tracked?.id,

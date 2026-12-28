@@ -3,7 +3,7 @@
 // Everything here is pure: the item view hands it the files the reviews
 // endpoint returned, so no request is involved.
 
-import { parseGithubUrl } from './repositories/parse'
+import { parseIssueUrl } from './repositories/parse'
 
 // Group review report files by the commit they cover. The API orders files
 // newest first, so groups keep that order (a group is positioned by its newest
@@ -165,15 +165,15 @@ function linkedGithubItems(task, kind) {
   const seen = new Set()
   for (const assoc of task?.associations || []) {
     const item = assoc.item
-    const parsed = parseGithubUrl(item?.url)
+    const parsed = parseIssueUrl(item?.url)
     if (!parsed || parsed.kind !== kind) continue
-    const key = `${parsed.owner}/${parsed.repo}#${parsed.number}`
+    const key = `${parsed.provider}:${parsed.owner}/${parsed.repo}#${parsed.number}`
     if (seen.has(key)) continue
     seen.add(key)
     items.push({
       owner: parsed.owner,
       repo: parsed.repo,
-      number: Number(parsed.number),
+      number: /^\d+$/.test(parsed.number) ? Number(parsed.number) : parsed.number,
       url: item.url,
       item_id: item.id,
       item

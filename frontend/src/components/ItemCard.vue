@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { itemStatus } from '../repositories/parse'
+import { isProviderSource, itemStatus } from '../repositories/parse'
 import { sourceLabel, timeAgo } from '../store'
 import EntityCard from './EntityCard.vue'
 
@@ -29,10 +29,10 @@ const props = defineProps({
 
 const kind = computed(() => String(props.item.kind || '').replace('_', ' '))
 
-// A GitHub item's stored state (open/closed for an issue, plus merged/draft
+// An issue/PR item's stored state (open/closed for an issue, plus merged/draft
 // for a pull request), or null when the item was never fetched. Slack and
-// other sources have no GitHub state.
-const githubStatus = computed(() => (props.item.source === 'github' ? itemStatus(props.item) : null))
+// other sources have no issue state.
+const githubStatus = computed(() => (isProviderSource(props.item.source) ? itemStatus(props.item) : null))
 
 // A Slack thread marked done keeps its done state when a reply arrives; the
 // badge says there is something new to read without reopening it.

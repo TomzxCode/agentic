@@ -206,7 +206,7 @@ agentic webhooks replay <event>      # run those workflows again
 ### Settings
 
 ```bash
-agentic settings set --slack-refresh-policy "1d=1h,*=7d" --github-refresh-policy "1d=1h,30d=1d"
+agentic settings set --slack-refresh-policy "1d=1h,*=7d" --github-refresh-policy "1d=1h,30d=1d" --gitlab-refresh-policy "1d=1h,30d=1d" --gitea-refresh-policy "1d=1h,30d=1d" --linear-refresh-policy "1d=1h,30d=1d"
 ```
 
 `--task-statuses` takes the same JSON list the Settings page saves: objects with `value`, `label`, `emoji`, and `closed`, in display order.

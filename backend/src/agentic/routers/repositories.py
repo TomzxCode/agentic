@@ -33,7 +33,7 @@ from ..schemas.repositories import (
     RepositoryUpdate,
 )
 from ..services.git import detect_default_branch, detect_remote_url, remove_worktree
-from ..services.github import github_owner_repo
+from ..services.providers.registry import parse_remote_url
 
 router = APIRouter(prefix="/api/repositories", tags=["repositories"])
 
@@ -42,8 +42,8 @@ log = structlog.get_logger(__name__)
 
 def _default_name(remote_url: str | None, path: Path) -> str:
     """A repository's default name: ``owner/name`` when the remote says so."""
-    parsed = github_owner_repo(remote_url)
-    return f"{parsed[0]}/{parsed[1]}" if parsed else path.name
+    parsed = parse_remote_url(remote_url)
+    return f"{parsed.owner}/{parsed.repo}" if parsed else path.name
 
 
 def _detect_origin(path_str: str) -> str | None:
@@ -104,7 +104,7 @@ def _sync_remotes(session: Session, repositories: list[Repository]) -> list[Repo
         effective_remote = remote_url if remote_url is not None else repository.remote_url
         if (
             effective_remote is not None
-            and github_owner_repo(effective_remote) is not None
+            and parse_remote_url(effective_remote) is not None
             and repository.name in ("", path.name)
             and _default_name(effective_remote, path) != repository.name
         ):

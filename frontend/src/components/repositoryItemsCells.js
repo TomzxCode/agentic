@@ -2,7 +2,16 @@
 import { defineComponent, h } from 'vue'
 import { statusLabel, timeAgo } from '../store'
 import { changeStatusBadge } from '../changes'
-import { parseGithubUrl } from '../repositories/parse'
+import { parseIssueUrl } from '../repositories/parse'
+
+const PROVIDER_LABELS = { github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea', linear: 'Linear' }
+
+function internalIssuePath(url) {
+  const parsed = url ? parseIssueUrl(url) : null
+  if (!parsed || !parsed.repo || parsed.owner.includes('/') || !/^\d+$/.test(String(parsed.number))) return ''
+  const base = parsed.kind === 'pr' ? 'pr' : 'issue'
+  return `/${base}/${parsed.owner}/${parsed.repo}/${parsed.number}`
+}
 import StatusIcon from './StatusIcon.vue'
 
 // The cell renderers for the repository issues and PRs grid. AG Grid renders
@@ -39,12 +48,7 @@ export const TitleCell = defineComponent({
   setup: (props) => () => {
     const row = props.params.data
     const label = row.title || row.url || '(untitled)'
-    const parsed = row.url ? parseGithubUrl(row.url) : null
-    const internalPath = parsed
-      ? parsed.kind === 'pr'
-        ? `/pr/${parsed.owner}/${parsed.repo}/${parsed.number}`
-        : `/issue/${parsed.owner}/${parsed.repo}/${parsed.number}`
-      : ''
+    const internalPath = internalIssuePath(row.url)
     const title = internalPath
       ? h(props.params.context.RouterLink, { class: 'title', to: internalPath }, () => label)
       : row.url
@@ -72,12 +76,19 @@ export const LinksCell = defineComponent({
         )
       )
     }
-    if (row.url && parseGithubUrl(row.url)) {
+    const parsed = row.url ? parseIssueUrl(row.url) : null
+    if (parsed) {
       buttons.push(
         h(
           'a',
-          { class: 'btn sm ghost', href: row.url, target: '_blank', rel: 'noopener', title: 'Open on GitHub' },
-          'gh'
+          {
+            class: 'btn sm ghost',
+            href: row.url,
+            target: '_blank',
+            rel: 'noopener',
+            title: `Open on ${PROVIDER_LABELS[parsed.provider] || 'provider'}`
+          },
+          parsed.provider === 'github' ? 'gh' : 'open'
         )
       )
     }

@@ -23,7 +23,7 @@ from .models.items import SourceItem
 from .models.repositories import Worktree
 from .models.reviews import ReviewRequest, ReviewScanSource
 from .models.tasks import Task
-from .services.parsing import parse_github
+from .services.parsing import parse_issue_url
 
 # Suggestion kinds. The rank drives the display order, so a review that is past
 # its SLO leads, then the user's own pull request waiting for anyone's review,
@@ -52,23 +52,23 @@ _ITEM_REF_RE = re.compile(r"^(?P<owner>[^/\s]+)/(?P<repo>[^#\s]+)#\d+$")
 
 
 def is_pull_request(item: SourceItem) -> bool:
-    """True when the item is a GitHub pull request, by its URL or stored kind."""
-    parsed = parse_github(item.url or "")
+    """True when the item is a pull request, by its URL or stored kind."""
+    parsed = parse_issue_url(item.url or "")
     if parsed is not None:
         return parsed["kind"] == "pull_request"
-    return str(item.kind or "").lower() in ("pull_request", "pr", "pull")
+    return str(item.kind or "").lower() in ("pull_request", "pr", "pull", "merge_request")
 
 
 def is_issue(item: SourceItem) -> bool:
-    """True when the item is a GitHub issue, by its URL or stored kind."""
-    parsed = parse_github(item.url or "")
+    """True when the item is an issue, by its URL or stored kind."""
+    parsed = parse_issue_url(item.url or "")
     if parsed is not None:
         return parsed["kind"] == "issue"
     return str(item.kind or "").lower() == "issue"
 
 
 def is_github_item(item: SourceItem) -> bool:
-    """True when the item is a GitHub issue or pull request."""
+    """True when the item is an issue or pull request from a code host."""
     return is_pull_request(item) or is_issue(item)
 
 
@@ -97,9 +97,9 @@ def is_authored_by(item: SourceItem, login: str) -> bool:
 
 
 def _item_number(item: SourceItem) -> str | None:
-    """The item's GitHub number, from its URL or its stored external id."""
-    parsed = parse_github(item.url or "")
-    number = parsed["number"] if parsed is not None else None
+    """The item's number, from its URL or its stored external id."""
+    parsed = parse_issue_url(item.url or "")
+    number = str(parsed["number"]) if parsed is not None else None
     if number is None:
         match = _NUMBER_RE.search(item.external_id or "")
         number = match.group(1) if match else None
@@ -107,10 +107,12 @@ def _item_number(item: SourceItem) -> str | None:
 
 
 def _item_repository(item: SourceItem) -> str | None:
-    """The owner/repository the item belongs to, from its URL or external id."""
-    parsed = parse_github(item.url or "")
+    """The repository the item belongs to, from its URL or external id."""
+    parsed = parse_issue_url(item.url or "")
     if parsed is not None:
-        return f"{parsed['owner']}/{parsed['repo']}"
+        if parsed["repo"]:
+            return f"{parsed['owner']}/{parsed['repo']}"
+        return parsed["owner"] or None
     match = _ITEM_REF_RE.match(item.external_id or "")
     if match:
         return f"{match.group('owner')}/{match.group('repo')}"

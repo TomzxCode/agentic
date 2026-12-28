@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { formatDateTime, sourceLabel, store, timeAgo } from '../store'
-import { itemAuthor, itemStatus, parseGithubUrl, personLink } from '../repositories/parse'
+import { isProviderSource, itemAuthor, itemStatus, parseIssueUrl, personLink } from '../repositories/parse'
 import { renderMarkdown } from '../markdown'
 import { groupReviewFiles, reviewLabel, stripReportMarker } from '../reviews'
 import EditableText from '../components/EditableText.vue'
@@ -48,7 +48,8 @@ const githubHtml = computed(() => renderMarkdown(item.value?.content))
 // layout, so a new source still renders.
 const variant = computed(() => {
   const source = item.value?.source
-  if (source === 'github' || source === 'slack' || source === 'note') return source
+  if (isProviderSource(source)) return 'issue'
+  if (source === 'slack' || source === 'note') return source
   if (source === 'file') return 'path'
   return 'link'
 })
@@ -79,12 +80,16 @@ const editorUrl = computed(() => {
   const template = store.settings?.editor_url_template
   return itemPath.value && template ? template.replaceAll('{path}', encodeURI(itemPath.value)) : ''
 })
-const github = computed(() => parseGithubUrl(item.value?.url))
-// "issue" or "pull request", the two GitHub kinds, as a readable label.
+const github = computed(() => parseIssueUrl(item.value?.url))
+// "issue" or "pull request", as a readable label.
 const githubKind = computed(() => (github.value?.kind === 'pr' ? 'pull request' : 'issue'))
 const isPullRequest = computed(() => github.value?.kind === 'pr')
 const repoLabel = computed(() =>
-  github.value ? `${github.value.owner}/${github.value.repo}` : String(item.value?.external_id || '')
+  github.value
+    ? github.value.repo
+      ? `${github.value.owner}/${github.value.repo}`
+      : github.value.owner
+    : String(item.value?.external_id || '')
 )
 const authorHandle = computed(() => itemAuthor(item.value))
 // Where the item's GitHub author links: the directory person carrying the login
@@ -98,6 +103,9 @@ const openLabel = computed(
   () =>
     ({
       github: 'Open on GitHub',
+      gitlab: 'Open on GitLab',
+      gitea: 'Open on Gitea',
+      linear: 'Open in Linear',
       slack: 'Open in Slack',
       gdrive: 'Open in Drive',
       commit: 'Open commit',
@@ -279,7 +287,7 @@ onMounted(async () => {
         <div class="grow">
           <div class="row" style="gap: 6px; align-items: center; flex-wrap: wrap">
             <span class="badge chip-source" :class="`src-${item.source}`">{{ sourceLabel(item.source) }}</span>
-            <template v-if="variant === 'github'">
+            <template v-if="variant === 'issue'">
               <span class="badge">{{ githubKind }}</span>
               <span v-if="github?.number" class="faint">#{{ github.number }}</span>
             </template>
@@ -335,8 +343,8 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- GitHub issue or pull request: its metadata and body. -->
-      <section v-if="variant === 'github'" class="panel">
+      <!-- Issue or pull request: its metadata and body. -->
+      <section v-if="variant === 'issue'" class="panel">
         <div class="panel-head">
           <h2>{{ githubKind === 'pull request' ? 'Pull request' : 'Issue' }}</h2>
         </div>
@@ -374,7 +382,7 @@ onMounted(async () => {
              sanitized before it reaches v-html. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div v-if="item.content" class="md" v-html="githubHtml"></div>
-        <div v-else class="faint">No description stored. Use Refresh to fetch it from GitHub.</div>
+        <div v-else class="faint">No description stored. Use Refresh to fetch it from the provider.</div>
       </section>
 
       <!-- Slack thread: the conversation as a transcript. -->

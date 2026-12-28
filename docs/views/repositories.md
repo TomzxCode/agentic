@@ -1,6 +1,6 @@
 # Repositories
 
-`/repositories` registers the local git checkouts Agentic works in, and `/repositories/:id` shows one repository's GitHub issues and pull requests overlaid with what is already linked to tasks.
+`/repositories` registers the local git checkouts Agentic works in, and `/repositories/:id` shows one repository's GitHub, GitLab, or Gitea issues and pull requests overlaid with what is already linked to tasks.
 
 ![The repositories list, with each checkout's path, branch, issue and pull request counts, remote, and actions](../assets/views/repositories.png)
 
@@ -89,7 +89,7 @@ The cache is refreshed by one background job (Settings → GitHub, `ghx_cache_re
 | Remove | `agentic repository remove <repository>` | `DELETE /api/repositories/{id}` |
 | Browse directories | none | `GET /api/fs/list?path=…` |
 | List a repository's issues and PRs | none | `GET /api/github/repository?repository_id=…` |
-| Create a task from an issue or PR | `agentic task create --github-url <url>` | `POST /api/tasks` with `github_url` |
+| Create a task from an issue or PR | `agentic task create --github-url <url>` | `POST /api/tasks` with `item_url` (or `github_url`) |
 | Record a merged pull request | `agentic change create <task> --external-ref <url>` then `agentic change accept <change>` | `POST /api/changes` |
 | Set the review-scan policy | none | `PATCH /api/repositories/{id}` with `review_scan` |
 

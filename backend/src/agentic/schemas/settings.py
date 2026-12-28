@@ -55,6 +55,9 @@ class SettingsUpdate(BaseModel):
     slack_events_channel: str | None = None
     slack_notify_user_id: str | None = None
     github_refresh_policy: str | None = None
+    gitlab_refresh_policy: str | None = None
+    gitea_refresh_policy: str | None = None
+    linear_refresh_policy: str | None = None
     # How often the background job runs `ghx cache` ("15m", "1h"; empty
     # disables the scheduled pass). Pages read ghx's cache; the Refresh section
     # also has a button that runs one pass by hand.

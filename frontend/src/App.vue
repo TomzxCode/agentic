@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from './api'
+import { parseIssueUrl, parseRemoteInfo } from './repositories/parse'
 import { defaultStatusValue, isClosedStatus, statusesForProject, store, timeAgo } from './store'
 import SearchSelect from './components/SearchSelect.vue'
 import ExecutorSelect from './components/ExecutorSelect.vue'
@@ -122,7 +123,7 @@ watch(
   }
 )
 
-// "Import from GitHub or Slack" state. One field accepts either source.
+// "Import from an issue provider or Slack" state. One field accepts either source.
 const importRepo = ref('')
 const issues = ref([])
 const loadingIssues = ref(false)
@@ -153,10 +154,9 @@ watch(
   }
 )
 
-const GITHUB_ISSUE_RE = /github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+/i
 const SLACK_URL_RE = /https?:\/\/[^./\s]+\.slack\.com\/archives\/[^/\s]+\/p\d+/i
 
-const githubRepos = computed(() => store.repositories.filter((r) => (r.remote_url || '').includes('github.com')))
+const githubRepos = computed(() => store.repositories.filter((r) => parseRemoteInfo(r.remote_url) !== null))
 
 const priorityOptions = [
   { value: 0, label: 'Low', icon: PriorityIcon, iconProps: { priority: 0, label: 'Low' } },
@@ -250,7 +250,9 @@ function onGlobalKeydown(event) {
 // Newest issues first (by number), with a text filter.
 const sortedIssues = computed(() => {
   const q = issueFilter.value.trim().toLowerCase()
-  const list = [...issues.value].sort((a, b) => (b.number ?? 0) - (a.number ?? 0))
+  const list = [...issues.value].sort((a, b) =>
+    String(b.number ?? '').localeCompare(String(a.number ?? ''), undefined, { numeric: true })
+  )
   if (!q) return list
   return list.filter((i) => i.title.toLowerCase().includes(q) || String(i.number).includes(q))
 })
@@ -335,14 +337,14 @@ function onImportInput() {
     applySlackImport(url)
     return
   }
-  if (GITHUB_ISSUE_RE.test(url)) {
+  if (parseIssueUrl(url)) {
     urlTimer = setTimeout(previewFromUrl, 500)
   }
 }
 
 async function previewFromUrl() {
   const url = importUrl.value.trim()
-  if (!GITHUB_ISSUE_RE.test(url)) return
+  if (!parseIssueUrl(url)) return
   loadingIssue.value = true
   try {
     applyIssue(await api.github.issue(url))
@@ -668,7 +670,7 @@ onUnmounted(() => {
         <h1 style="margin-bottom: 14px">New task</h1>
 
         <div class="field">
-          <label>Import from GitHub or Slack (optional)</label>
+          <label>Import from an issue or Slack (optional)</label>
           <input
             v-model="importUrl"
             class="input"
@@ -714,7 +716,7 @@ onUnmounted(() => {
               </button>
             </div>
             <p v-if="!githubRepos.length" class="faint" style="margin: 6px 0 0">
-              No GitHub repositories registered. Add one in <router-link to="/repositories">Repositories</router-link>.
+              No issue repositories registered. Add one in <router-link to="/repositories">Repositories</router-link>.
             </p>
           </details>
         </div>

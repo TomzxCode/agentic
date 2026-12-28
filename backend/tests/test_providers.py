@@ -1,0 +1,499 @@
+"""Issue/PR provider parsing, adapters, and endpoints."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from agentic.config import settings
+from agentic.main import app
+from agentic.services import sources
+from agentic.services.providers import gitea, gitlab, linear, registry
+from agentic.services.providers.base import ProviderUnsupported, RemoteRef
+from agentic.services.providers.gitea import GiteaProvider
+from agentic.services.providers.gitlab import GitLabProvider
+
+
+def _resolved(url: str):
+    resolved = registry.provider_for_url(url)
+    assert resolved is not None
+    return resolved
+
+
+def test_provider_url_and_remote_parsing(monkeypatch):
+    monkeypatch.setattr(settings, "gitea_hosts", "gitea.com,git.example.com")
+
+    gitlab_issue = registry.provider_for_url("https://gitlab.com/group/proj/-/issues/12")
+    assert gitlab_issue is not None
+    provider, ref = gitlab_issue
+    assert provider.name == "gitlab"
+    assert (ref.owner, ref.repo, ref.kind, ref.number) == ("group", "proj", "issue", "12")
+    assert ref.external_id == "gitlab.com/group/proj#12"
+
+    nested = registry.provider_for_url("https://gitlab.com/group/sub/proj/-/merge_requests/4")
+    assert nested is not None
+    assert nested[1].owner == "group/sub"
+    assert nested[1].repo == "proj"
+    assert nested[1].kind == "pull_request"
+
+    gitea = registry.provider_for_url("https://git.example.com/o/r/pulls/7")
+    assert gitea is not None
+    assert gitea[0].name == "gitea"
+    assert gitea[1].kind == "pull_request"
+
+    linear = registry.provider_for_url("https://linear.app/acme/issue/ENG-123/fix-the-parser")
+    assert linear is not None
+    assert linear[0].name == "linear"
+    assert linear[1].owner == "acme"
+    assert linear[1].repo == ""
+    assert linear[1].number == "ENG-123"
+    assert linear[1].kind == "issue"
+
+    assert registry.provider_for_url("https://example.com/o/r/issues/1") is None
+
+    github_remote = registry.parse_remote_url("git@github.com:o/r.git")
+    assert github_remote is not None and github_remote.provider == "github"
+    assert (github_remote.owner, github_remote.repo) == ("o", "r")
+
+    gitlab_remote = registry.parse_remote_url("git@gitlab.com:group/sub/proj.git")
+    assert gitlab_remote is not None and gitlab_remote.provider == "gitlab"
+    assert (gitlab_remote.owner, gitlab_remote.repo) == ("group/sub", "proj")
+
+    gitea_remote = registry.parse_remote_url("https://git.example.com/o/r.git")
+    assert gitea_remote is not None and gitea_remote.provider == "gitea"
+    assert registry.parse_remote_url("https://example.com/o/r.git") is None
+
+
+def test_infer_item_source_for_provider_urls(monkeypatch):
+    monkeypatch.setattr(settings, "gitea_hosts", "gitea.com")
+
+    gitlab = sources.infer_item_source("https://gitlab.com/group/proj/-/issues/3")
+    assert gitlab == {"source": "gitlab", "kind": "issue", "external_id": "gitlab.com/group/proj#3"}
+
+    mr = sources.infer_item_source("https://gitlab.com/group/proj/-/merge_requests/8")
+    assert mr["source"] == "gitlab" and mr["kind"] == "pull_request"
+
+    gitea = sources.infer_item_source("https://gitea.com/o/r/issues/5")
+    assert gitea["source"] == "gitea" and gitea["kind"] == "issue"
+
+    linear = sources.infer_item_source("https://linear.app/acme/issue/ENG-7/title")
+    assert linear["source"] == "linear" and linear["kind"] == "issue"
+    assert linear["external_id"] == "linear.app/acme/ENG-7"
+
+
+def test_fetch_source_for_a_provider_item(monkeypatch):
+    monkeypatch.setattr(
+        sources,
+        "fetch_item_by_url",
+        lambda url: {
+            "provider": "gitlab",
+            "host": "gitlab.com",
+            "owner": "group",
+            "repo": "proj",
+            "kind": "issue",
+            "number": 3,
+            "title": "A GitLab issue",
+            "state": "OPEN",
+            "is_draft": False,
+            "merged_at": None,
+            "created_at": "2026-01-01T00:00:00Z",
+            "author": "alice",
+            "body": "The body",
+            "people": [{"name": "alice", "handle": "alice", "source": "gitlab"}],
+        },
+    )
+    result = sources.fetch_source("gitlab", "https://gitlab.com/group/proj/-/issues/3", None, "")
+    assert result["error"] is None
+    assert result["title"] == "A GitLab issue"
+    assert result["content"] == "The body"
+    assert result["metadata"]["provider"] == "gitlab"
+    assert result["metadata"]["state"] == "OPEN"
+    assert result["metadata"]["author"] == "alice"
+    assert result["people"][0]["handle"] == "alice"
+
+
+def test_gitlab_adapter_fetches_issue_and_merge_request(monkeypatch):
+    monkeypatch.setattr(settings, "gitlab_token", "gl-secret")
+    seen = {}
+
+    def fake(method, url, *, headers=None, params=None, json=None, timeout=20):
+        seen.update(method=method, url=url, headers=headers)
+        if url.endswith("/issues/12"):
+            return {
+                "iid": 12,
+                "title": "Bug",
+                "description": "Body",
+                "state": "opened",
+                "web_url": "https://gitlab.com/group/proj/-/issues/12",
+                "author": {"username": "alice"},
+                "labels": ["bug"],
+                "assignees": [{"username": "bob"}],
+                "created_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-02T00:00:00Z",
+            }
+        if url.endswith("/merge_requests/4"):
+            return {
+                "iid": 4,
+                "title": "Fix",
+                "description": "MR body",
+                "state": "merged",
+                "draft": False,
+                "merged_at": "2026-01-03T00:00:00Z",
+                "web_url": "https://gitlab.com/group/proj/-/merge_requests/4",
+                "author": {"username": "alice"},
+                "labels": [{"name": "ready"}],
+                "source_branch": "feature",
+                "target_branch": "main",
+                "sha": "abc123",
+            }
+        return None
+
+    monkeypatch.setattr(gitlab, "request_json", fake)
+
+    issue_provider, issue_ref = _resolved("https://gitlab.com/group/proj/-/issues/12")
+    assert issue_provider.name == "gitlab"
+    issue = issue_provider.fetch_item(issue_ref)
+    assert issue is not None
+    assert issue["provider"] == "gitlab"
+    assert issue["kind"] == "issue"
+    assert issue["number"] == 12
+    assert issue["state"] == "OPEN"
+    assert issue["author"] == "alice"
+    assert issue["labels"] == ["bug"]
+    assert issue["body"] == "Body"
+    assert [person["handle"] for person in issue["people"]] == ["alice", "bob"]
+    assert seen["headers"] == {"PRIVATE-TOKEN": "gl-secret"}
+    assert "group%2Fproj" in seen["url"]
+
+    mr_provider, mr_ref = _resolved("https://gitlab.com/group/proj/-/merge_requests/4")
+    mr = mr_provider.fetch_item(mr_ref)
+    assert mr is not None
+    assert mr["kind"] == "pull_request"
+    assert mr["state"] == "MERGED"
+    assert mr["merged_at"] == "2026-01-03T00:00:00Z"
+    assert mr["base_branch"] == "main" and mr["head_branch"] == "feature"
+    assert mr["head_sha"] == "abc123"
+
+
+def test_gitlab_adapter_lists_creates_comments_and_reports_failures(monkeypatch):
+    module = gitlab
+    calls = []
+
+    def fake_list(url, *, headers=None, params=None, limit=100, page_size=100, size_param="per_page", timeout=20):
+        calls.append(("list", url, params))
+        if url.endswith("/issues"):
+            return [{"iid": 1, "title": "I", "state": "opened"}]
+        return [{"iid": 2, "title": "MR", "state": "merged", "draft": True}]
+
+    def fake_json(method, url, *, headers=None, params=None, json=None, timeout=20):
+        calls.append((method, url, json))
+        if method == "POST" and url.endswith("/issues"):
+            return {"iid": 9, "title": "New", "state": "opened"}
+        if method == "POST" and url.endswith("/notes"):
+            return {"id": 1}
+        return None
+
+    monkeypatch.setattr(module, "request_list", fake_list)
+    monkeypatch.setattr(module, "request_json", fake_json)
+
+    provider = GitLabProvider()
+    remote = registry.parse_remote_url("https://gitlab.com/group/proj.git")
+    assert remote is not None
+    issues = provider.list_issues(remote, state="open", limit=5)
+    assert issues is not None and issues[0]["number"] == 1
+    pulls = provider.list_pulls(remote, state="merged", limit=5)
+    assert pulls is not None and pulls[0]["kind"] == "pull_request"
+    assert pulls[0]["is_draft"] is True
+
+    created = provider.create_issue(remote, "New", "Desc")
+    assert created is not None and created["number"] == 9
+    _, ref = _resolved("https://gitlab.com/group/proj/-/merge_requests/4")
+    assert provider.comment_pull(ref, "Looks good") is None
+    monkeypatch.setattr(module, "request_json", lambda *args, **kwargs: None)
+    assert provider.comment_pull(ref, "Looks good") == "GitLab did not accept the comment"
+    assert provider.fetch_item(ref) is None
+
+
+def test_gitea_adapter_normalizes_and_writes(monkeypatch):
+    module = gitea
+    monkeypatch.setattr(settings, "gitea_token", "gt-secret")
+    calls = []
+
+    def fake_json(method, url, *, headers=None, params=None, json=None, timeout=20):
+        calls.append((method, url, headers, json))
+        if url.endswith("/pulls/7"):
+            return {
+                "number": 7,
+                "title": "PR",
+                "body": "Body",
+                "state": "closed",
+                "merged": True,
+                "merged_at": "2026-01-04T00:00:00Z",
+                "html_url": "https://gitea.com/o/r/pulls/7",
+                "user": {"login": "alice"},
+                "labels": [{"name": "bug"}],
+                "head": {"ref": "feature", "sha": "deadbeef"},
+                "base": {"ref": "main"},
+            }
+        if method == "POST" and url.endswith("/issues"):
+            return {"number": 8, "title": "New", "state": "open"}
+        if method == "POST" and url.endswith("/comments"):
+            return {"id": 1}
+        return None
+
+    def fake_list(url, *, headers=None, params=None, limit=100, page_size=50, size_param="limit", timeout=20):
+        calls.append(("list", url, params))
+        if url.endswith("/issues"):
+            return [{"number": 1, "title": "Issue", "state": "open"}]
+        return [{"number": 7, "title": "PR", "state": "closed", "merged": True}]
+
+    monkeypatch.setattr(module, "request_json", fake_json)
+    monkeypatch.setattr(module, "request_list", fake_list)
+
+    provider = GiteaProvider()
+    remote = registry.parse_remote_url("https://gitea.com/o/r.git")
+    assert remote is not None
+    _, ref = _resolved("https://gitea.com/o/r/pulls/7")
+    pr = provider.fetch_item(ref)
+    assert pr is not None
+    assert pr["provider"] == "gitea" and pr["kind"] == "pull_request"
+    assert pr["state"] == "MERGED"
+    assert pr["base_branch"] == "main" and pr["head_branch"] == "feature"
+    assert pr["author"] == "alice" and pr["labels"] == ["bug"]
+    assert calls[0][2] == {"Authorization": "token gt-secret"}
+
+    issues = provider.list_issues(remote, state="open", limit=10)
+    assert issues is not None and issues[0]["kind"] == "issue"
+    merged_pulls = provider.list_pulls(remote, state="merged", limit=10)
+    assert merged_pulls is not None and len(merged_pulls) == 1
+    created = provider.create_issue(remote, "New", "Body")
+    assert created is not None and created["number"] == 8
+    assert provider.comment_pull(ref, "hi") is None
+    monkeypatch.setattr(module, "request_json", lambda *args, **kwargs: None)
+    assert provider.comment_pull(ref, "hi") == "Gitea did not accept the comment"
+
+
+def test_linear_adapter_reads_an_issue(monkeypatch):
+    module = linear
+    monkeypatch.setattr(settings, "linear_token", "lin-secret")
+    seen = {}
+
+    def fake(method, url, *, headers=None, params=None, json=None, timeout=20):
+        seen.update(method=method, url=url, headers=headers, json=json)
+        return {
+            "data": {
+                "issue": {
+                    "identifier": "ENG-123",
+                    "title": "Fix the parser",
+                    "description": "Details",
+                    "url": "https://linear.app/acme/issue/ENG-123/fix-the-parser",
+                    "createdAt": "2026-01-01T00:00:00Z",
+                    "updatedAt": "2026-01-02T00:00:00Z",
+                    "state": {"name": "Done", "type": "completed"},
+                    "author": {"displayName": "Alice"},
+                    "assignee": {"displayName": "Bob"},
+                    "labels": {"nodes": [{"name": "bug"}]},
+                }
+            }
+        }
+
+    monkeypatch.setattr(module, "request_json", fake)
+    provider, ref = _resolved("https://linear.app/acme/issue/ENG-123/fix-the-parser")
+    assert provider.name == "linear"
+    issue = provider.fetch_item(ref)
+    assert issue is not None
+    assert issue["provider"] == "linear"
+    assert issue["number"] == "ENG-123"
+    assert issue["state"] == "CLOSED"
+    assert issue["title"] == "Fix the parser"
+    assert issue["labels"] == ["bug"]
+    assert issue["author"] == "Alice"
+    assert [p["handle"] for p in issue["people"]] == ["Alice", "Bob"]
+    assert seen["headers"] == {"Authorization": "lin-secret"}
+    assert "issue(id: $id)" in seen["json"]["query"]
+
+    monkeypatch.setattr(module, "request_json", lambda *args, **kwargs: {"errors": [{"message": "nope"}]})
+    assert provider.fetch_item(ref) is None
+
+    remote = RemoteRef(provider="linear", host="linear.app", owner="acme", repo="")
+    for call in (
+        lambda: provider.list_issues(remote, limit=1),
+        lambda: provider.list_pulls(remote, limit=1),
+        lambda: provider.create_issue(remote, "T"),
+        lambda: provider.comment_pull(ref, "x"),
+    ):
+        with pytest.raises(ProviderUnsupported):
+            call()
+
+
+def test_provider_api_round_trips_gitlab_items(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        GitLabProvider,
+        "fetch_item",
+        lambda self, ref: {
+            "provider": "gitlab",
+            "host": "gitlab.com",
+            "owner": "group",
+            "repo": "proj",
+            "kind": "issue",
+            "number": 12,
+            "title": "A GitLab issue",
+            "url": "https://gitlab.com/group/proj/-/issues/12",
+            "state": "OPEN",
+            "author": "alice",
+            "labels": ["bug"],
+            "body": "Body",
+        },
+    )
+    with TestClient(app) as client:
+        providers = {row["name"]: row for row in client.get("/api/providers").json()}
+        assert {"github", "gitlab", "gitea", "linear"} <= set(providers)
+        assert "issues" in providers["linear"]["capabilities"]
+        assert "pull_requests" not in providers["linear"]["capabilities"]
+
+        item = client.get("/api/providers/item", params={"url": "https://gitlab.com/group/proj/-/issues/12"})
+        assert item.status_code == 200
+        assert item.json()["provider"] == "gitlab"
+        assert item.json()["number"] == 12
+        assert item.json()["body"] == "Body"
+
+        legacy = client.get("/api/github/issue", params={"url": "https://gitlab.com/group/proj/-/issues/12"})
+        assert legacy.status_code == 200
+        assert legacy.json()["title"] == "A GitLab issue"
+
+        assert client.get("/api/providers/item", params={"url": "https://example.com/x"}).status_code == 400
+
+
+def test_provider_repository_endpoints_for_a_gitlab_repository(monkeypatch, tmp_path):
+    repo_dir = tmp_path / "repo"
+    (repo_dir / ".git").mkdir(parents=True)
+    created = []
+    monkeypatch.setattr(settings, "gitlab_hosts", "gitlab.com")
+
+    with TestClient(app) as client:
+        repository = client.post(
+            "/api/repositories",
+            json={"path": str(repo_dir), "remote_url": "git@gitlab.com:group/proj.git"},
+        ).json()
+        created.append(repository["id"])
+
+        issue = {
+            "provider": "gitlab",
+            "host": "gitlab.com",
+            "owner": "group",
+            "repo": "proj",
+            "kind": "issue",
+            "number": 5,
+            "title": "GitLab issue",
+            "url": "https://gitlab.com/group/proj/-/issues/5",
+            "state": "CLOSED",
+        }
+        monkeypatch.setattr(GitLabProvider, "list_issues", lambda self, remote, state="open", limit=20: [issue])
+        monkeypatch.setattr(
+            GitLabProvider,
+            "list_repo_items",
+            lambda self, remote, state="all", limit=1000: {
+                "items": [
+                    issue,
+                    {
+                        **issue,
+                        "kind": "pull_request",
+                        "number": 6,
+                        "title": "GitLab MR",
+                        "url": "https://gitlab.com/group/proj/-/merge_requests/6",
+                        "state": "MERGED",
+                    },
+                ],
+                "failed": [],
+            },
+        )
+        monkeypatch.setattr(
+            GitLabProvider,
+            "create_issue",
+            lambda self, remote, title, body="": {
+                **issue,
+                "number": 7,
+                "title": title,
+                "state": "OPEN",
+            },
+        )
+
+        listed = client.get("/api/providers/issues", params={"repository_id": repository["id"]})
+        assert listed.status_code == 200
+        assert listed.json()[0]["provider"] == "gitlab"
+
+        # The legacy GitHub route resolves the repository's provider too.
+        legacy = client.get("/api/github/issues", params={"repository_id": repository["id"]})
+        assert legacy.status_code == 200
+        assert legacy.json()[0]["number"] == 5
+
+        stored = client.post(
+            "/api/items",
+            json={
+                "url": "https://gitlab.com/group/proj/-/issues/5",
+                "title": "GitLab issue",
+                "fetch": False,
+            },
+        ).json()
+        created.append(("item", stored["id"]))
+
+        listing = client.get("/api/providers/repository", params={"repository_id": repository["id"]})
+        assert listing.status_code == 200
+        assert [row["kind"] for row in listing.json()["items"]] == ["issue", "pull_request"]
+        refreshed = client.get(f"/api/items/{stored['id']}").json()
+        assert refreshed["metadata_json"]["state"] == "CLOSED"
+
+        legacy_listing = client.get("/api/github/repository", params={"repository_id": repository["id"]})
+        assert legacy_listing.status_code == 200
+        assert [row["kind"] for row in legacy_listing.json()["items"]] == ["issue", "pr"]
+
+        new_issue = client.post(
+            "/api/providers/issues",
+            json={"repository_id": repository["id"], "title": "  New issue  ", "body": "Details"},
+        )
+        assert new_issue.status_code == 200
+        assert new_issue.json()["number"] == 7
+        assert new_issue.json()["title"] == "New issue"
+
+        blank = client.post("/api/providers/issues", json={"repository_id": repository["id"], "title": " "})
+        assert blank.status_code == 400
+
+        for entry in created:
+            if isinstance(entry, tuple):
+                client.delete(f"/api/items/{entry[1]}")
+            else:
+                client.delete(f"/api/repositories/{entry}")
+
+
+def test_provider_comment_for_a_gitlab_merge_request(monkeypatch):
+    calls = []
+
+    def fake_comment(self, ref, body):
+        calls.append((ref.provider, ref.owner, ref.repo, ref.number, body))
+        return None
+
+    monkeypatch.setattr(GitLabProvider, "comment_pull", fake_comment)
+    url = "https://gitlab.com/group/proj/-/merge_requests/4"
+    with TestClient(app) as client:
+        response = client.post("/api/providers/pull/comment", json={"url": url, "body": "  Looks good  "})
+        assert response.status_code == 200
+        assert response.json() == {"url": url, "commented": True}
+        legacy = client.post("/api/github/pull/comment", json={"url": url, "body": "Again"})
+        assert legacy.status_code == 200
+        assert calls == [
+            ("gitlab", "group", "proj", "4", "Looks good"),
+            ("gitlab", "group", "proj", "4", "Again"),
+        ]
+        issue_url = "https://gitlab.com/group/proj/-/issues/12"
+        assert client.post("/api/providers/pull/comment", json={"url": issue_url, "body": "x"}).status_code == 400
+        assert client.post("/api/providers/pull/comment", json={"url": url, "body": " "}).status_code == 400
+
+
+def test_provider_catalog_and_validation():
+    assert [p.name for p in registry.all_providers()] == ["github", "gitlab", "gitea", "linear"]
+    with TestClient(app) as client:
+        assert client.get("/api/providers/item", params={"url": ""}).status_code == 400
+        linear_params = {"provider": "linear", "owner": "T", "repo": "r"}
+        assert client.get("/api/providers/issues", params=linear_params).status_code == 400
+        unknown_params = {"provider": "unknown", "owner": "o", "repo": "r"}
+        assert client.get("/api/providers/issues", params=unknown_params).status_code == 400

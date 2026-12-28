@@ -139,7 +139,7 @@ def _prepare_waiting(
 
 @router.post("", response_model=TaskRead, status_code=201)
 async def create_task(payload: TaskCreate, session: Session = Depends(get_session)) -> TaskRead:
-    data = payload.model_dump(exclude={"github_url", "slack_url", "repository_ids"})
+    data = payload.model_dump(exclude={"github_url", "item_url", "slack_url", "repository_ids"})
     data["tags"] = normalize_tags(data.get("tags") or [])
     _normalize_project(session, data, required=True)
     statuses = get_statuses_for_project_id(session, data.get("project_id"))
@@ -177,11 +177,17 @@ async def create_task(payload: TaskCreate, session: Session = Depends(get_sessio
     import_source = ""
     slack_import = False
     slack_thread: str | None = None
-    if payload.github_url:
-        item = await anyio.to_thread.run_sync(_upsert_item, session, ItemCreate(url=payload.github_url, fetch=True))
-        data["title"] = data.get("title") or item.title or payload.github_url
+    import_url = payload.item_url or payload.github_url
+    if import_url:
+        item = await anyio.to_thread.run_sync(_upsert_item, session, ItemCreate(url=import_url, fetch=True))
+        data["title"] = data.get("title") or item.title or import_url
         data["description"] = data.get("description") or item.content
-        import_source = "GitHub"
+        import_source = {
+            "github": "GitHub",
+            "gitlab": "GitLab",
+            "gitea": "Gitea",
+            "linear": "Linear",
+        }.get(item.source, item.source or "issue")
     elif payload.slack_url:
         item = await anyio.to_thread.run_sync(_upsert_item, session, ItemCreate(url=payload.slack_url, fetch=True))
         import_source = "Slack"
@@ -194,7 +200,7 @@ async def create_task(payload: TaskCreate, session: Session = Depends(get_sessio
             data["title"] = item.title if item.title and item.title != item.url else SLACK_PLACEHOLDER_TITLE
 
     if not str(data.get("title") or "").strip():
-        raise HTTPException(status_code=400, detail="Title is required (or provide a github_url or slack_url)")
+        raise HTTPException(status_code=400, detail="Title is required (or provide an item_url or slack_url)")
 
     task = Task(**data)
     session.add(task)

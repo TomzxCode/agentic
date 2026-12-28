@@ -30,8 +30,9 @@ class TaskCreate(BaseModel):
     project_id: str
     harness_id: str | None = None
     model: str | None = None
-    # Import: create the task from a GitHub issue/PR (prefills title/description
-    # and associates the issue as an item).
+    # Import: create the task from an issue/PR URL (prefills title/description
+    # and associates the issue as an item). ``github_url`` is the legacy name.
+    item_url: str | None = None
     github_url: str | None = None
     # Import: create the task from a Slack thread. Slackx gathers the
     # conversation and an agent then names the task and summarizes it.

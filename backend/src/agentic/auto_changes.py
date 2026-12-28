@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 
 import structlog
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from .crud import add_timeline
 from .inbox import change_references, is_authored_by, is_merged_pr, is_pull_request
@@ -61,8 +61,8 @@ def record_merged_pr_changes(
     """Record a change for each authored, task-linked merged PR that lacks one.
 
     ``item_ids`` narrows the pass to specific items; without it every stored
-    GitHub item is considered. A change is created only for a pull request
-    GitHub reports as merged, the viewer authored, and a task that is neither
+    issue/PR item is considered. A change is created only for a pull request
+    the provider reports as merged, the viewer authored, and a task that is neither
     cancelled nor archived links. An item a change on that task already
     references is left alone, so the pass is idempotent. Returns the changes
     created.
@@ -73,9 +73,10 @@ def record_merged_pr_changes(
         return []
 
     wanted = set(item_ids) if item_ids is not None else None
+    provider_sources = ("github", "gitlab", "gitea", "linear")
     candidates = [
         item
-        for item in session.exec(select(SourceItem).where(SourceItem.source == "github")).all()
+        for item in session.exec(select(SourceItem).where(col(SourceItem.source).in_(provider_sources))).all()
         if (wanted is None or item.id in wanted)
         and is_pull_request(item)
         and is_merged_pr(item)

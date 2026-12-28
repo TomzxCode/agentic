@@ -39,6 +39,11 @@ Without `AGENTIC_AUTH_ENABLED=true` the server keeps its trusted-network behavio
 | `AGENTIC_AUTH_REDIRECT_URL` | (derived) | OAuth callback URL Google redirects to. Empty uses the server's `/api/auth/callback` URL. |
 | `AGENTIC_AUTH_SESSION_TTL_DAYS` | `30` | Days a sign-in session remains valid. |
 | `AGENTIC_GITHUB_LOGIN` | (empty) | The GitHub login that counts as "you": a merged PR this account authored and a task links is recorded as a change automatically, and the inbox and a repository's pull requests only offer to record a change for the same PRs. Empty auto-detects the authenticated `gh` account. |
+| `AGENTIC_GITLAB_TOKEN` | (empty) | GitLab API token for issue and merge request reads and writes. Also read as `GITLAB_TOKEN`. |
+| `AGENTIC_GITLAB_HOSTS` | `gitlab.com` | Comma-separated GitLab hostnames, including self-hosted instances; a GitLab URL or remote only resolves to the GitLab adapter on these hosts. |
+| `AGENTIC_GITEA_TOKEN` | (empty) | Gitea or Forgejo API token for issue and pull request reads and writes. Also read as `GITEA_TOKEN`. |
+| `AGENTIC_GITEA_HOSTS` | `gitea.com` | Comma-separated Gitea/Forgejo hostnames, including self-hosted instances. |
+| `AGENTIC_LINEAR_TOKEN` | (empty) | Linear API key for reading issues by URL. Also read as `LINEAR_API_KEY` or `LINEAR_TOKEN`. |
 | `SLACK_TOKEN` | (empty) | Slack token the item view's poke action sends with. Also read as `AGENTIC_SLACK_TOKEN`. A web token (`xoxc-`) needs `SLACK_COOKIE` (the `xoxd-` value); a bot token (`xoxb-`) does not. Empty disables poking. |
 | `SLACK_COOKIE` | (empty) | The `xoxd-` cookie that goes with an `xoxc-` web token. Also read as `AGENTIC_SLACK_COOKIE`. |
 | `SLACK_BOT_TOKEN` | (empty) | Bot token used to post event notifications as a bot instead of as you. Also read as `AGENTIC_SLACK_BOT_TOKEN`. Falls back to `SLACK_TOKEN` when unset. |
@@ -73,6 +78,9 @@ Without `AGENTIC_AUTH_ENABLED=true` the server keeps its trusted-network behavio
 | `AGENTIC_SLACKX_URL` | (unset) | Base URL of the slackx web UI (`slackx serve`, default port 8280). When set, Slack items link into it. A `managed` transport supplies it, since the server runs the UI itself (on a free port; it listens on all interfaces). |
 | `AGENTIC_SLACK_REFRESH_POLICY` | (empty) | When to re-fetch Slack threads, for example `1d=1h,7d=6h,30d=1d,*=7d`. Empty disables it. |
 | `AGENTIC_GITHUB_REFRESH_POLICY` | (empty) | When to re-fetch GitHub issues and pull requests, in the same format. Empty disables it. |
+| `AGENTIC_GITLAB_REFRESH_POLICY` | (empty) | When to re-fetch GitLab issues and merge requests, in the same format. Empty disables it. |
+| `AGENTIC_GITEA_REFRESH_POLICY` | (empty) | When to re-fetch Gitea issues and pull requests, in the same format. Empty disables it. |
+| `AGENTIC_LINEAR_REFRESH_POLICY` | (empty) | When to re-fetch Linear issues, in the same format. Empty disables it. |
 | `AGENTIC_ITEM_REFRESH_TICK` | `300` | Seconds between checks for items that are due. `0` disables the loop. |
 | `AGENTIC_GHX_CACHE_REFRESH_INTERVAL` | `15m` | How often the background ghx cache pass runs, as a duration such as `15m`. Empty disables the pass, and pages then read whatever the cache already holds. |
 | `AGENTIC_GHX_CACHE_TICK` | `60` | Seconds between checks for whether the ghx cache pass is due. `0` disables the loop. |
@@ -111,7 +119,7 @@ On the managed transport, the effective web UI URL keeps the configured host but
 
 The GitHub login is editable under **Settings → GitHub**; leave it blank to fall back to the authenticated `gh` account.
 
-The refresh policies are editable under **Settings → Slack** (the Slack threads policy) and **Settings → GitHub** (the GitHub issues/PRs policy).
+The refresh policies are editable under **Settings → Slack** (the Slack threads policy) and **Settings → GitHub** (the GitHub issues/PRs policy); the GitLab, Gitea, and Linear policies are set through `PATCH /api/settings`, `agentic settings set`, or their `AGENTIC_*_REFRESH_POLICY` variables.
 
 The GitHub cache refresh is the one background job that runs `ghx cache`, editable under **Settings → GitHub** as `ghx_cache_refresh_interval` (a duration such as `15m`; blank disables it), or through `AGENTIC_GHX_CACHE_REFRESH_INTERVAL`.
 No page, endpoint, or CLI command refreshes a repository's cache: the pages read what that job last wrote.

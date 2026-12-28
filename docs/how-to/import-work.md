@@ -1,4 +1,4 @@
-# How to import a GitHub issue or Slack thread
+# How to import an issue or Slack thread
 
 ## Problem
 
@@ -8,6 +8,7 @@ You want a task that already carries its upstream context, instead of retyping a
 
 - A running API (see the [tutorial](../tutorials/getting-started.md)).
 - `ghx` on your `PATH` to fetch GitHub issues and pull requests.
+- A `AGENTIC_GITLAB_TOKEN`, `AGENTIC_GITEA_TOKEN`, or `AGENTIC_LINEAR_TOKEN` to fetch issues and pull requests from those providers (and `AGENTIC_GITLAB_HOSTS` or `AGENTIC_GITEA_HOSTS` for self-hosted instances).
 - `slackx` on your `PATH` to fetch Slack threads.
 
 ## Steps
@@ -16,13 +17,13 @@ You want a task that already carries its upstream context, instead of retyping a
 
    ![The new-task form, with the import field at the top and a repository picker below it](../assets/new-task.png)
 
-2. Paste a GitHub issue or pull request URL into the import field.
-   Agentic detects the GitHub source, prefills the title and description, and links the issue to the task as an item.
+2. Paste a GitHub, GitLab, Gitea, or Linear issue or pull request URL into the import field.
+   Agentic detects the provider from the URL, prefills the title and description, and links the issue to the task as an item.
 3. To import a Slack thread instead, paste its permalink.
    Agentic gathers the thread with `slackx` and runs an agent to name the task and summarize the discussion.
-4. To browse GitHub instead of pasting, expand **or pick from a repository**, choose a registered repository, and pick an issue from the filterable, newest-first list.
+4. To browse a repository instead of pasting, expand **or pick from a repository**, choose a registered repository on GitHub, GitLab, or Gitea, and pick an issue from the filterable, newest-first list.
 5. Save the task. Tags and a deadline can be set later on the task page.
-6. Add more context later from the task's **Items** panel: paste a GitHub or Slack permalink, a Google Drive doc, a URL, a note, or a path to a local file or directory.
+6. Add more context later from the task's **Items** panel: paste an issue or Slack permalink, a Google Drive doc, a URL, a note, or a path to a local file or directory.
    Agentic infers the source from what you paste.
    A path stays a reference: its preview is read live when you open the item, not stored.
    Text files are shown in full, and a Markdown file is rendered as Markdown.

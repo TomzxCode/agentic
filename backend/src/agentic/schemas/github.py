@@ -8,7 +8,7 @@ from .my_pulls import MyPullRead
 
 
 class GithubIssue(BaseModel):
-    number: int
+    number: int | str
     title: str = ""
     url: str = ""
     state: str = ""
@@ -57,7 +57,7 @@ class GithubRepoListing(BaseModel):
 class GithubTaskIssue(BaseModel):
     """One issue a task links, with its current state."""
 
-    number: int
+    number: int | str
     title: str = ""
     url: str = ""
     state: str = ""

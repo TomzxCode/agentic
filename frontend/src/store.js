@@ -377,6 +377,9 @@ export async function resolveSlackNames(values = []) {
 // order for grouping and filtering items by source.
 export const SOURCE_LABELS = {
   github: 'GitHub',
+  gitlab: 'GitLab',
+  gitea: 'Gitea',
+  linear: 'Linear',
   slack: 'Slack',
   gdrive: 'Google Drive',
   url: 'Web',
@@ -385,7 +388,7 @@ export const SOURCE_LABELS = {
   file: 'Path'
 }
 
-export const SOURCE_ORDER = ['github', 'slack', 'gdrive', 'url', 'note', 'commit', 'file']
+export const SOURCE_ORDER = ['github', 'gitlab', 'gitea', 'linear', 'slack', 'gdrive', 'url', 'note', 'commit', 'file']
 
 export function sourceLabel(source) {
   return SOURCE_LABELS[source] || source

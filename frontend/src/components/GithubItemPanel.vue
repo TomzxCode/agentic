@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../api'
 import { renderMarkdown } from '../markdown'
-import { STATE_LABELS, itemState, parseGithubUrl, personLink } from '../repositories/parse'
+import { STATE_LABELS, itemState, parseIssueUrl, personLink } from '../repositories/parse'
 import { store, timeAgo } from '../store'
 import { ghxItemUrl } from '../toolLinks'
 import PullRequestReviewers from './PullRequestReviewers.vue'
@@ -26,7 +26,7 @@ const props = defineProps({
   showReviewers: { type: Boolean, default: true }
 })
 
-const parsed = computed(() => parseGithubUrl(props.url) || {})
+const parsed = computed(() => parseIssueUrl(props.url) || {})
 // "issue" or "pr", from the URL.
 const kind = computed(() => parsed.value.kind || 'issue')
 const kindLabel = computed(() => (kind.value === 'pr' ? 'pull request' : 'issue'))

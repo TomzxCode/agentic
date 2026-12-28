@@ -83,6 +83,19 @@ class Settings(BaseSettings):
     # the authenticated `gh` account (see ``detect_github_login``).
     github_login: str = ""
 
+    # Issue and pull request providers beyond GitHub. Tokens authenticate the
+    # REST or GraphQL API; host lists are comma-separated hostnames (the public
+    # instance plus any self-hosted ones). GitLab projects may live in nested
+    # groups; Gitea hosts default to gitea.com.
+    gitlab_token: str = Field(default="", validation_alias=AliasChoices("AGENTIC_GITLAB_TOKEN", "GITLAB_TOKEN"))
+    gitlab_hosts: str = "gitlab.com"
+    gitea_token: str = Field(default="", validation_alias=AliasChoices("AGENTIC_GITEA_TOKEN", "GITEA_TOKEN"))
+    gitea_hosts: str = "gitea.com"
+    linear_token: str = Field(
+        default="",
+        validation_alias=AliasChoices("AGENTIC_LINEAR_TOKEN", "LINEAR_API_KEY", "LINEAR_TOKEN"),
+    )
+
     # Slack: the credentials a poke uses to start a DM with a reviewer. They are
     # read under the same names slackx uses, so one configuration serves both;
     # the AGENTIC_ spellings are accepted too. An xoxc- web token also needs its
@@ -167,6 +180,9 @@ class Settings(BaseSettings):
     # daily under 30 days, and weekly past that. Empty disables that source.
     slack_refresh_policy: str = ""
     github_refresh_policy: str = ""
+    gitlab_refresh_policy: str = ""
+    gitea_refresh_policy: str = ""
+    linear_refresh_policy: str = ""
     # How often (seconds) the API checks for due items. 0 disables the loop.
     item_refresh_tick: int = 300
 

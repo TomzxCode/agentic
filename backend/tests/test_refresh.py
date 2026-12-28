@@ -137,9 +137,21 @@ def test_item_start_falls_back_to_recorded_time():
 
 
 def test_policies_from_settings_maps_sources_to_keys():
-    effective = {"slack_refresh_policy": "1d=1h", "github_refresh_policy": "1d=2h"}
-    assert policies_from_settings(effective) == {"slack": "1d=1h", "github": "1d=2h"}
-    assert policies_from_settings({}) == {"slack": "", "github": ""}
+    effective = {
+        "slack_refresh_policy": "1d=1h",
+        "github_refresh_policy": "1d=2h",
+        "gitlab_refresh_policy": "1d=3h",
+        "gitea_refresh_policy": "1d=4h",
+        "linear_refresh_policy": "1d=5h",
+    }
+    assert policies_from_settings(effective) == {
+        "slack": "1d=1h",
+        "github": "1d=2h",
+        "gitlab": "1d=3h",
+        "gitea": "1d=4h",
+        "linear": "1d=5h",
+    }
+    assert policies_from_settings({}) == {"slack": "", "github": "", "gitlab": "", "gitea": "", "linear": ""}
 
 
 def test_describe_policy_reports_bands():

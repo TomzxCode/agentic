@@ -22,7 +22,7 @@ from ..refresh import (
     item_age,
     parse_policy,
 )
-from ..services.parsing import parse_github
+from ..services.parsing import parse_issue_url
 from ..services.sources import fetch_source
 from ..settings_store import record_refresh_run
 from .people_links import link_people_to_item
@@ -209,17 +209,25 @@ def _merge_listing(item: SourceItem, entry: dict, now) -> bool:
     return True
 
 
-def sync_github_listing(session: Session, owner: str, repo: str, entries: list[dict], now=None) -> int:
+def sync_repository_listing(
+    session: Session,
+    provider: str,
+    host: str,
+    owner: str,
+    repo: str,
+    entries: list[dict],
+    now=None,
+) -> int:
     """Write a repository listing's state back onto the items it names.
 
-    The repository view reads ghx on every visit (re-fetching when its cache has
-    expired) and merges that listing over the stored items for display, so the
-    view is never staler than the items. The stored items themselves are only
-    written by a policy-driven or on-demand fetch, so without this they keep the
-    state they had at their last fetch and read as older than the repository.
+    The repository view reads the provider on every visit and merges that
+    listing over the stored items for display, so the view is never staler than
+    the items. The stored items themselves are only written by a policy-driven
+    or on-demand fetch, so without this they keep the state they had at their
+    last fetch and read as older than the repository.
 
-    Merging the listing's state into the matching stored items (by GitHub
-    owner/repo, number, and kind) keeps an item from being staler than the
+    Merging the listing's state into the matching stored items (by provider,
+    host, owner/repo, number, and kind) keeps an item from being staler than the
     repository that shows it. Only the listing's state fields are written; the
     item's body and people still come from a full fetch. Returns how many items
     changed; a listing that matches the stored state writes nothing.
@@ -230,19 +238,25 @@ def sync_github_listing(session: Session, owner: str, repo: str, entries: list[d
         number = entry.get("number")
         if number is None:
             continue
-        kind = "pr" if entry.get("kind") == "pr" else "issue"
+        kind = "pr" if entry.get("kind") in ("pr", "pull_request") else "issue"
         wanted[(kind, str(number))] = entry
     if not wanted:
         return 0
 
-    target = f"{owner}/{repo}".lower()
+    target_owner = owner.lower()
+    target_repo = repo.lower()
+    target_host = host.lower()
     changed = 0
-    for item in session.exec(select(SourceItem).where(SourceItem.source == "github")).all():
-        parsed = parse_github(item.url or "")
-        if parsed is None or f"{parsed['owner']}/{parsed['repo']}".lower() != target:
+    for item in session.exec(select(SourceItem).where(SourceItem.source == provider)).all():
+        parsed = parse_issue_url(item.url or "")
+        if parsed is None or parsed["provider"] != provider:
+            continue
+        if parsed["owner"].lower() != target_owner or parsed["repo"].lower() != target_repo:
+            continue
+        if target_host and parsed["host"].lower() != target_host:
             continue
         kind = "pr" if parsed["kind"] == "pull_request" else "issue"
-        entry = wanted.get((kind, parsed["number"]))
+        entry = wanted.get((kind, str(parsed["number"])))
         if entry is None:
             continue
         if _merge_listing(item, entry, now):
@@ -252,5 +266,11 @@ def sync_github_listing(session: Session, owner: str, repo: str, entries: list[d
         session.commit()
     # A listing is where an unmerged PR turns merged, so it is also where the
     # change record for it is due; the pass covers items the merge did not change.
-    record_merged_pr_changes(session, now=now)
+    if provider == "github":
+        record_merged_pr_changes(session, now=now)
     return changed
+
+
+def sync_github_listing(session: Session, owner: str, repo: str, entries: list[dict], now=None) -> int:
+    """GitHub shorthand for :func:`sync_repository_listing`."""
+    return sync_repository_listing(session, "github", "github.com", owner, repo, entries, now=now)
