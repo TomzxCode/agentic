@@ -22,6 +22,8 @@ It is also the page that drives the agent, so the prompt, the worktree, and the 
 
 ### The properties panel
 
+On a phone the panel starts with only the properties the task has set: Status and Priority always show, and the rest appear when they have a value (or when the task links tasks). The properties header names how many fields are hidden, and tapping it shows every field so an unset one can be filled in; tapping it again returns to the set properties. The header hides when every property is already set.
+
 | Field | What you can do |
 | --- | --- |
 | Status, Priority | Pick a new value; it saves at once. The statuses are the configured list: a task in a project uses the project's own task statuses, otherwise the app-level list in Settings. |

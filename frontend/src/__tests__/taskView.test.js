@@ -230,24 +230,145 @@ describe('TaskView', () => {
     expect(wrapper.get('.sl').text()).toBe('Open in OpenChamber')
   })
 
+  const ALL_PROPERTY_LABELS = [
+    'Status',
+    'Priority',
+    'Project',
+    'Executor',
+    'Model',
+    'Deadline',
+    'Waiting on',
+    'Snooze',
+    'Tags',
+    'People',
+    'Requested by',
+    'Repositories'
+  ]
+
   it('renders every property under its own label', async () => {
     const wrapper = mountView()
     await flushPromises()
     const labels = wrapper.findAll('.properties .prop-label').map((label) => label.text())
-    expect(labels).toEqual([
-      'Status',
-      'Priority',
-      'Project',
-      'Executor',
-      'Model',
-      'Deadline',
-      'Waiting on',
-      'Snooze',
-      'Tags',
-      'People',
-      'Requested by',
-      'Repositories'
-    ])
+    expect(labels).toEqual(ALL_PROPERTY_LABELS)
+    expect(wrapper.find('.properties-toggle').exists()).toBe(false)
+  })
+
+  it('shows only the set properties on a phone and reveals the rest on tap', async () => {
+    const original = window.innerWidth
+    try {
+      window.innerWidth = 375
+      mocks.tasksGet.mockResolvedValue({ ...task, project_id: 'p1', tags: ['urgent'], repository_ids: ['r1'] })
+      const wrapper = mountView()
+      await flushPromises()
+      const labels = () => wrapper.findAll('.properties .prop-label').map((label) => label.text())
+      expect(labels()).toEqual(['Status', 'Priority', 'Project', 'Tags', 'Repositories'])
+
+      const toggle = wrapper.get('.properties-toggle')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(toggle.text()).toContain('Show all')
+
+      await toggle.trigger('click')
+      expect(labels()).toEqual(ALL_PROPERTY_LABELS)
+      expect(wrapper.get('.properties-toggle').attributes('aria-expanded')).toBe('true')
+      expect(wrapper.get('.properties-toggle').text()).toContain('Show fewer')
+
+      await wrapper.get('.properties-toggle').trigger('click')
+      expect(labels()).toEqual(['Status', 'Priority', 'Project', 'Tags', 'Repositories'])
+    } finally {
+      window.innerWidth = original
+    }
+  })
+
+  it('updates the property list when the viewport crosses the phone breakpoint', async () => {
+    const original = window.innerWidth
+    try {
+      window.innerWidth = 375
+      const wrapper = mountView()
+      await flushPromises()
+      expect(wrapper.findAll('.properties .prop-label').map((label) => label.text())).toEqual(['Status', 'Priority'])
+
+      window.innerWidth = 1024
+      window.dispatchEvent(new Event('resize'))
+      await flushPromises()
+      expect(wrapper.find('.properties-toggle').exists()).toBe(false)
+      expect(wrapper.findAll('.properties .prop-label').map((label) => label.text())).toEqual(ALL_PROPERTY_LABELS)
+
+      window.innerWidth = 375
+      window.dispatchEvent(new Event('resize'))
+      await flushPromises()
+      expect(wrapper.findAll('.properties .prop-label').map((label) => label.text())).toEqual(['Status', 'Priority'])
+    } finally {
+      window.innerWidth = original
+    }
+  })
+
+  it('shows the linked tasks property on a phone when the task has links', async () => {
+    const original = window.innerWidth
+    try {
+      window.innerWidth = 375
+      const DepStub = {
+        name: 'DependenciesSelect',
+        emits: ['changed', 'links'],
+        template: '<div class="dep-stub" />'
+      }
+      const wrapper = mount(TaskView, {
+        props: { id: 't1' },
+        global: { stubs: { ...stubs, DependenciesSelect: DepStub } }
+      })
+      await flushPromises()
+      const dep = wrapper.findComponent({ name: 'DependenciesSelect' })
+      expect(wrapper.get('.dep-stub').element.style.display).toBe('none')
+
+      dep.vm.$emit('links', true)
+      await flushPromises()
+      expect(wrapper.get('.dep-stub').element.style.display).not.toBe('none')
+
+      // Expand, then collapse again: the links property stays visible.
+      await wrapper.get('.properties-toggle').trigger('click')
+      await wrapper.get('.properties-toggle').trigger('click')
+      expect(wrapper.get('.dep-stub').element.style.display).not.toBe('none')
+    } finally {
+      window.innerWidth = original
+    }
+  })
+
+  it('hides the properties toggle on a phone once every property is set', async () => {
+    const original = window.innerWidth
+    try {
+      window.innerWidth = 375
+      mocks.tasksGet.mockResolvedValue({
+        ...task,
+        project_id: 'p1',
+        harness_id: 'h1',
+        model: 'm1',
+        deadline: '2026-12-30T12:00:00Z',
+        waiting_on_person_id: 'p1',
+        waiting_on_name: 'Ada',
+        snoozed_until: '2026-12-29T12:00:00Z',
+        tags: ['urgent'],
+        people: [{ id: 'p1', name: 'Ada' }],
+        requesters: [{ id: 'p2', name: 'Grace' }],
+        repository_ids: ['r1']
+      })
+      const DepStub = {
+        name: 'DependenciesSelect',
+        emits: ['changed', 'links'],
+        template: '<div class="dep-stub" />'
+      }
+      const wrapper = mount(TaskView, {
+        props: { id: 't1' },
+        global: { stubs: { ...stubs, DependenciesSelect: DepStub } }
+      })
+      await flushPromises()
+      expect(wrapper.find('.properties-toggle').exists()).toBe(true)
+
+      wrapper.findComponent({ name: 'DependenciesSelect' }).vm.$emit('links', true)
+      await flushPromises()
+      expect(wrapper.find('.properties-toggle').exists()).toBe(false)
+      expect(wrapper.findAll('.properties .prop-label').map((label) => label.text())).toEqual(ALL_PROPERTY_LABELS)
+    } finally {
+      window.innerWidth = original
+    }
   })
 
   it('clears an inherited task model to null', async () => {

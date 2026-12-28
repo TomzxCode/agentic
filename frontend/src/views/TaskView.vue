@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, openTaskStream } from '../api'
 import { statusesForProject, store } from '../store'
@@ -65,6 +65,52 @@ const notes = computed(() =>
     .filter((a) => a.item?.source === 'note')
     .map((a) => ({ id: a.item.id, content: a.item.content, created_at: a.created_at }))
 )
+
+// On a phone the properties panel shows only the properties the task has set,
+// so the common case stays short; its header tap reveals the remaining fields.
+const PROPERTY_FIELDS = [
+  'status',
+  'priority',
+  'project',
+  'executor',
+  'model',
+  'deadline',
+  'waiting',
+  'snooze',
+  'tags',
+  'people',
+  'requesters',
+  'repositories',
+  'dependencies'
+]
+const isMobile = ref(typeof window !== 'undefined' && window.innerWidth <= 760)
+const showAllProperties = ref(false)
+const hasDependencies = ref(false)
+// Whether each property has a value on the task. Status and priority always
+// do; the rest count as set when the task carries a value for them.
+const propertySet = computed(() => {
+  const current = task.value || {}
+  return {
+    status: true,
+    priority: true,
+    project: Boolean(current.project_id),
+    executor: Boolean(current.harness_id),
+    model: Boolean(current.model),
+    deadline: Boolean(current.deadline),
+    waiting: Boolean(current.waiting_on_person_id),
+    snooze: Boolean(current.snoozed_until),
+    tags: (current.tags || []).length > 0,
+    people: (current.people || []).length > 0,
+    requesters: (current.requesters || []).length > 0,
+    repositories: (current.repository_ids || []).length > 0,
+    dependencies: hasDependencies.value
+  }
+})
+const hiddenPropertyCount = computed(() => PROPERTY_FIELDS.filter((key) => !propertySet.value[key]).length)
+const showingAllProperties = computed(() => !isMobile.value || showAllProperties.value)
+function showProperty(key) {
+  return showingAllProperties.value || propertySet.value[key]
+}
 
 // The view modes the switch offers, in order. Each names the title it shows
 // when it is available and the hint it shows when it is not.
@@ -303,9 +349,13 @@ function blurField() {
   if (el && el !== document.body && typeof el.blur === 'function') el.blur()
 }
 
+function updateMobile() {
+  isMobile.value = typeof window !== 'undefined' && window.innerWidth <= 760
+}
+
 onMounted(async () => {
   // The palette uses this to jump to a task field.
-  store.focusField = (field) => {
+  store.focusField = async (field) => {
     const target = {
       title: titleRef,
       description: descriptionRef,
@@ -323,8 +373,15 @@ onMounted(async () => {
       dependencies: dependenciesRef,
       tags: tagRef
     }[field]
+    // On a phone the field may be in the collapsed set; open the panel first.
+    if (isMobile.value && field !== 'title' && field !== 'description') {
+      showAllProperties.value = true
+      await nextTick()
+    }
     target?.value?.activate?.()
   }
+  updateMobile()
+  window.addEventListener('resize', updateMobile)
   // Focus-hint mode uses the DOM scan in App; nothing to register here.
   await store.loadHarnesses().catch(() => {})
   await store.loadRepositories().catch(() => {})
@@ -339,6 +396,7 @@ onMounted(async () => {
 onUnmounted(() => {
   store.focusField = null
   store.hintMode = false
+  window.removeEventListener('resize', updateMobile)
   closeStream?.()
 })
 watch(
@@ -349,6 +407,8 @@ watch(
     notFound.value = false
     // A newly opened task starts in its default view, then adopts the URL's.
     mode.value = 'default'
+    showAllProperties.value = false
+    hasDependencies.value = false
     await load()
     applyViewQuery()
     subscribe()
@@ -443,6 +503,19 @@ watch(
       <div class="task-layout">
         <aside class="task-sidebar">
           <section class="panel properties" aria-label="Task properties">
+            <button
+              v-if="isMobile && hiddenPropertyCount > 0"
+              type="button"
+              class="properties-toggle"
+              :aria-expanded="showAllProperties"
+              @click="showAllProperties = !showAllProperties"
+            >
+              <span class="properties-toggle-title">Properties</span>
+              <span class="properties-toggle-action">
+                {{ showAllProperties ? 'Show fewer' : `Show all (${hiddenPropertyCount})` }}
+              </span>
+              <span class="properties-toggle-chevron" aria-hidden="true">{{ showAllProperties ? '▾' : '▸' }}</span>
+            </button>
             <div class="prop">
               <span class="prop-label">Status</span>
               <SearchSelect
@@ -469,7 +542,7 @@ watch(
                 @update:model-value="(value) => update('priority', Number(value))"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('project')" class="prop">
               <span class="prop-label">Project</span>
               <SearchSelect
                 ref="projectRef"
@@ -482,7 +555,7 @@ watch(
                 @update:model-value="(value) => update('project_id', value || null)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('executor')" class="prop">
               <span class="prop-label">Executor</span>
               <ExecutorSelect
                 ref="executorRef"
@@ -492,7 +565,7 @@ watch(
                 @update:model-value="(value) => update('harness_id', value || null)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('model')" class="prop">
               <span class="prop-label">Model</span>
               <ModelSelect
                 ref="modelRef"
@@ -503,7 +576,7 @@ watch(
                 @update:model-value="(value) => update('model', value || null)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('deadline')" class="prop">
               <span class="prop-label">Deadline</span>
               <DeadlinePicker
                 ref="deadlineRef"
@@ -511,7 +584,7 @@ watch(
                 @update:model-value="(value) => update('deadline', value)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('waiting')" class="prop">
               <span class="prop-label">Waiting on</span>
               <WaitingOnSelect
                 ref="waitingRef"
@@ -522,7 +595,7 @@ watch(
                 @follow-up="(value) => update('follow_up_at', value)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('snooze')" class="prop">
               <span class="prop-label">Snooze</span>
               <DeadlinePicker
                 ref="snoozeRef"
@@ -533,7 +606,7 @@ watch(
                 @update:model-value="(value) => update('snoozed_until', value)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('tags')" class="prop">
               <span class="prop-label">Tags</span>
               <TagInput
                 ref="tagRef"
@@ -543,15 +616,15 @@ watch(
                 @update:model-value="(value) => update('tags', value)"
               />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('people')" class="prop">
               <span class="prop-label">People</span>
               <PeopleSelect ref="peopleRef" :task="task" link-to-detail @changed="onChanged" />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('requesters')" class="prop">
               <span class="prop-label">Requested by</span>
               <PeopleSelect ref="requesterRef" kind="requesters" :task="task" link-to-detail @changed="onChanged" />
             </div>
-            <div class="prop">
+            <div v-if="showProperty('repositories')" class="prop">
               <span class="prop-label">Repositories</span>
               <RepositorySelect
                 ref="repositoryRef"
@@ -561,7 +634,14 @@ watch(
                 @update:model-value="setRepositories"
               />
             </div>
-            <DependenciesSelect ref="dependenciesRef" :task="task" link-to-detail @changed="onChanged" />
+            <DependenciesSelect
+              v-show="showProperty('dependencies')"
+              ref="dependenciesRef"
+              :task="task"
+              link-to-detail
+              @links="hasDependencies = $event"
+              @changed="onChanged"
+            />
           </section>
         </aside>
 

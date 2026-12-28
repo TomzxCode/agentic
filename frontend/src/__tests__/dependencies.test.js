@@ -120,6 +120,19 @@ describe('DependenciesSelect', () => {
     expect(wrapper.get('.chip .task-status').classes()).toContain('st-in_progress')
   })
 
+  it('emits whether any task is linked', async () => {
+    mocks.depsGet.mockResolvedValue({ task_id: 't1', before: [], after: [] })
+    mocks.tasksList.mockResolvedValue([task])
+    const empty = mountPanel()
+    await flushPromises()
+    expect(empty.emitted('links').at(-1)).toEqual([false])
+
+    mocks.depsGet.mockResolvedValue({ task_id: 't1', before: [{ id: 'a', title: 'Prerequisite' }], after: [] })
+    const linked = mountPanel()
+    await flushPromises()
+    expect(linked.emitted('links').at(-1)).toEqual([true])
+  })
+
   it('removes a link and reloads', async () => {
     mocks.depsGet.mockResolvedValue({ task_id: 't1', before: [{ id: 'a', title: 'Prerequisite' }], after: [] })
     mocks.tasksList.mockResolvedValue([task])

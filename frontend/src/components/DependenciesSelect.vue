@@ -20,11 +20,16 @@ const props = defineProps({
   // When true, each linked task's title links to its detail page.
   linkToDetail: { type: Boolean, default: false }
 })
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'links'])
 
 const deps = ref({ before: [], after: [], related: [], parents: [], children: [] })
 
 const GROUPS = ['before', 'after', 'related', 'parents', 'children']
+
+// The task view uses this to place the links property with the other properties
+// it shows on a phone.
+const hasLinks = computed(() => GROUPS.some((group) => deps.value[group].length > 0))
+watch(hasLinks, (value) => emit('links', value), { immediate: true })
 
 // The ids each group's picker shows as chosen. They change on the pick itself,
 // not on the next server response, so a task just linked stays listed (ticked)
@@ -80,6 +85,9 @@ async function load() {
     const [dependencies, tasks] = await Promise.all([api.tasks.dependencies(props.task.id), api.tasks.list()])
     applyDeps(dependencies)
     allTasks.value = tasks
+    // Re-announce on every load, since the task view clears its own flag when
+    // the task changes even when the new task has the same link presence.
+    emit('links', hasLinks.value)
   } catch (e) {
     store.notify(e.message, true)
   }

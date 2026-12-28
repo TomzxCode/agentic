@@ -778,6 +778,40 @@
   gap: 10px;
   padding: 14px 16px;
 }
+/* On a phone the panel starts with only the set properties; this header
+   toggles the remaining fields on and off. */
+.properties-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.properties-toggle:hover {
+  color: var(--text);
+}
+.properties-toggle-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.properties-toggle-action {
+  margin-left: auto;
+}
+.properties-toggle-chevron {
+  font-size: 10px;
+  color: var(--faint);
+}
 .prop {
   display: grid;
   grid-template-columns: 82px minmax(0, 1fr);
