@@ -7,19 +7,19 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import structlog
 from acp import Agent, Client, RequestError
 from acp.schema import (
     AllowedOutcome,
-    ConnectMcpResponse,
+    AuthAccount,
     CreateElicitationResponse,
     CreateTerminalResponse,
     DeniedOutcome,
-    DisconnectMcpResponse,
     ElicitationMode,
     KillTerminalResponse,
+    MessageMcpResponse,
     PermissionOption,
     ReadTextFileResponse,
     ReleaseTerminalResponse,
@@ -170,22 +170,30 @@ class AgenticClient(Client):
     async def complete_elicitation(self, elicitation_id: str, **kwargs: Any) -> None:
         return None
 
-    async def connect_mcp(self, server_id: str, **kwargs: Any) -> ConnectMcpResponse:
-        # Client-side MCP servers (unstable in ACP 1.0) are not offered; agents bring their own tools.
-        raise RequestError.method_not_found("mcp/connect")
-
-    async def disconnect_mcp(self, connection_id: str, **kwargs: Any) -> DisconnectMcpResponse:
-        raise RequestError.method_not_found("mcp/disconnect")
-
-    async def mcp_message(
-        self, connection_id: str, method: str, params: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Any:
-        raise RequestError.method_not_found("mcp/message")
-
-    async def notify_mcp(
-        self, connection_id: str, method: str, params: dict[str, Any] | None = None, **kwargs: Any
+    async def auth_status_update(
+        self,
+        state: Literal["authenticated"]
+        | Literal["unauthenticated"]
+        | Literal["not_required"]
+        | Literal["unknown"]
+        | str,
+        accounts: list[AuthAccount] | None = None,
+        **kwargs: Any,
     ) -> None:
         return None
+
+    async def mcp_message(
+        self,
+        server_id: str,
+        request_id: str,
+        method: str,
+        params: dict[str, Any] | None = None,
+        session_id: str | None = None,
+        tool_call_id: str | None = None,
+        **kwargs: Any,
+    ) -> MessageMcpResponse:
+        # Client-side MCP servers are not offered; agents bring their own tools.
+        raise RequestError.method_not_found("mcp/message")
 
     def on_connect(self, conn: Agent) -> None:
         return None

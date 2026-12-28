@@ -130,6 +130,7 @@ async def test_unsupported_methods_raise_method_not_found():
         client.wait_for_terminal_exit("s", "t"),
         client.kill_terminal("s", "t"),
         client.create_elicitation("m", cast("ElicitationMode", "form")),
+        client.mcp_message("server", "request", "tools/list"),
         client.ext_method("x", {}),
     ]
     for coro in calls:
@@ -137,5 +138,6 @@ async def test_unsupported_methods_raise_method_not_found():
             await coro
 
     assert await client.complete_elicitation("e") is None
+    assert await client.auth_status_update("unknown") is None
     assert client.on_connect(cast("Agent", None)) is None
     assert await client.ext_notification("x", {}) is None
